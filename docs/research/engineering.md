@@ -19,7 +19,8 @@ are the naming reference.
 
 ## Dioxus
 
-Current stable versions are the 0.7.10 library and the 0.7.12 command-line tool.
+Current stable versions are 0.7.10 for the library and 0.7.12 for the command-line
+tool. The tool complains unless the two match, so use 0.7.10 for both.
 Version 0.8 is in alpha, so the project stays on 0.7.
 
 - Mobile apps are drawn by the platform's web view, so SVG and CSS carry over from
