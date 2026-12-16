@@ -22,6 +22,8 @@ Reading app for children aged about 3 to 6. The owner's brief is `docs/BRIEF.md`
   to say yes, and only if a grown-up has turned it on.
 - Letters are always drawn from `letter-strokes.txt`, not a font: most fonts have a
   two-storey `a` and `g`, which is not what children write.
+- A grown-up sets the app up: household, PIN, the child's name and pictures. The
+  PIN only keeps small children out; it is not security, so it is stored as is.
 - Research documents mark how each source was read. Keep doing that.
 
 ## Traps
@@ -31,6 +33,10 @@ Reading app for children aged about 3 to 6. The owner's brief is `docs/BRIEF.md`
 - A new letter keyword or word needs a drawing in `pictures.svg`.
 - A new spoken prompt must be added in both `scripts/voice/clips.mjs` and
   `PROMPTS` in `platform.rs`, or it will be missing offline.
+- A new story word needs clips too: `npm run generate -- --stories`. Story words
+  must be ones a child can sound out; a test checks.
+- Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only add
+  to the end of those lists.
 - `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.
 
 ## Working style

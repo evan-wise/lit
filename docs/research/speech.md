@@ -39,7 +39,7 @@ with a speaker coached by a phonics teacher should cover it. Record sounds witho
 an added "uh": "t", not "tuh".
 
 **Evan will record the voice.** `cd scripts/voice && npm install && npm run record`
-opens a page that goes through all 136 clips, with how to say each one. Clips go
+opens a page that goes through all 219 clips, with how to say each one. Clips go
 straight into the app, and generated ones never replace them. Before release, have a
 phonics teacher listen to the 26 sounds and the stretched words.
 

@@ -53,7 +53,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .star { fill: #fff; stroke: none; animation: twinkle 2.4s ease-in-out infinite alternate; }
 .star:nth-child(odd) { animation-delay: -1.3s; }
 @keyframes twinkle { to { opacity: .25; } }
-.night { --sky: #2417a3; }
+.night { --sky: #2417a3; } .night .note { color: #fff; }
 .child .corner { position: absolute; z-index: 2; }
 .corner.palette { top: 3vmin; left: 3vmin; width: 20vmin; height: 20vmin; }
 .corner.note { right: 3vmin; top: 3vmin; font-weight: 700; }
@@ -274,7 +274,7 @@ button.block:active { filter: brightness(.92); }
 .leafs { background: var(--page); border-top: var(--line) solid var(--ink); margin-left: 4vmin; border-left: var(--line) solid var(--ink); padding: 1.2em 4vmin 1.6em; display: grid; gap: 1.1em; }
 .meter { display: grid; grid: auto auto / minmax(0, 1fr) auto; gap: .35em 1em; align-items: center; }
 .meter h2, .meter p { grid-column: 1; } .meter button { grid-column: 2; grid-row: 1 / span 3; }
-.track { grid-column: 1; height: 1.5em; border: var(--line) solid var(--ink); border-radius: 1em; overflow: hidden; background: var(--page); }
+.track { grid-column: 1; height: 2.1em; border: var(--line) solid var(--ink); border-radius: 1em; overflow: hidden; background: var(--page); }
 .track span { display: block; height: 100%; background: var(--p0); }
 .leafs button, .choices > * { border: var(--line) solid var(--ink); border-radius: .5em; background: var(--page); padding: .55em .9em; min-height: 48px; font-weight: 800; text-align: left; }
 .leafs button:active { background: var(--pale); }

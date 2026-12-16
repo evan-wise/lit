@@ -22,6 +22,16 @@ is the sketch it grew from. Since then:
 - **Every word has a drawing** in `crates/lit-app/assets/pictures.svg`.
 - **Rest** is a closed door and a sleeping Wiz; the end of the day is night.
 
+- **The family lives on the street.** The child stands by the shelf with their name,
+  and the grown-ups' portrait leads to their page. Every choice of skin, hair, beard,
+  headwear and glasses is open to anyone (`crates/lit-app/assets/people.svg`).
+- **The grown-ups' page is a stack of books lying flat**, one for each subject. It
+  has the same paints and outlines as the rest, with words.
+- **Headings are in Wiz's own lettering**, drawn from the same pen strokes as the
+  letters being taught. A name that cannot be drawn that way uses the device's font.
+- **An open book appears** on the house Wiz stands on once a story can be read. Story
+  scenes are put together in `crates/lit-app/src/scenes.rs`.
+
 ## The three candidates
 
 `index.html` shows them side by side.

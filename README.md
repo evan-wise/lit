@@ -17,8 +17,13 @@ cd crates/lit-app
 dx serve
 ```
 
+The first time, the app asks a grown-up to set it up: who is at home, a PIN, and the
+child's name and picture. The child then picks a favorite color.
+
 The app allows three short sittings a day with an hour between them. To try more at
-once, open **Grown-ups**, where you can skip the break or start at a later stage.
+once, press the grown-ups' picture on the street and enter the PIN. **Time limits**
+skips the break, **Progress** starts at a later stage, and **Stories** opens every
+story. To go through setup again, clear the site's data in your browser.
 
 ## Find your way around
 

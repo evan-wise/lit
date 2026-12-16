@@ -36,7 +36,7 @@ Texts are from Project Gutenberg. "Cat-like" means consonant, vowel, consonant.
 
 | Stage | Source | Notes |
 | --- | --- | --- |
-| Just learned short words | Our own stories about Wiz | Three are drafted in `crates/lit-core/src/stories.rs` |
+| Just learned short words | Our own stories about Wiz | Three are in the app, from `crates/lit-core/src/stories.rs` |
 | Early independent reading | [Smythe, *A Primary Reader*](https://www.gutenberg.org/ebooks/7841) (1896) | The best find: short sentences and a word list before each section, retold for first graders |
 | Early independent reading | [McGuffey's Primer](https://www.gutenberg.org/ebooks/14642) (1881 to 1909) | Useful sentence patterns, dated content. Rewrite rather than reuse |
 | Read aloud, short | [*The Aesop for Children*](https://www.gutenberg.org/ebooks/19994) | 114 to 220 words each, ideal for one sitting |
@@ -48,6 +48,17 @@ the Tortoise, The Ants and the Grasshopper, and Smythe's Little Red Riding-Hood.
 **Leave out or rewrite:** Smythe's Little Match Girl (the child dies), Aesop's
 fables where an animal is eaten as the lesson, and McGuffey passages that mock a
 child's weight or treat disability as a moral prop.
+
+## How stories work in the app
+
+- A story opens once the child knows the sound of every letter in it and reads
+  three words reliably. Pretend children who practise every day get there in about
+  three to five weeks. A grown-up can open them all sooner.
+- The child reads first. Pressing a word sounds it out; pressing Wiz reads the page.
+- The pictures do nothing when pressed, because hotspots distract (see
+  [early-reading.md](early-reading.md)).
+- Finishing a story takes the place of a sitting, so the daily limit still holds.
+  A child could choose stories over practice all day. Watch for this in testing.
 
 ## Rights
 
