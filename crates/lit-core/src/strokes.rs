@@ -20,7 +20,7 @@ pub fn paths(ch: char) -> impl Iterator<Item = &'static str> {
     TABLE
         .lines()
         .filter(move |line| line.starts_with(ch))
-        .flat_map(|line| line[1..].split('|'))
+        .flat_map(move |line| line[ch.len_utf8()..].split('|'))
         .map(str::trim)
 }
 
@@ -107,7 +107,7 @@ mod tests {
 
     #[test]
     fn every_letter_has_strokes_inside_its_lines() {
-        let shown = ('A'..='Z').chain('0'..='9').chain(".,!?'-".chars());
+        let shown = ('A'..='Z').chain('0'..='9').chain(".,!?'-×".chars());
         for ch in ('a'..='z').chain(shown) {
             let s = strokes(ch);
             assert!(!s.is_empty(), "{ch}");

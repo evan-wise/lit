@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use lit_core::{letters::LETTERS, words::WORDS};
+use lit_core::{family::Hair, letters::LETTERS, words::WORDS};
 
 #[test]
 fn every_word_has_exactly_one_picture() {
@@ -20,4 +20,13 @@ fn every_word_has_exactly_one_picture() {
         .chain(WORDS.iter().map(|w| w.text))
         .collect();
     assert_eq!(unique, wanted);
+}
+
+#[test]
+fn every_hairstyle_has_a_drawing() {
+    let file = include_str!("../../lit-app/assets/people.svg");
+    for (hair, _) in Hair::ALL {
+        let drawn = file.contains(&format!("\"hair-{hair:?}\""));
+        assert_eq!(drawn, hair != Hair::None, "{hair:?}");
+    }
 }

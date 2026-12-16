@@ -99,6 +99,16 @@ impl Look {
         Self::new(Hair::Cropped, 1, 2, false)
     }
 
+    /// The same person trying something on.
+    pub fn wearing(self, hair: Hair, glasses: bool, beard: bool) -> Self {
+        Self {
+            hair,
+            glasses,
+            beard,
+            ..self
+        }
+    }
+
     pub fn skin(&self) -> usize {
         index(self.skin, SKINS.len())
     }

@@ -1,0 +1,92 @@
+<!-- Parts of a person, on a 220 by 240 square. Colours come from --skin, --hair and
+     --cloth; the line around the shapes comes from whoever shows them. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+<symbol id="person-adult" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-92 116Q-90 64-26 62H26Q90 64 92 116Z" fill="var(--cloth)"/>
+  <path d="M-17 44V60Q0 78 17 60V44Z" fill="var(--skin)"/></symbol>
+<symbol id="person-child" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-64 116Q-62 72-18 68H18Q62 72 64 116Z" fill="var(--cloth)"/>
+  <path d="M-13 48V64Q0 76 13 64V48Z" fill="var(--skin)"/></symbol>
+<symbol id="person-head" viewBox="-110 -124 220 240" overflow="visible">
+  <circle cx="-50" cy="2" r="12" fill="var(--skin)"/>
+  <circle cx="50" cy="2" r="12" fill="var(--skin)"/>
+  <path d="M0-64Q50-64 50-8Q50 58 0 58Q-50 58-50-8Q-50-64 0-64Z" fill="var(--skin)"/></symbol>
+<symbol id="person-eyes" viewBox="-110 -124 220 240" overflow="visible">
+  <g stroke="none"><g fill="#fff"><ellipse cx="-21" cy="-6" rx="12" ry="13"/>
+  <ellipse cx="21" cy="-6" rx="12" ry="13"/>
+  </g><g fill="var(--ink)"><circle cx="-19" cy="-5" r="7.5"/>
+  <circle cx="19" cy="-5" r="7.5"/>
+  </g></g><path d="M-5 12q5 5 10 0" fill="none" stroke-width="6"/></symbol>
+<symbol id="person-beard" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-50-4Q-44 18-30 16Q-14 8 0 14Q14 8 30 16Q44 18 50-4Q58 76 0 78Q-58 76-50-4Z" fill="var(--hair)"/></symbol>
+<symbol id="person-mouth" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-18 27Q0 32 18 27Q15 47 0 47Q-15 47-18 27Z" fill="#fff" stroke-width="7"/></symbol>
+<symbol id="person-glasses" viewBox="-110 -124 220 240" overflow="visible">
+  <g stroke-width="7"><circle cx="-23" cy="-5" r="19" fill="none"/>
+  <circle cx="23" cy="-5" r="19" fill="none"/>
+  <path d="M-5-8Q0-12 5-8M-42-8L-50-10M42-8L50-10" fill="none"/>
+  </g></symbol>
+<symbol id="behind-Afro" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M0 -104A22 22 0 0 1 34 -96A22 22 0 0 1 61 -72A22 22 0 0 1 73 -39A22 22 0 0 1 69 -4A22 22 0 0 1 49 25A22 22 0 0 1 18 42A22 22 0 0 1 -18 42A22 22 0 0 1 -49 25A22 22 0 0 1 -69 -4A22 22 0 0 1 -73 -39A22 22 0 0 1 -61 -72A22 22 0 0 1 -34 -96A22 22 0 0 1 0 -104Z" fill="var(--hair)"/></symbol>
+<symbol id="behind-Bob" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-64 42Q-78-90 0-90Q78-90 64 42Q44 54 28 42H-28Q-44 54-64 42Z" fill="var(--hair)"/></symbol>
+<symbol id="behind-Long" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-62 88Q-80-90 0-90Q80-90 62 88Q44 98 28 88H-28Q-44 98-62 88Z" fill="var(--hair)"/></symbol>
+<symbol id="behind-Wavy" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-56 94Q-88 78-68 50Q-90 26-68 0Q-82-90 0-90Q82-90 68 0Q90 26 68 50Q88 78 56 94Q40 98 28 84H-28Q-40 98-56 94Z" fill="var(--hair)"/></symbol>
+<symbol id="behind-Bunches" viewBox="-110 -124 220 240" overflow="visible">
+  <g transform="scale(1 1)"><path d="M54-34Q104-64 104-6Q104 38 80 46Q66 14 54-14Z" fill="var(--hair)"/>
+  <ellipse cx="60" cy="-26" rx="8" ry="13" fill="#f5333f"/>
+  </g><g transform="scale(-1 1)"><path d="M54-34Q104-64 104-6Q104 38 80 46Q66 14 54-14Z" fill="var(--hair)"/>
+  <ellipse cx="60" cy="-26" rx="8" ry="13" fill="#f5333f"/>
+  </g></symbol>
+<symbol id="behind-Bun" viewBox="-110 -124 220 240" overflow="visible">
+  <circle cx="0" cy="-92" r="26" fill="var(--hair)"/></symbol>
+<symbol id="behind-Locs" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-20-66Q-84-64 -82 18" fill="none" stroke-width="27"/>
+  <path d="M-20-66Q-84-64 -82 18" fill="none" stroke="var(--hair)" stroke-width="11"/>
+  <path d="M-20-62Q-66-50 -68 48" fill="none" stroke-width="27"/>
+  <path d="M-20-62Q-66-50 -68 48" fill="none" stroke="var(--hair)" stroke-width="11"/>
+  <path d="M-20-56Q-54-30 -53 72" fill="none" stroke-width="27"/>
+  <path d="M-20-56Q-54-30 -53 72" fill="none" stroke="var(--hair)" stroke-width="11"/>
+  <path d="M20-66Q84-64 82 18" fill="none" stroke-width="27"/>
+  <path d="M20-66Q84-64 82 18" fill="none" stroke="var(--hair)" stroke-width="11"/>
+  <path d="M20-62Q66-50 68 48" fill="none" stroke-width="27"/>
+  <path d="M20-62Q66-50 68 48" fill="none" stroke="var(--hair)" stroke-width="11"/>
+  <path d="M20-56Q54-30 53 72" fill="none" stroke-width="27"/>
+  <path d="M20-56Q54-30 53 72" fill="none" stroke="var(--hair)" stroke-width="11"/></symbol>
+<symbol id="hair-Cropped" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-54-8Q-62-84 0-84Q62-84 54-8Q46-40 0-42Q-46-40-54-8Z" fill="var(--hair)"/></symbol>
+<symbol id="hair-Parted" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-54-8Q-66-88 8-88Q66-86 54-8Q48-32 32-46Q-4-30-24-52Q-46-38-54-8Z" fill="var(--hair)"/></symbol>
+<symbol id="hair-Spiky" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-54-6L-68-38L-48-44L-56-78L-28-72L-14-102L4-78L26-102L32-74L58-78L50-46L68-36L54-6Q44-40 0-40Q-44-40-54-6Z" fill="var(--hair)"/></symbol>
+<symbol id="hair-Curly" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-52-2A18 18 0 0 1-60-34A19 19 0 0 1-46-64A20 20 0 0 1-14-82A20 20 0 0 1 24-80A20 20 0 0 1 52-58A19 19 0 0 1 60-28A18 18 0 0 1 52-2Q50-26 34-36A14 14 0 0 1 12-38A14 14 0 0 1-12-38A14 14 0 0 1-34-36Q-50-26-52-2Z" fill="var(--hair)"/></symbol>
+<symbol id="hair-Afro" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-50-4Q-50-44 0-46Q50-44 50-4Q56 -76 0 -76Q-56 -76-50-4Z" fill="var(--hair)" stroke="none"/>
+  <path d="M-50-4Q-50-44 0-46Q50-44 50-4" fill="none"/></symbol>
+<symbol id="hair-Bob" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-50-4Q-48-22-42-30Q0-18 42-30Q48-22 50-4Q56 -82 0 -82Q-56 -82-50-4Z" fill="var(--hair)" stroke="none"/>
+  <path d="M-50-4Q-48-22-42-30Q0-18 42-30Q48-22 50-4" fill="none"/></symbol>
+<symbol id="hair-Long" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-50-4Q-44-36 0-60Q44-36 50-4Q56 -82 0 -82Q-56 -82-50-4Z" fill="var(--hair)" stroke="none"/>
+  <path d="M-50-4Q-44-36 0-60Q44-36 50-4" fill="none"/></symbol>
+<symbol id="hair-Wavy" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-50-4Q-28-16-16-54Q8-18 50-4Q56 -82 0 -82Q-56 -82-50-4Z" fill="var(--hair)" stroke="none"/>
+  <path d="M-50-4Q-28-16-16-54Q8-18 50-4" fill="none"/></symbol>
+<symbol id="hair-Bunches" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-54-8Q-62-84 0-84Q62-84 54-8Q44-36 0-58Q-44-36-54-8Z" fill="var(--hair)"/>
+  <path d="M0-82V-58" fill="none"/></symbol>
+<symbol id="hair-Bun" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-54-8Q-62-84 0-84Q62-84 54-8Q40-50 0-52Q-40-50-54-8Z" fill="var(--hair)"/></symbol>
+<symbol id="hair-Locs" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-54-8Q-62-84 0-84Q62-84 54-8Q48-40 30-42Q14-30 0-44Q-14-30-30-42Q-48-40-54-8Z" fill="var(--hair)"/>
+  <path d="M-28-74Q-32-58-30-42M0-80V-44M28-74Q32-58 30-42" fill="none"/></symbol>
+<symbol id="hair-Headscarf" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M0-90Q74-90 68 0Q66 46 84 130H-84Q-66 46-68 0Q-74-90 0-90ZM0-54Q-42-54-42-2Q-42 50 0 50Q42 50 42-2Q42-54 0-54Z" fill="var(--cloth)" fill-rule="evenodd"/>
+  <path d="M-30 48Q10 66 54 60" fill="none"/></symbol>
+<symbol id="hair-Turban" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-58-14Q-84-98 0-102Q84-98 58-14Q34-44 0-46Q-34-44-58-14Z" fill="var(--cloth)"/>
+  <path d="M-58-14Q-30-58 62-70M-65-52Q-30-84 24-100M0-46Q34-50 64-44" fill="none"/></symbol>
+</svg>
