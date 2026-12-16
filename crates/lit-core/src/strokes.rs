@@ -26,6 +26,16 @@ pub fn strokes(ch: char) -> Vec<Stroke> {
     paths(ch).map(flatten).collect()
 }
 
+/// The left and right edges of a letter, for spacing letters evenly in a word.
+pub fn extent(ch: char) -> (f32, f32) {
+    strokes(ch)
+        .into_iter()
+        .flatten()
+        .fold((f32::MAX, f32::MIN), |(lo, hi), (x, _)| {
+            (lo.min(x), hi.max(x))
+        })
+}
+
 /// Turns path data into points. Handles only the absolute commands used in the
 /// table: `M`, `L`, `C` and circular `A`.
 fn flatten(path: &str) -> Stroke {

@@ -239,6 +239,10 @@ impl Progress {
             .initial
             .map(|c| Skill::new(Kind::FindLetter, c))
             .filter(open);
-        initial.or_else(|| Skill::all().find(open))
+        // Open the kind of exercise seen least so far, so that a child who knows a
+        // few letters soon hears, says, draws and reads them. Ties go to the kind
+        // furthest along the path.
+        let seen = |kind: Kind| self.cards.iter().filter(|(s, _)| s.kind == kind).count();
+        initial.or_else(|| Skill::all().filter(open).min_by_key(|s| seen(s.kind)))
     }
 }

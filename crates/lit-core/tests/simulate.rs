@@ -93,3 +93,16 @@ fn progress_survives_saving() {
     let after: Progress = serde_json::from_str(&saved).unwrap();
     assert_eq!(before, after);
 }
+
+#[test]
+fn every_kind_of_exercise_appears_in_the_first_two_weeks() {
+    for accuracy in [1.0, 0.8] {
+        let history = play(14, accuracy, true).progress.history().to_vec();
+        for kind in Kind::ALL {
+            let first = history.iter().position(|a| a.skill.kind == kind);
+            let day = first.map(|i| i / usize::from(SESSION_LENGTH * SESSIONS_PER_DAY) + 1);
+            println!("accuracy {accuracy}: {kind:?} from day {day:?}");
+            assert!(day.is_some(), "{kind:?}");
+        }
+    }
+}

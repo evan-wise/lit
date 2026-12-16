@@ -53,6 +53,11 @@ mod tests {
         for w in WORDS {
             assert_eq!(w.text.len(), 3, "{}", w.text);
             assert!(w.text.chars().all(|c| letters::find(c).is_some()));
+            // The spelling exercise uses up one tile per letter.
+            let [a, b, c] = w.text.as_bytes() else {
+                unreachable!()
+            };
+            assert!(a != b && b != c && a != c, "{}", w.text);
         }
     }
 
