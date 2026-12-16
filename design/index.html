@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lit: three design directions</title>
+<style>
+  body { margin: 0; background: #fff; color: #000; font: 1.125rem/1.5 system-ui, sans-serif; }
+  header, section { max-width: 1240px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+  h1 { font-size: 2.5rem; line-height: 1.1; margin: 0 0 .75rem; }
+  h2 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 .5rem; }
+  p { max-width: 65ch; margin: 0 0 1rem; }
+  .live { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 1.25rem; margin: 1.25rem 0; align-items: start; }
+  iframe { border: 0; width: 100%; background: #ddd; }
+  .wide { aspect-ratio: 4 / 3; }
+  .phone { aspect-ratio: 9 / 19; }
+  a { color: #0645d8; }
+  @media (max-width: 800px) { .live { grid-template-columns: 1fr; } .phone { max-width: 250px; } }
+</style>
+<header>
+  <h1>Three directions for Lit</h1>
+  <p>Each one works, with sound. Tap through a letter question and a reading question, and try a wrong answer. The same small story is told in each so you can compare them fairly.</p>
+</header>
+<section>
+  <h2>A. Inside the Fruit</h2>
+  <p>The screen is a cut-open fruit and Wiz has eaten his way in. He eats the right answer, and you can watch it travel down him. A favourite colour chooses the fruit. Tap the small fruit to change it, and Wiz to play.</p>
+  <div class="live"><iframe class="wide" src="a-inside-the-fruit.html" title="Inside the Fruit, tablet"></iframe><iframe class="phone" src="a-inside-the-fruit.html" title="Inside the Fruit, phone"></iframe></div>
+  <p><a href="a-inside-the-fruit.html">Open full screen</a></p>
+</section>
+<section>
+  <h2>B. Big Shapes</h2>
+  <p>No buttons, only blocks of colour that fill the screen. Wiz is a pull-along toy whose ten discs colour in, one for each answer, so he shows how much is left. His glasses are the menu: one lens plays, the other changes colour.</p>
+  <div class="live"><iframe class="wide" src="b-big-shapes.html" title="Big Shapes, tablet"></iframe><iframe class="phone" src="b-big-shapes.html" title="Big Shapes, phone"></iframe></div>
+  <p><a href="b-big-shapes.html">Open full screen</a></p>
+</section>
+<section>
+  <h2>C. Book Street</h2>
+  <p>Books stand on a shelf like a street of houses. Answers are doors to open, and a window lights up for every letter learned. Wiz is a folded ribbon bookmark in the child's favourite colour. Tap him to change it, and the open door to play.</p>
+  <div class="live"><iframe class="wide" src="c-book-street.html" title="Book Street, tablet"></iframe><iframe class="phone" src="c-book-street.html" title="Book Street, phone"></iframe></div>
+  <p><a href="c-book-street.html">Open full screen</a></p>
+</section>
+</html>
