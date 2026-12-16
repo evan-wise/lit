@@ -4,4 +4,5 @@
 //! in `docs/research/`.
 
 pub mod letters;
+pub mod strokes;
 pub mod words;
