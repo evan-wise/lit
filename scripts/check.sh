@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 cargo fmt --all --check
+git ls-files -z '*.md' | xargs -0 biome check
 cargo clippy -q -p lit-core --all-targets -- -D warnings
 cargo clippy -q -p lit-app --target wasm32-unknown-unknown -- -D warnings
 cargo test -q

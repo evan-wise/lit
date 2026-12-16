@@ -17,23 +17,24 @@ cd crates/lit-app
 dx serve
 ```
 
-The first time, the app asks a grown-up to set it up: who is at home, a PIN, and the
-child's name and picture. The child then picks a favorite color.
+The first time, the app asks a grown-up to set it up: who is at home, a PIN, and
+the child's name and picture. The child then picks a favorite color.
 
-The app allows three short sittings a day with an hour between them. To try more at
-once, press the grown-ups' picture on the street and enter the PIN. **Time limits**
-skips the break, **Progress** starts at a later stage, and **Stories** opens every
-story. To go through setup again, clear the site's data in your browser.
+The app allows three short sittings a day with an hour between them. To try more
+at once, press the grown-ups' picture on the street and enter the PIN. **Time
+limits** skips the break, **Progress** starts at a later stage, and **Stories**
+opens every story. To go through setup again, clear the site's data in your
+browser.
 
 ## Find your way around
 
-| Path | What is there |
-| --- | --- |
-| `docs/BRIEF.md` | What we are building |
-| `docs/research/` | Evidence and decisions on teaching, scheduling, stories, speech, business and engineering |
-| `design/` | The chosen look, Book Street, and the candidates it came from |
-| `crates/lit-core/` | Teaching logic: letters, scheduling, exercises, drawing recognition, stories |
-| `crates/lit-app/` | The app |
-| `scripts/check.sh` | Run before committing |
-| `scripts/e2e/` | Plays the app in a real browser |
-| `scripts/voice/` | Records the app's voice, and makes the placeholder clips |
+| Path               | What is there                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `docs/BRIEF.md`    | What we are building                                                                      |
+| `docs/research/`   | Evidence and decisions on teaching, scheduling, stories, speech, business and engineering |
+| `design/`          | The chosen look, Book Street, and the candidates it came from                             |
+| `crates/lit-core/` | Teaching logic: letters, scheduling, exercises, drawing recognition, stories              |
+| `crates/lit-app/`  | The app                                                                                   |
+| `scripts/check.sh` | Run before committing                                                                     |
+| `scripts/e2e/`     | Plays the app in a real browser                                                           |
+| `scripts/voice/`   | Records the app's voice, and makes the placeholder clips                                  |
