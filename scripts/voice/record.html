@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record Lit’s voice</title>
+<style>
+  body { margin: 0 auto; max-width: 60rem; padding: 1.5rem; font: 1.125rem/1.5 system-ui, sans-serif; }
+  #text { font-size: clamp(2.5rem, 9vw, 5rem); font-weight: 700; line-height: 1.15; margin: 1.5rem 0 .5rem; }
+  #hint { min-height: 3.5em; max-width: 40rem; margin: 0; }
+  #msg { min-height: 1.5em; font-weight: 700; }
+  button { font: inherit; padding: .6rem 1rem; margin: 0 .4rem .5rem 0; }
+  #rec[aria-pressed="true"] { background: #c8102e; color: #fff; }
+  meter { width: 100%; height: 1.5rem; }
+  details { margin-top: 1rem; }
+  details button { padding: .25rem .6rem; font-size: 1rem; }
+  .done { background: #c9f2d0; }
+  [aria-current] { outline: 3px solid #000; }
+</style>
+<div id="count"></div>
+<div id="text"></div>
+<p id="hint"></p>
+<meter id="level" max="1" low="0.1" high="0.9" optimum="0.5" aria-label="Microphone level"></meter>
+<p id="msg" role="status"></p>
+<button id="rec" aria-pressed="false">Record (space)</button>
+<button id="play" disabled>Play my take (P)</button>
+<button id="keep" disabled>Keep and go on (Enter)</button>
+<button id="now">Play what the app has now</button>
+<button id="back">Back</button>
+<button id="skip">Skip</button>
+<div id="list"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+let clips, at = 0, take, mic, recording = false, chunks = [], playing;
+
+async function openMic() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  });
+  const ctx = new AudioContext({ sampleRate: 48000 });
+  const code = `registerProcessor("tap", class extends AudioWorkletProcessor {
+    process([input]) { if (input[0]) this.port.postMessage(input[0].slice()); return true; }
+  });`;
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+  const tap = new AudioWorkletNode(ctx, "tap");
+  tap.port.onmessage = ({ data }) => {
+    const peak = data.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+    $("level").value = Math.max(peak, $("level").value * 0.95);
+    if (recording) chunks.push(data);
+  };
+  ctx.createMediaStreamSource(stream).connect(tap);
+  return ctx;
+}
+function show(i) {
+  playing?.stop?.();
+  at = Math.max(0, Math.min(clips.length - 1, i));
+  take = null;
+  const c = clips[at];
+  $("text").textContent = c.text;
+  $("hint").textContent = c.hint;
+  $("msg").textContent = c.done ? "Already recorded. Record again to replace it." : "";
+  $("count").textContent = `${c.group}. ${clips.filter((q) => q.done).length} of ${clips.length} recorded.`;
+  $("play").disabled = $("keep").disabled = true;
+  for (const b of document.querySelectorAll("[data-i]")) {
+    const n = Number(b.dataset.i);
+    b.className = clips[n].done ? "done" : "";
+    n === at ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current");
+  }
+}
+async function toggle() {
+  try {
+    mic ??= await openMic();
+  } catch {
+    $("msg").textContent = "No microphone. Allow it in the browser, then try again.";
+    return;
+  }
+  await mic.resume();
+  if (!recording) {
+    playing?.stop?.();
+    chunks = [];
+    recording = true;
+  } else {
+    // A little extra, so the end of the sound is never cut off.
+    await new Promise((r) => setTimeout(r, 200));
+    recording = false;
+    take = new Float32Array(chunks.reduce((n, c) => n + c.length, 0));
+    let n = 0;
+    for (const c of chunks) take.set(c, n), (n += c.length);
+    const peak = take.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+    $("msg").textContent = peak > 0.98 ? "Too loud: it may crackle. Move back and try again."
+      : peak < 0.05 ? "Very quiet. Move closer and try again." : "Sounds fine? Keep it, or record again.";
+    $("play").disabled = $("keep").disabled = take.length === 0;
+    play();
+  }
+  $("rec").setAttribute("aria-pressed", recording);
+  $("rec").textContent = recording ? "Stop (space)" : "Record (space)";
+}
+function play() {
+  if (!take?.length) return;
+  playing?.stop?.();
+  const buffer = mic.createBuffer(1, take.length, mic.sampleRate);
+  buffer.copyToChannel(take, 0);
+  playing = new AudioBufferSourceNode(mic, { buffer });
+  playing.connect(mic.destination);
+  playing.start();
+}
+async function keep() {
+  if (!take?.length || recording) return;
+  const c = clips[at];
+  const body = take;
+  take = null;
+  const res = await fetch(`/clip/${c.name}`, { method: "POST", headers: { "x-rate": mic.sampleRate }, body }).catch(() => null);
+  if (!res?.ok) {
+    take = body;
+    $("msg").textContent = res ? await res.text() : "Not saved: the recorder has stopped. Start it again.";
+    return;
+  }
+  c.done = true;
+  const next = clips.findIndex((q, i) => i > at && !q.done);
+  show(next < 0 ? at : next);
+}
+$("rec").onclick = toggle;
+$("play").onclick = play;
+$("keep").onclick = keep;
+$("now").onclick = () => new Audio(`/clip/${clips[at].name}?${Date.now()}`).play();
+$("back").onclick = () => !recording && show(at - 1);
+$("skip").onclick = () => !recording && show(at + 1);
+addEventListener("keydown", (e) => {
+  const act = { " ": toggle, Enter: keep, p: play, P: play }[e.key];
+  // A button reached with Tab keeps its own Space and Enter.
+  if (!act || e.repeat || e.ctrlKey || e.metaKey || e.target.closest("button, summary")) return;
+  e.preventDefault();
+  act();
+});
+// After a mouse click, hand the keyboard back to the shortcuts.
+addEventListener("click", (e) => e.detail && document.activeElement.blur());
+(async () => {
+  clips = await (await fetch("/clips")).json();
+  for (const group of new Set(clips.map((c) => c.group))) {
+    const d = document.createElement("details");
+    d.append(Object.assign(document.createElement("summary"), { textContent: group }));
+    clips.forEach((c, i) => {
+      if (c.group !== group) return;
+      const b = Object.assign(document.createElement("button"), { textContent: c.text, onclick: () => !recording && show(i) });
+      b.dataset.i = i;
+      d.append(b);
+    });
+    $("list").append(d);
+  }
+  show(Math.max(0, clips.findIndex((c) => !c.done)));
+})();
+</script>
+</html>

@@ -38,6 +38,11 @@ material, and generated ones are least reliable exactly there. A single studio d
 with a speaker coached by a phonics teacher should cover it. Record sounds without
 an added "uh": "t", not "tuh".
 
+**Evan will record the voice.** `cd scripts/voice && npm install && npm run record`
+opens a page that goes through all 136 clips, with how to say each one. Clips go
+straight into the app, and generated ones never replace them. Before release, have a
+phonics teacher listen to the 26 sounds and the stretched words.
+
 ## Why not automatic marking
 
 - A model tuned on child speech still reached 29% word error on a children's

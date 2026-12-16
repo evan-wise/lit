@@ -9,14 +9,11 @@
 //
 //   cd scripts/voice && npm install && npm run generate
 //
-// Replace these with recordings of a person before release: see
-// docs/research/speech.md.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Clips recorded with record.mjs are never overwritten.
 import { KokoroTTS } from "kokoro-js";
-import { Mp3Encoder } from "@breezystack/lamejs";
 import text2wav from "text2wav";
+import { PROMPTS, isRecorded, keywords, save as write, words } from "./clips.mjs";
 
-const OUT = new URL("../../crates/lit-app/assets/voice/", import.meta.url);
 const VOICE = "af_heart";
 
 // Letter names as phonemes, so that "a" is never read as the word "a".
@@ -77,32 +74,6 @@ const SOUNDS = {
   y: "j",
   z: "z::z::",
 };
-const PROMPTS = {
-  find: "Find",
-  find_sound: "Which letter says",
-  draw: "Can you draw",
-  name_it: "What is this letter called?",
-  say_sound: "What sound does this make?",
-  starts_with: "Which one starts with",
-  blend: "Listen, and find the picture.",
-  read: "Read the word. Which picture is it?",
-  spell: "Can you build the word",
-  this_is: "This is",
-  it_says: "It says",
-  yes: "Yes!",
-  great: "You did it!",
-  try_again: "Try again.",
-  look: "Look, it's this one.",
-  rest: "Time for a rest. See you soon!",
-  done: "All done for today. See you tomorrow!",
-};
-
-// The word lists live in the Rust source, so read them from there.
-const rust = (f) =>
-  readFileSync(new URL(`../../crates/lit-core/src/${f}`, import.meta.url), "utf8");
-const keywords = [...rust("letters.rs").matchAll(/ l\('.', "(\w+)"/g)].map((m) => m[1]);
-const words = [...rust("words.rs").matchAll(/ w\("(\w+)"/g)].map((m) => m[1]);
-if (keywords.length !== 26 || words.length < 20) throw new Error("could not read word lists");
 
 const stretch = (w) => [...w].map((c) => SOUNDS[c]).join("");
 
@@ -158,21 +129,6 @@ function wav(bytes) {
   return { audio: pcm, sampling_rate: v.getUint32(24, true) };
 }
 
-function mp3(audio, rate) {
-  // Trim silence, leaving a short lead-in, then level the volume.
-  const loud = (x) => Math.abs(x) > 0.01;
-  const start = Math.max(0, audio.findIndex(loud) - rate * 0.03);
-  const end = Math.min(audio.length, audio.findLastIndex(loud) + rate * 0.08);
-  const cut = audio.slice(start, end);
-  const peak = cut.reduce((m, x) => Math.max(m, Math.abs(x)), 0.05);
-  const pcm = Int16Array.from(cut, (x) => (x / peak) * 0.85 * 32767);
-  const enc = new Mp3Encoder(1, rate, 48);
-  return {
-    secs: cut.length / rate,
-    data: Buffer.concat([enc.encodeBuffer(pcm), enc.flush()].map((b) => Buffer.from(b))),
-  };
-}
-
 const onlySounds = process.argv.includes("--sounds");
 const tts = onlySounds
   ? null
@@ -180,12 +136,9 @@ const tts = onlySounds
       dtype: "fp32",
       device: "cpu",
     });
-mkdirSync(OUT, { recursive: true });
 const report = {};
 function save(name, audio, rate) {
-  const { secs, data } = mp3(audio, rate);
-  writeFileSync(new URL(`${name}.mp3`, OUT), data);
-  report[name] = +secs.toFixed(2);
+  if (!isRecorded(name)) report[name] = write(name, audio, rate);
 }
 const ids = (ipa) => tts.tokenizer(ipa, { truncation: true }).input_ids;
 const LEAD_IN = "lˈɪsən kˈɛɹfəli. ";
