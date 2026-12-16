@@ -1,0 +1,9 @@
+[package]
+name = "lit-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "Teaching logic for Lit: what to ask next, and how to judge the answer"
+
+[lints]
+workspace = true
