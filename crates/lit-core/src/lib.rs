@@ -6,6 +6,7 @@
 pub mod drawing;
 pub mod exercise;
 pub mod letters;
+pub mod palette;
 pub mod progress;
 pub mod schedule;
 pub mod skill;
