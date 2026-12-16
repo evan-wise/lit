@@ -1,0 +1,95 @@
+//! Plays whole weeks with pretend children, to check that the path moves at a
+//! sensible speed and never gets stuck.
+
+use lit_core::{
+    progress::{Availability, Clock, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
+    schedule::Outcome,
+    skill::{Kind, Skill},
+};
+
+struct Report {
+    progress: Progress,
+    first_word_day: Option<i64>,
+    back_to_back: usize,
+}
+
+/// `accuracy` is the chance of a right first answer, whatever the question.
+fn play(days: i64, accuracy: f32, grown_up_here: bool) -> Report {
+    let mut rng = fastrand::Rng::with_seed(7);
+    let mut progress = Progress::default();
+    progress.grown_up_here = grown_up_here;
+    let mut first_word_day = None;
+    let mut back_to_back = 0;
+    let mut last: Option<Skill> = None;
+    for day in 0..days {
+        let mut clock = Clock {
+            unix_secs: day * 86_400 + 8 * 3_600,
+            offset_mins: 0,
+        };
+        loop {
+            match progress.availability(clock) {
+                Availability::DoneForToday => break,
+                Availability::Resting { mins_left } => clock.unix_secs += mins_left * 60,
+                Availability::Ready { .. } => {
+                    let skill = progress.next_skill(clock);
+                    back_to_back += usize::from(last.as_ref() == Some(&skill));
+                    if skill.kind == Kind::ReadWord {
+                        first_word_day.get_or_insert(day + 1);
+                    }
+                    let outcome = match rng.f32() {
+                        r if r < accuracy => Outcome::Unaided,
+                        r if r < f32::midpoint(accuracy, 1.0) => Outcome::Helped,
+                        _ => Outcome::Missed,
+                    };
+                    progress.record(&skill, outcome, clock);
+                    clock.unix_secs += 15;
+                    last = Some(skill);
+                }
+            }
+        }
+    }
+    Report {
+        progress,
+        first_word_day,
+        back_to_back,
+    }
+}
+
+#[test]
+fn the_daily_limit_holds() {
+    let per_day = usize::from(SESSION_LENGTH * SESSIONS_PER_DAY);
+    assert_eq!(play(4, 0.8, true).progress.history().len(), 4 * per_day);
+}
+
+#[test]
+fn children_reach_words_before_finishing_the_alphabet() {
+    for (accuracy, latest) in [(1.0, 14), (0.85, 21), (0.7, 45)] {
+        let r = play(60, accuracy, true);
+        let day = r.first_word_day.expect("never reached a word");
+        println!("accuracy {accuracy}: first word on day {day}");
+        assert!(day <= latest, "accuracy {accuracy}: day {day}");
+    }
+}
+
+#[test]
+fn a_child_alone_is_never_asked_to_speak() {
+    let r = play(30, 0.8, false);
+    assert!(r.first_word_day.is_some());
+    let spoken = |k| matches!(k, Kind::NameLetter | Kind::SaySound);
+    assert!(!r.progress.history().iter().any(|a| spoken(a.skill.kind)));
+}
+
+#[test]
+fn questions_never_repeat_back_to_back() {
+    for accuracy in [1.0, 0.8, 0.5] {
+        assert_eq!(play(30, accuracy, true).back_to_back, 0);
+    }
+}
+
+#[test]
+fn progress_survives_saving() {
+    let before = play(5, 0.8, true).progress;
+    let saved = serde_json::to_string(&before).unwrap();
+    let after: Progress = serde_json::from_str(&saved).unwrap();
+    assert_eq!(before, after);
+}
