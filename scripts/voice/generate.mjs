@@ -130,6 +130,8 @@ function wav(bytes) {
 }
 
 const onlySounds = process.argv.includes("--sounds");
+// For a new prompt: npm run generate -- --prompts=hello,colour
+const onlyPrompts = process.argv.find((a) => a.startsWith("--prompts="))?.slice(10).split(",");
 const tts = onlySounds
   ? null
   : await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
@@ -143,7 +145,7 @@ function save(name, audio, rate) {
 const ids = (ipa) => tts.tokenizer(ipa, { truncation: true }).input_ids;
 const LEAD_IN = "lˈɪsən kˈɛɹfəli. ";
 
-if (!onlySounds) {
+if (!onlySounds && !onlyPrompts) {
   for (const [c, ipa] of Object.entries(NAMES)) {
     const a = await tts.generate_from_ids(ids(`${LEAD_IN}${ipa}.`), { voice: VOICE, speed: 0.8 });
     save(`name_${c}`, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
@@ -155,10 +157,17 @@ if (!onlySounds) {
     });
     save(`word_${w}`, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
   }
+}
+if (!onlySounds) {
   for (const [n, text] of Object.entries(PROMPTS)) {
+    if (onlyPrompts && !onlyPrompts.includes(n)) continue;
     const a = await tts.generate(text, { voice: VOICE, speed: 0.9 });
     save(`say_${n}`, a.audio, a.sampling_rate);
   }
+}
+if (onlyPrompts) {
+  console.log(JSON.stringify(report));
+  process.exit();
 }
 const exact = async (name, code, shape = (audio) => audio) => {
   const a = wav(await text2wav(`[[${code}]]`, { voice: "en-us+f2", speed: 90 }));

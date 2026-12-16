@@ -7,6 +7,8 @@ const OUT = new URL("../../crates/lit-app/assets/voice/", import.meta.url);
 const MASTERS = new URL("recordings/", import.meta.url);
 
 export const PROMPTS = {
+  hello: "Hello! I'm Wiz.",
+  colour: "Which color do you like best?",
   find: "Find",
   find_sound: "Which letter says",
   draw: "Can you draw",
