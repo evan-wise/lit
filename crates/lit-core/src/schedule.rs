@@ -1,0 +1,139 @@
+//! When to ask about a skill again: Leitner boxes with trial-based lags.
+//!
+//! Boxes 0 and 1 come back after a few other exercises. Boxes 2 and up come back
+//! after days. See `docs/research/spaced-repetition.md`.
+
+use serde::{Deserialize, Serialize};
+
+/// How an exercise went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Outcome {
+    /// Right on the first try.
+    Unaided,
+    /// Right after one wrong try.
+    Helped,
+    /// Not right, so the answer was shown.
+    Missed,
+}
+
+/// A moment, counted both ways the scheduler needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Now {
+    /// Exercises this child has ever finished.
+    pub trial: u32,
+    /// Days since some fixed date, in the family's own time zone.
+    pub day: i32,
+}
+
+const TRIAL_LAGS: [u32; 2] = [3, 6];
+const DAY_GAPS: [i32; 4] = [1, 3, 7, 14];
+const TOP_BOX: u8 = 5;
+
+/// What we remember about one skill.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Card {
+    pub level: u8,
+    pub last_trial: u32,
+    pub last_day: i32,
+}
+
+impl Card {
+    /// The card after a first ever attempt.
+    pub fn first(outcome: Outcome, now: Now) -> Self {
+        Self {
+            level: u8::from(outcome == Outcome::Unaided),
+            last_trial: now.trial,
+            last_day: now.day,
+        }
+    }
+
+    /// Still being learned, so it repeats within a session.
+    pub fn unsettled(&self) -> bool {
+        self.level < 2
+    }
+
+    /// Remembered on at least two different days.
+    pub fn mastered(&self) -> bool {
+        self.level >= 3
+    }
+
+    pub fn is_due(&self, now: Now) -> bool {
+        let days = now.day - self.last_day;
+        match TRIAL_LAGS.get(usize::from(self.level)) {
+            Some(&lag) => days > 0 || self.trials_since(now) > lag,
+            None => days >= DAY_GAPS[usize::from(self.level) - TRIAL_LAGS.len()],
+        }
+    }
+
+    pub fn trials_since(&self, now: Now) -> u32 {
+        now.trial.saturating_sub(self.last_trial)
+    }
+
+    pub fn record(&mut self, outcome: Outcome, now: Now) {
+        self.level = match outcome {
+            // A settled skill only moves up once enough days have passed.
+            Outcome::Unaided if self.unsettled() || self.is_due(now) => {
+                (self.level + 1).min(TOP_BOX)
+            }
+            Outcome::Unaided | Outcome::Helped => self.level,
+            Outcome::Missed => self.level.saturating_sub(2),
+        };
+        self.last_trial = now.trial;
+        self.last_day = now.day;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(trial: u32, day: i32) -> Now {
+        Now { trial, day }
+    }
+
+    #[test]
+    fn new_items_wait_for_three_others() {
+        let c = Card::first(Outcome::Missed, at(10, 0));
+        assert_eq!(c.level, 0);
+        assert!(!c.is_due(at(13, 0)));
+        assert!(c.is_due(at(14, 0)));
+        assert!(c.is_due(at(11, 1)), "a new day makes it due");
+    }
+
+    #[test]
+    fn mastery_needs_a_second_day() {
+        let mut c = Card::first(Outcome::Unaided, at(0, 0));
+        for trial in 1..50 {
+            c.record(Outcome::Unaided, at(trial, 0));
+        }
+        assert_eq!(c.level, 2);
+        c.record(Outcome::Unaided, at(50, 1));
+        assert!(c.mastered());
+    }
+
+    #[test]
+    fn early_practice_does_not_bring_the_due_date_forward_a_box() {
+        let mut c = Card {
+            level: 3,
+            last_trial: 0,
+            last_day: 0,
+        };
+        c.record(Outcome::Unaided, at(1, 1));
+        assert_eq!(c.level, 3);
+        c.record(Outcome::Unaided, at(2, 4));
+        assert_eq!(c.level, 4);
+    }
+
+    #[test]
+    fn a_slip_costs_two_boxes_and_help_costs_none() {
+        let mut c = Card {
+            level: 4,
+            last_trial: 0,
+            last_day: 0,
+        };
+        c.record(Outcome::Helped, at(1, 7));
+        assert_eq!(c.level, 4);
+        c.record(Outcome::Missed, at(2, 14));
+        assert_eq!(c.level, 2);
+    }
+}

@@ -4,5 +4,7 @@
 //! in `docs/research/`.
 
 pub mod letters;
+pub mod schedule;
+pub mod skill;
 pub mod strokes;
 pub mod words;
