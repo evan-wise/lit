@@ -11,6 +11,8 @@ Reading app for children aged about 3 to 6. The owner's brief is
   2.6. Rust uses rustfmt and clippy.
 - `cd crates/lit-app && dx serve`: run the app. `dx` must be the same version as
   the `dioxus` library (0.7.10).
+- `scripts/android.sh`: build `target/lit.apk`. Our manifest, activity and icon
+  are in `crates/lit-app/android/`.
 
 ## Decisions
 
@@ -43,6 +45,8 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
   add to the end of those lists.
 - `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.
+- Keep `allowBackup` off in the Android manifest: it would copy the child's data
+  to Google.
 
 ## Working style
 

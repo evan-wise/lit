@@ -1,4 +1,13 @@
 [application]
+android_manifest = "android/AndroidManifest.xml"
+android_main_activity = "android/MainActivity.kt"
 
 [web.app]
 title = "Lit"
+
+# Also in android/MainActivity.kt. It can never change once the app is in a store.
+[bundle]
+identifier = "app.lit.reading"
+
+[permissions]
+microphone = { description = "Wiz listens when your child answers out loud. Sound stays on this device." }
