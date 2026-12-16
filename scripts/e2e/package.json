@@ -1,0 +1,8 @@
+{
+  "name": "lit-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Plays the web app in a real browser.",
+  "scripts": { "test": "node play.mjs" },
+  "dependencies": { "playwright": "^1.60.0" }
+}

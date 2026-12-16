@@ -1,0 +1,175 @@
+// Plays the built web app in a real browser, the way a child would.
+//
+//   (cd crates/lit-app && dx build --platform web --release)
+//   cd scripts/e2e && npm install && npx playwright install chromium && npm test
+//
+// Set SHOTS to a folder to save a screenshot of each kind of exercise.
+import assert from "node:assert/strict";
+import { createReadStream, existsSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const ROOT = fileURLToPath(new URL("../../target/dx/lit-app/release/web/public", import.meta.url));
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".mp3": "audio/mpeg" };
+const server = createServer((req, res) => {
+  const path = join(ROOT, new URL(req.url, "http://x").pathname.replace(/\/$/, "/index.html"));
+  if (!path.startsWith(ROOT) || !existsSync(path) || !statSync(path).isFile()) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" });
+  createReadStream(path).pipe(res);
+}).listen(0);
+const url = `http://localhost:${server.address().port}/`;
+
+const strokes = Object.fromEntries(
+  (await import("node:fs")).readFileSync(new URL("../../crates/lit-core/src/letter-strokes.txt", import.meta.url), "utf8")
+    .trim().split("\n").map((l) => [l[0], l.slice(1).split("|").map((s) => s.trim())]),
+);
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+const problems = [];
+const clips = new Set();
+page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+page.on("response", (r) => {
+  if (r.status() >= 400 && !r.url().endsWith("favicon.ico")) problems.push(`${r.status()} ${r.url()}`);
+  if (r.url().endsWith(".mp3")) clips.add(r.url().split("/").pop());
+});
+
+const button = (name) => page.getByRole("button", { name, exact: true });
+const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("lit-progress") ?? "null"));
+const shot = async (name) => process.env.SHOTS && page.screenshot({ path: join(process.env.SHOTS, `${name}.png`) });
+
+async function draw(letter) {
+  const box = await page.locator("#draw").boundingBox();
+  for (const d of strokes[letter]) {
+    const points = await page.evaluate((d) => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", d);
+      return Array.from({ length: 25 }, (_, i) => p.getPointAtLength((p.getTotalLength() * i) / 24)).map((q) => [q.x, q.y]);
+    }, d);
+    const at = ([x, y]) => [box.x + 60 + x * 1.6, box.y + 40 + y * 1.6];
+    await page.mouse.move(...at(points[0]));
+    await page.mouse.down();
+    for (const p of points) await page.mouse.move(...at(p));
+    await page.mouse.up();
+  }
+}
+
+/** Does one exercise. `how` is "right", "helped" or "missed". */
+async function answer(how) {
+  const play = page.locator("[data-kind]");
+  const kind = await play.getAttribute("data-kind");
+  const target = await play.getAttribute("data-target");
+  const intro = (await play.locator("[data-choice], #draw").count()) === 0 && (await button("Next").count()) === 1;
+  if (intro) {
+    await shot("Introduce");
+    await button("Next").click();
+  }
+  await shot(kind);
+  const wrong = () => play.locator(`[data-choice]:not([disabled]):not([data-choice="${target}"])`);
+  const slips = { right: 0, helped: 1, missed: 2 }[how];
+  if (kind === "NameLetter" || kind === "SaySound") {
+    if (how === "helped") await button("Hear the answer").click();
+    await button(how === "missed" ? "Not yet" : "👍 Yes").click();
+  } else if (kind === "DrawLetter") {
+    for (let i = 0; i < slips; i++) {
+      await draw(target === "l" ? "o" : "l");
+      await button("Done").click();
+    }
+    if (how === "helped") await shot("DrawLetter-helped");
+    if (how !== "missed") {
+      await draw(target);
+      await button("Done").click();
+    }
+  } else if (kind === "SpellWord") {
+    const spare = play.locator("[data-choice]").filter({ hasNot: page.locator("x") });
+    const all = await spare.evaluateAll((els) => els.map((e) => e.dataset.choice));
+    const bad = all.find((c) => !target.includes(c));
+    for (let i = 0; i < slips; i++) await play.locator(`[data-choice="${bad}"]`).click();
+    if (how !== "missed") for (const c of target) await play.locator(`[data-choice="${c}"]`).click();
+  } else {
+    for (let i = 0; i < slips; i++) await wrong().first().click();
+    if (how !== "missed") await play.locator(`[data-choice="${target}"]`).click();
+  }
+  await button("Next").waitFor();
+  await shot(`Feedback-${how}`);
+  const before = (await saved())?.history.length ?? 0;
+  await button("Next").click();
+  await page.waitForFunction((n) => JSON.parse(localStorage.getItem("lit-progress")).history.length > n, before);
+  const last = (await saved()).history.at(-1);
+  assert.deepEqual(last.skill, { kind, target });
+  assert.equal(last.outcome, { right: "Unaided", helped: "Helped", missed: "Missed" }[how], `${kind} ${target}`);
+  return kind;
+}
+
+async function sitting(hows) {
+  const kinds = [];
+  await button("Play").click();
+  for (let i = 0; i < 10; i++) kinds.push(await answer(hows[i % hows.length]));
+  return kinds;
+}
+
+async function grownUps(...clicks) {
+  await button("Grown-ups").click();
+  await shot("GrownUps");
+  for (const c of clicks) await c();
+  await button("Back").click();
+}
+
+await page.goto(url);
+await button("Play").waitFor();
+await shot("Home");
+
+// A whole first day.
+const seen = new Set(await sitting(["right", "helped", "right", "missed"]));
+await page.getByText("Resting").waitFor();
+await shot("Resting");
+await page.reload();
+await page.getByText("Resting").waitFor(); // Closing the app does not cut the break short.
+for (let i = 0; i < 2; i++) {
+  await grownUps(() => button("Skip the break").click());
+  (await sitting(["right"])).forEach((k) => seen.add(k));
+}
+await page.getByText("All done for today").waitFor();
+await shot("DoneForToday");
+
+// Then start further along, until every kind of exercise has been right, helped and missed.
+const left = new Map();
+const KINDS = "FindLetter NameLetter DrawLetter FindSound SaySound FirstSound BlendWord ReadWord SpellWord".split(" ");
+for (const k of KINDS) left.set(k, ["missed", "helped", "right"]);
+for (const stage of [0, 1, 2, 3]) {
+  await grownUps(
+    () => button("Erase all progress").click(),
+    () => button("Start here").nth(stage).click(),
+  );
+  for (let day = 0; day < 3; day++) {
+    if (day) await grownUps(() => button("Skip the break").click());
+    await button("Play").click();
+    for (let i = 0; i < 10; i++) {
+      const kind = await page.locator("[data-kind]").getAttribute("data-kind");
+      seen.add(await answer(left.get(kind).pop() ?? "right"));
+    }
+  }
+}
+
+// With no connection at all, the app still opens and speaks.
+await page.waitForFunction(async () => (await (await caches.open("lit")).keys()).length > 130);
+server.close();
+server.closeAllConnections();
+await page.context().setOffline(true);
+await page.reload();
+await grownUps(() => button("Skip the break").click(), () => button("Erase all progress").click());
+await button("Play").click();
+const offline = await page.evaluate(() => fetch("/assets/voice/word_web.mp3").then((r) => r.ok && r.blob()).then((b) => b.size));
+assert.ok(offline > 1000, "clips must be available offline");
+await answer("right");
+
+await browser.close();
+console.log("kinds seen:", [...seen].join(", "));
+const untested = [...left].filter(([, l]) => l.length).map(([k, l]) => `${k}: ${l}`);
+console.log("clips played:", clips.size, "| not tested:", untested.join("; ") || "nothing");
+assert.deepEqual(KINDS.filter((k) => !seen.has(k)), [], "kinds never reached");
+assert.deepEqual(problems, []);
+console.log("ok");
