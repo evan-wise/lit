@@ -26,9 +26,9 @@ once, open **Grown-ups**, where you can skip the break or start at a later stage
 | --- | --- |
 | `docs/BRIEF.md` | What we are building |
 | `docs/research/` | Evidence and decisions on teaching, scheduling, stories, speech, business and engineering |
-| `design/` | Three visual directions, each a working page |
+| `design/` | The chosen look, Book Street, and the candidates it came from |
 | `crates/lit-core/` | Teaching logic: letters, scheduling, exercises, drawing recognition, stories |
 | `crates/lit-app/` | The app |
 | `scripts/check.sh` | Run before committing |
 | `scripts/e2e/` | Plays the app in a real browser |
-| `scripts/voice/` | Makes the placeholder voice clips |
+| `scripts/voice/` | Records the app's voice, and makes the placeholder clips |

@@ -13,7 +13,8 @@ Ads and data collection are ruled out. The question is what remains.
   store's family sharing.
 - **Schools and libraries, yearly licence:** classroom profiles and printable
   progress sheets, with the data staying on the device.
-- **Grants:** early literacy foundations, once there is evidence to show them.
+- **Grants, perhaps:** early literacy funders, probably through a non-profit partner,
+  once there is evidence to show them.
 
 The price range is a starting guess. It has not been tested with parents.
 
@@ -39,7 +40,7 @@ copy.
 | --- | --- | --- |
 | One-time family pack | **Yes** | Simple and honest, no pressure to maximise use |
 | School licence | **Yes, later** | Khan Academy Kids does this; needs sales effort |
-| Grants and donations | **Yes, alongside** | Good fit, unreliable alone |
+| Grants and donations | **Perhaps, through partners** | Harder for a for-profit company |
 | Paid app, no free version | No | Excludes the families who would benefit most |
 | Subscription | No for now | Rewards keeping children on screens, and is costly to run fairly |
 | Anything sold to the child | Never | Includes coins, loot and locked characters shown to children |
@@ -91,8 +92,32 @@ built to prolong use.
 [[full, parent summary]](https://www.healthychildren.org/English/family-life/Media/Pages/helping-kids-thrive-in-a-digital-world-AAP-policy-explained.aspx)
 A hard daily stop that the app itself enforces is a genuine selling point.
 
-## Open decision
+## Decided: a B Corp
 
-Whether Lit is a company or a non-profit. Grants and donations are much easier for
-a non-profit, and Teach Your Monster shows that paid apps can coexist with that.
-This is worth settling before launch, not before the next milestone.
+Evan decided in December 2026 that Lit will be a B Corp: a for-profit company whose
+mission is improving early childhood literacy, paid for ethically. The
+recommendation above fits that and stands.
+
+"B Corp" covers two separate things:
+
+- **Benefit corporation:** a legal form, set when or after the company is formed. It
+  has no set performance standard.
+- **Certified B Corp:** assessed by the non-profit B Lab. It is
+  [only for for-profit companies, and not for those with under a year of
+  operations](https://usca.bcorporation.net/faq/). [full]
+
+Corporations in places with a benefit corporation law
+[must take that form first](https://usca.bcorporation.net/benefit-corporation-vs-b-corp/);
+an LLC can make the commitment in its operating agreement. [full]
+
+What this changes:
+
+- Write the literacy mission into the founding documents from the start. Ask a
+  lawyer which form suits.
+- Do not describe Lit as a "Certified B Corp" before B Lab certifies it. Whether B
+  Lab has an interim status for start-ups was not confirmed.
+- Expect less from grants and donations. Many funders give mainly to non-profits, so
+  working with a non-profit or school partner may be the way in. This is general
+  knowledge, not something checked here.
+- The free learning path is the mission in practice. It is worth stating publicly as
+  a promise.
