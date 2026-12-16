@@ -1,0 +1,14 @@
+{
+  "name": "lit-voice",
+  "private": true,
+  "type": "module",
+  "description": "Generates placeholder voice clips. Not part of the app.",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "kokoro-js": "^1.2.1",
+    "text2wav": "^0.0.14"
+  }
+}

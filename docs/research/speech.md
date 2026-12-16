@@ -18,11 +18,20 @@ The app needs only a few hundred clips for levels 1 to 4: 26 names, 26 sounds,
 the word list, stretched words, and short instructions. That is a few megabytes
 at most and works anywhere.
 
-**The proof of concept uses generated placeholder clips** from
-[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), run at development time.
-Its card lists an Apache 2.0 licence and states that it was trained on permissively
-licensed audio, including some CC BY sources that ask for attribution. That is the
-publisher's own statement, not an audit. [secondary]
+**The proof of concept uses generated placeholder clips**, made at development
+time by `scripts/voice`:
+
+- Names, words and prompts come from
+  [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M). Its card lists an Apache
+  2.0 licence and permissively licensed training audio, including some CC BY
+  sources that ask for attribution. That is the publisher's own statement, not an
+  audit. [secondary]
+- Single sounds and stretched words come from espeak-ng, which is robotic but
+  exact. Kokoro failed here: asked for "s", it added a vowel on both sides.
+
+Speech recognition transcribed 41 of the 43 words correctly (it misheard "bear" and
+"igloo") and all the prompts. The single sounds were only checked on spectrograms.
+**Nobody has listened to any of these clips yet.**
 
 **Before release, record a person.** Isolated sounds are the core teaching
 material, and generated ones are least reliable exactly there. A single studio day
