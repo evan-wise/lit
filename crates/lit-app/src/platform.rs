@@ -59,7 +59,8 @@ pub fn say<S: AsRef<str>>(clips: impl IntoIterator<Item = S>) {
                 clip.onended = clip.onerror = clip.onpause = next;
                 clip.play().catch(next);
             }});
-            URL.revokeObjectURL(clip.src);
+            // Not at once: a clip stopped early may still be loading.
+            setTimeout(() => URL.revokeObjectURL(clip.src), 10000);
         }}
         "
     ));

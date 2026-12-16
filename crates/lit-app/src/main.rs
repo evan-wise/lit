@@ -54,11 +54,11 @@ fn colours(favourite: Option<&str>) -> String {
         .enumerate()
         .map(|(i, c)| format!("--p{i}: {}; --b{i}: {}; ", c.front, c.back))
         .collect();
-    // Celebrations use the sky colour that the street does not.
+    // Celebrations need a colour that is neither the sky nor common in pictures.
     let stage = if p.sky == "#ffd21f" {
         "#2cc4f2"
     } else {
-        "#ffd21f"
+        "#b9a2ff"
     };
     format!(
         "{paints}--sky: {}; --stage: {stage}; --pale: {}",

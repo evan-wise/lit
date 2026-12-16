@@ -84,7 +84,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .block.white { background: var(--page); }
 .block > .icon { width: min(60cqw, 70cqh); height: min(60cqw, 70cqh); }
 button.block:active { filter: brightness(.92); }
-.block .letters { height: min(88cqh, 150cqw); max-width: 88cqw; }
+.block .letters { height: min(88cqh, 138cqw); max-width: 88cqw; }
 .block .picture { width: min(84cqw, 88cqh); height: min(84cqw, 88cqh); }
 
 /* A book cover that opens like a flap */
