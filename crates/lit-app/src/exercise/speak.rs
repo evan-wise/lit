@@ -1,32 +1,88 @@
 use dioxus::prelude::*;
-use lit_core::{schedule::Outcome, skill::Skill};
+use lit_core::{
+    letters::heard_as,
+    progress::Listener,
+    schedule::Outcome,
+    skill::{Kind, Skill},
+};
 
 use super::answer;
-use crate::{letter_shape::LetterShape, platform::say};
+use crate::{
+    art::{Icon, Mood},
+    letter_shape::LetterShape,
+    platform::{self, Heard, say},
+};
 
-/// Say the letter's name or sound out loud. A grown-up judges, because speech
-/// recognition is not reliable for single sounds from small children.
+/// Say the letter's name or sound out loud. Either a grown-up judges, or Wiz
+/// listens. Wiz can be sure of a right answer, but never says one was wrong.
 #[component]
-pub fn Speak(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
-    let mut heard = use_signal(|| false);
+pub fn Speak(
+    skill: Skill,
+    listener: Listener,
+    mood: Signal<Mood>,
+    ondone: EventHandler<Outcome>,
+) -> Element {
+    let mut helped = use_signal(|| false);
+    let mut listening = use_signal(|| false);
+    let mut can_listen = use_signal(|| listener == Listener::Wiz);
+    use_drop(platform::stop_listening);
+
+    // No recogniser knows bare letter sounds, so those are never matched.
+    let expected = match skill.kind {
+        Kind::NameLetter => heard_as(skill.letter()),
+        _ => &[],
+    };
+    let right = move || {
+        ondone(if helped() {
+            Outcome::Helped
+        } else {
+            Outcome::Unaided
+        });
+    };
+    let listen = move |_| async move {
+        if listening() {
+            return;
+        }
+        listening.set(true);
+        mood.set(Mood::Listening);
+        let heard = platform::listen(expected).await;
+        listening.set(false);
+        mood.set(Mood::Happy);
+        match heard {
+            Heard::Right => right(),
+            Heard::Voice => ondone(Outcome::Tried),
+            Heard::Nothing => {}
+            Heard::Unavailable => can_listen.set(false),
+        }
+    };
+
     rsx! {
-        LetterShape { text: skill.target.clone(), height: 240 }
-        p {
+        div { class: "block p0", flex: "1", LetterShape { text: skill.target.clone(), bold: true } }
+        if !can_listen() {
+            p { class: "note", "Grown-up: did they say it?" }
+        }
+        div { class: "bar",
             button {
+                class: "block p3",
                 aria_label: "Hear the answer",
-                font_size: "2rem",
+                disabled: listening(),
                 onclick: move |_| {
-                    heard.set(true);
+                    helped.set(true);
                     say(answer(&skill));
                 },
-                "👂"
+                Icon { name: "ear" }
+            }
+            if can_listen() {
+                button {
+                    class: if listening() { "block p2 mic on" } else { "block p2 mic" },
+                    aria_label: "Talk to Wiz",
+                    onclick: listen,
+                    Icon { name: "mic" }
+                }
+            } else {
+                button { class: "block p1", aria_label: "Not yet", onclick: move |_| ondone(Outcome::Missed), Icon { name: "later" } }
+                button { class: "block p2", aria_label: "Yes", onclick: move |_| right(), Icon { name: "tick" } }
             }
         }
-        p { "Grown-up: did they say it?" }
-        button {
-            onclick: move |_| ondone(if heard() { Outcome::Helped } else { Outcome::Unaided }),
-            "👍 Yes"
-        }
-        button { onclick: move |_| ondone(Outcome::Missed), "Not yet" }
     }
 }

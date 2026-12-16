@@ -26,8 +26,11 @@ const strokes = Object.fromEntries(
     .trim().split("\n").map((l) => [l[0], l.slice(1).split("|").map((s) => s.trim())]),
 );
 
-const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+const WIDE = { width: 1024, height: 768 };
+const TALL = { width: 390, height: 844 };
+// The pretend microphone beeps, which counts as a voice.
+const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+const page = await browser.newPage({ viewport: WIDE, permissions: ["microphone"] });
 const problems = [];
 const clips = new Set();
 page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
@@ -39,7 +42,17 @@ page.on("response", (r) => {
 
 const button = (name) => page.getByRole("button", { name, exact: true });
 const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("lit-progress") ?? "null"));
-const shot = async (name) => process.env.SHOTS && page.screenshot({ path: join(process.env.SHOTS, `${name}.png`) });
+/** Saves the screen both ways round, once anything moving has settled. */
+const taken = new Set();
+async function shot(name) {
+  if (!process.env.SHOTS || taken.has(name)) return;
+  taken.add(name);
+  for (const [way, size] of [["tall", TALL], ["wide", WIDE]]) {
+    await page.setViewportSize(size);
+    await page.waitForTimeout(way === "tall" ? 900 : 300);
+    await page.screenshot({ path: join(process.env.SHOTS, `${name}-${way}.png`) });
+  }
+}
 
 async function draw(letter) {
   const box = await page.locator("#draw").boundingBox();
@@ -72,7 +85,7 @@ async function answer(how) {
   const slips = { right: 0, helped: 1, missed: 2 }[how];
   if (kind === "NameLetter" || kind === "SaySound") {
     if (how === "helped") await button("Hear the answer").click();
-    await button(how === "missed" ? "Not yet" : "👍 Yes").click();
+    await button(how === "missed" ? "Not yet" : "Yes").click();
   } else if (kind === "DrawLetter") {
     for (let i = 0; i < slips; i++) {
       await draw(target === "l" ? "o" : "l");
@@ -119,7 +132,21 @@ async function grownUps(...clicks) {
 }
 
 await page.goto(url);
+// First of all, a favourite colour. Wiz takes it, and it is remembered.
+await button("blue").waitFor();
+assert.equal(await button("Done").count(), 0, "a colour must be chosen first");
+await shot("Colours-first");
+await button("blue").click();
+await shot("Colours");
+await button("Done").click();
 await button("Play").waitFor();
+await page.reload();
+await button("Choose a colour").click();
+assert.equal(await button("blue").getAttribute("aria-pressed"), "true");
+await button("pink").click();
+await button("Done").click();
+const favourite = () => page.locator(".app").evaluate((e) => e.style.getPropertyValue("--p0"));
+assert.match(await favourite(), /^#ff7[ab]b[789]$/);
 await shot("Home");
 
 // A whole first day.
@@ -153,6 +180,73 @@ for (const stage of [0, 1, 2, 3]) {
     }
   }
 }
+
+// Wiz listens. Whatever he hears, no answer is ever marked wrong.
+async function spoken(expected, recogniser) {
+  await page.evaluate((r) => {
+    localStorage.removeItem("lit-progress");
+    r ? localStorage.setItem("lit-recogniser", r) : localStorage.removeItem("lit-recogniser");
+  }, recogniser);
+  await page.reload();
+  await grownUps(
+    () => button("Start here").nth(expected === "Unaided" ? 0 : 1).click(),
+    () => page.getByLabel("Wiz listens").check(),
+    () => page.getByText(/^(Ready|The microphone)/).waitFor(),
+  );
+  await button("Play").click();
+  for (let i = 0; i < 30; i++) {
+    if (await button("Choose a colour").count()) {
+      await grownUps(() => button("Skip the break").click());
+      await button("Play").click();
+    }
+    await page.locator("[data-kind]").waitFor();
+    const kind = await page.locator("[data-kind]").getAttribute("data-kind");
+    if (expected === "Unaided" && kind === "SaySound") {
+      await button("Talk to Wiz").click(); // Sounds are never matched, only names.
+      await button("Next").click({ timeout: 12000 });
+      continue;
+    }
+    if (kind === "NameLetter" || kind === "SaySound") {
+      await shot(`Listening-${expected}`);
+      if (expected === "Missed") {
+        await page.evaluate(() => (navigator.mediaDevices.getUserMedia = async () => { throw new Error("blocked"); }));
+        await button("Talk to Wiz").click();
+        await button("Not yet").click(); // The microphone is blocked, so a grown-up judges.
+      } else await button("Talk to Wiz").click();
+      if (expected === "Tried") {
+        await page.locator(".mic.on").waitFor();
+        await shot("Listening-now");
+      }
+      await button("Next").waitFor({ timeout: 12000 });
+      await button("Next").click();
+      await page.waitForFunction((o) => JSON.parse(localStorage.getItem("lit-progress")).history.at(-1).outcome === o, expected);
+      return;
+    }
+    await answer("right");
+  }
+  assert.fail("no spoken question");
+}
+// This browser crashes if asked about recognition. The app must remember that.
+await spoken("Tried", "asking");
+await spoken("Missed", "asking");
+// A stand-in for a browser that recognises speech on the device.
+await page.addInitScript(() => {
+  if (!sessionStorage.getItem("recognise")) return;
+  window.SpeechRecognition = class {
+    static available = async () => "available";
+    get processLocally() { return this.local; }
+    set processLocally(v) { this.local = v; }
+    start() {
+      if (!this.local) throw new Error("must stay on the device");
+      const target = document.querySelector("[data-target]").dataset.target;
+      setTimeout(() => this.onresult({ results: [[{ transcript: `${target.toUpperCase()}.` }]] }), 300);
+    }
+    abort() {}
+  };
+});
+await page.evaluate(() => sessionStorage.setItem("recognise", "1"));
+await spoken("Unaided");
+assert.equal(await page.evaluate(() => localStorage.getItem("lit-recogniser")), "yes");
 
 // With no connection at all, the app still opens and speaks.
 await page.waitForFunction(async () => (await (await caches.open("lit")).keys()).length > 130);

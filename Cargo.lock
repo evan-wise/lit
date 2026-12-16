@@ -2871,6 +2871,7 @@ dependencies = [
  "dioxus",
  "fastrand",
  "lit-core",
+ "serde",
  "serde_json",
  "web-time",
 ]

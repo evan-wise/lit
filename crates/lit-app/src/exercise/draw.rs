@@ -6,9 +6,7 @@ use lit_core::{
     strokes::{self, Point, Stroke},
 };
 
-use crate::platform::say;
-
-const SIZE: u32 = 320;
+use crate::{art::Icon, platform::say};
 
 fn point(e: &PointerEvent) -> Point {
     let p = e.element_coordinates();
@@ -23,7 +21,7 @@ fn points_attr(stroke: &Stroke) -> String {
 }
 
 /// Draw the letter with a finger. After one miss, the letter appears underneath
-/// to copy.
+/// to copy, and shows the order to write it in.
 #[component]
 pub fn Draw(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
     let mut ink = use_signal(Vec::<Stroke>::new);
@@ -47,16 +45,11 @@ pub fn Draw(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
         }
     };
 
+    let (left, right) = strokes::extent(letter);
+    let middle = f32::midpoint(left, right);
     rsx! {
         svg {
             id: "draw",
-            width: "{SIZE}",
-            height: "{SIZE}",
-            // `touch-action` stops the page scrolling while a finger is drawing.
-            style: "border: 1px solid; touch-action: none",
-            fill: "none",
-            stroke_linecap: "round",
-            stroke_linejoin: "round",
             onpointerdown: move |e| {
                 pen_down.set(true);
                 ink.write().push(vec![point(&e)]);
@@ -68,29 +61,36 @@ pub fn Draw(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
             },
             onpointerup: move |_| pen_down.set(false),
             onpointerleave: move |_| pen_down.set(false),
-            if helped() {
-                g {
-                    transform: "translate(90 30) scale(1.8)",
-                    stroke: "silver",
-                    stroke_width: "12",
-                    pointer_events: "none",
-                    for d in strokes::paths(letter) {
-                        path { d }
+            // The paper: lines to write on, and the letter to copy if needed.
+            svg {
+                view_box: "{middle - 80.0} -18 160 176",
+                overflow: "visible",
+                pointer_events: "none",
+                g { class: "rules",
+                    path { class: "top", d: "M-3000 0H3000M-3000 40H3000" }
+                    path { d: "M-3000 100H3000" }
+                }
+                if helped() {
+                    g { class: "guide",
+                        for d in strokes::paths(letter) {
+                            path { d }
+                        }
+                    }
+                    for (i , stroke) in strokes::strokes(letter).into_iter().enumerate() {
+                        circle { class: "begin", cx: stroke[0].0, cy: stroke[0].1, r: if i == 0 { 8 } else { 5 } }
+                    }
+                    for (i , d) in strokes::paths(letter).enumerate() {
+                        path { class: "show", d, path_length: 1, style: "animation-delay: {0.4 + i as f32 * 1.1}s" }
                     }
                 }
             }
             for stroke in ink.read().iter() {
-                polyline {
-                    points: points_attr(stroke),
-                    stroke: "currentColor",
-                    stroke_width: "14",
-                    pointer_events: "none",
-                }
+                polyline { class: "ink", points: points_attr(stroke), pointer_events: "none" }
             }
         }
-        p {
-            button { aria_label: "Rub out", font_size: "2rem", onclick: move |_| ink.write().clear(), "🧽" }
-            button { aria_label: "Done", font_size: "2rem", onclick: check, "✅" }
+        div { class: "bar",
+            button { class: "block p1", aria_label: "Rub out", onclick: move |_| ink.write().clear(), Icon { name: "rubber" } }
+            button { class: "block p2", aria_label: "Done", onclick: check, Icon { name: "tick" } }
         }
     }
 }

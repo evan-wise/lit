@@ -3,40 +3,39 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Word {
     pub text: &'static str,
-    pub picture: &'static str,
 }
 
-const fn w(text: &'static str, picture: &'static str) -> Word {
-    Word { text, picture }
+const fn w(text: &'static str) -> Word {
+    Word { text }
 }
 
-/// Every letter makes its usual sound (`x` as in "fox"), with a picture a small child can
-/// name without help. Ordered roughly by when its letters are taught.
+/// Every letter makes its usual sound (`x` as in "fox"), and can be drawn as something a small
+/// child can name without help. Ordered roughly by when its letters are taught.
 pub const WORDS: [Word; 24] = [
-    w("man", "👨"),
-    w("ant", "🐜"),
-    w("pin", "📌"),
-    w("dog", "🐶"),
-    w("cat", "🐱"),
-    w("pig", "🐷"),
-    w("fan", "🪭"),
-    w("map", "🗺️"),
-    w("mop", "🧹"),
-    w("pot", "🍲"),
-    w("pan", "🍳"),
-    w("sun", "☀️"),
-    w("nut", "🥜"),
-    w("cup", "🥤"),
-    w("hat", "🎩"),
-    w("log", "🪵"),
-    w("bug", "🐞"),
-    w("bus", "🚌"),
-    w("bat", "🦇"),
-    w("bed", "🛏️"),
-    w("red", "🟥"),
-    w("leg", "🦵"),
-    w("web", "🕸️"),
-    w("fox", "🦊"),
+    w("man"),
+    w("ant"),
+    w("pin"),
+    w("dog"),
+    w("cat"),
+    w("pig"),
+    w("fan"),
+    w("map"),
+    w("mop"),
+    w("pot"),
+    w("pan"),
+    w("sun"),
+    w("nut"),
+    w("cup"),
+    w("hat"),
+    w("log"),
+    w("bug"),
+    w("bus"),
+    w("bat"),
+    w("bed"),
+    w("red"),
+    w("leg"),
+    w("web"),
+    w("fox"),
 ];
 
 pub fn find(text: &str) -> Option<&'static Word> {
@@ -59,13 +58,5 @@ mod tests {
             };
             assert!(a != b && b != c && a != c, "{}", w.text);
         }
-    }
-
-    #[test]
-    fn pictures_are_distinct() {
-        let mut pics: Vec<_> = WORDS.iter().map(|w| w.picture).collect();
-        pics.sort_unstable();
-        pics.dedup();
-        assert_eq!(pics.len(), WORDS.len());
     }
 }

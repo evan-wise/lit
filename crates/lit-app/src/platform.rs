@@ -13,7 +13,9 @@ use web_time::{SystemTime, UNIX_EPOCH};
 
 const VOICE: Asset = asset!("/assets/voice", AssetOptions::folder());
 /// Every spoken prompt, so that all of them are stored for offline use.
-const PROMPTS: [&str; 17] = [
+const PROMPTS: [&str; 19] = [
+    "say_hello",
+    "say_colour",
     "say_find",
     "say_find_sound",
     "say_draw",
@@ -33,6 +35,7 @@ const PROMPTS: [&str; 17] = [
     "say_done",
 ];
 const SAVE_KEY: &str = "lit-progress";
+const COLOUR_KEY: &str = "lit-colour";
 
 /// Plays clips one after another, stopping anything already playing.
 pub fn say<S: AsRef<str>>(clips: impl IntoIterator<Item = S>) {
@@ -60,6 +63,123 @@ pub fn say<S: AsRef<str>>(clips: impl IntoIterator<Item = S>) {
         }}
         "
     ));
+}
+
+/// Lets something be seen before moving on.
+pub async fn wait(ms: u32) {
+    let script = format!("await new Promise((r) => setTimeout(r, {ms})); return true;");
+    let _ = document::eval(&script).join::<bool>().await;
+}
+
+/// What the microphone picked up. There is deliberately no "wrong".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+pub enum Heard {
+    /// One of the expected words.
+    Right,
+    /// A voice, but nothing we can be sure of.
+    Voice,
+    Nothing,
+    /// No microphone, or no permission to use it.
+    Unavailable,
+}
+
+/// Whether this device has a recogniser that promises to work without a server:
+/// `yes`, `no`, or `asking`. Some browsers crash when asked, so a leftover
+/// `asking` means never to ask again.
+const RECOGNISER_KEY: &str = "lit-recogniser";
+
+/// Listens until the child has spoken, for a few seconds at most. Sound is looked
+/// at as it arrives and never kept.
+pub async fn listen(expected: &[&str]) -> Heard {
+    let words = serde_json::to_string(expected).unwrap_or_default();
+    let script = format!(
+        r"
+        window.litVoice?.pause();
+        window.litTurn = (window.litTurn ?? 0) + 1;
+        const turn = (window.litEar = (window.litEar ?? 0) + 1);
+        const words = {words};
+        let mic;
+        try {{ mic = await navigator.mediaDevices.getUserMedia({{ audio: true }}); }}
+        catch {{ return 'Unavailable'; }}
+        const ctx = new AudioContext();
+        let recogniser, right = false;
+        try {{
+            await ctx.resume();
+            const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+            if (words.length && SR && localStorage.getItem('{RECOGNISER_KEY}') === 'yes') {{
+                recogniser = new SR();
+                // Without this the browser may send the child's voice to a server.
+                recogniser.processLocally = true;
+                recogniser.lang = 'en-US';
+                recogniser.interimResults = true;
+                recogniser.maxAlternatives = 5;
+                recogniser.onresult = (e) => {{
+                    for (const result of e.results) for (const guess of result) {{
+                        const said = guess.transcript.toLowerCase().replace(/[^a-z ]/g, '').trim();
+                        if (words.includes(said)) right = true;
+                    }}
+                }};
+                try {{ recogniser.start(); }} catch {{ recogniser = null; }}
+            }}
+            const meter = ctx.createAnalyser();
+            ctx.createMediaStreamSource(mic).connect(meter);
+            const wave = new Float32Array(meter.fftSize);
+            const STEP = 40;
+            let room = 1, voiced = 0, quiet = 0;
+            for (let ms = 0; ms < 7000 && window.litEar === turn; ms += STEP) {{
+                await new Promise((r) => setTimeout(r, STEP));
+                if (right) return 'Right';
+                meter.getFloatTimeDomainData(wave);
+                const level = Math.sqrt(wave.reduce((t, x) => t + x * x, 0) / wave.length);
+                // The quietest moment so far is taken to be the room itself.
+                room = Math.min(room, Math.max(level, 0.002));
+                if (ms < 200) continue;
+                if (level > Math.max(room * 4, 0.012)) {{ voiced += STEP; quiet = 0; }}
+                else quiet += STEP;
+                // A recogniser needs a moment longer to make up its mind.
+                if (voiced >= 120 && quiet >= (recogniser ? 1800 : 700)) break;
+            }}
+            return right ? 'Right' : voiced >= 120 ? 'Voice' : 'Nothing';
+        }} finally {{
+            recogniser?.abort();
+            mic.getTracks().forEach((t) => t.stop());
+            ctx.close();
+        }}
+        "
+    );
+    document::eval(&script)
+        .join::<Heard>()
+        .await
+        .unwrap_or(Heard::Unavailable)
+}
+
+pub fn stop_listening() {
+    document::eval("window.litEar = (window.litEar ?? 0) + 1;");
+}
+
+/// Asks for the microphone while a grown-up is there to agree. Returns whether it
+/// may be used, and whether letter names can be recognised on this device.
+pub async fn prepare_listening() -> (bool, bool) {
+    let script = format!(
+        r"
+        const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+        const asked = (v) => localStorage.setItem('{RECOGNISER_KEY}', v);
+        let names = false;
+        if (SR && 'processLocally' in SR.prototype && SR.available
+            && localStorage.getItem('{RECOGNISER_KEY}') !== 'asking') {{
+            const pack = {{ langs: ['en-US'], processLocally: true }};
+            asked('asking');
+            const local = await SR.available(pack).catch(() => 'unavailable');
+            names = local === 'available' || (local.startsWith('download')
+                && await SR.install(pack).catch(() => false));
+            asked(names ? 'yes' : 'no');
+        }}
+        const mic = await navigator.mediaDevices?.getUserMedia({{ audio: true }}).catch(() => null);
+        mic?.getTracks().forEach((t) => t.stop());
+        return [Boolean(mic), names];
+        "
+    );
+    document::eval(&script).join().await.unwrap_or_default()
 }
 
 /// On the web, stores the app and every clip so it works with no connection.
@@ -100,20 +220,29 @@ pub fn keep_offline() {
 pub struct Saved {
     pub progress: Progress,
     pub offset_mins: i32,
+    /// The favourite colour, once one has been chosen.
+    pub colour: Option<String>,
 }
 
 pub async fn load() -> Saved {
     let script = format!(
-        "return [localStorage.getItem('{SAVE_KEY}') ?? '', -new Date().getTimezoneOffset()];"
+        "return [localStorage.getItem('{SAVE_KEY}') ?? '', -new Date().getTimezoneOffset(),
+            localStorage.getItem('{COLOUR_KEY}')];"
     );
-    let (text, offset_mins) = document::eval(&script)
-        .join::<(String, i32)>()
+    let (text, offset_mins, colour) = document::eval(&script)
+        .join::<(String, i32, Option<String>)>()
         .await
         .unwrap_or_default();
     Saved {
         progress: serde_json::from_str(&text).unwrap_or_default(),
         offset_mins,
+        colour,
     }
+}
+
+pub fn save_colour(hex: &str) {
+    let hex = serde_json::to_string(hex).unwrap_or_default();
+    document::eval(&format!("localStorage.setItem('{COLOUR_KEY}', {hex});"));
 }
 
 pub fn save(progress: &Progress) {

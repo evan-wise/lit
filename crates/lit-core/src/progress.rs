@@ -61,11 +61,23 @@ struct Today {
     rest_until: i64,
 }
 
+/// Who listens when the answer is spoken.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Listener {
+    /// A grown-up is there to judge.
+    #[default]
+    GrownUp,
+    /// The device listens. It can hear a right answer, but never a wrong one.
+    Wiz,
+    /// Nobody, so spoken questions are left out.
+    Nobody,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Progress {
     version: u32,
-    /// A grown-up is there to judge spoken answers.
-    pub grown_up_here: bool,
+    #[serde(default)]
+    pub listener: Listener,
     /// The child's first initial, taught first because it matters most to them.
     pub initial: Option<char>,
     cards: Vec<(Skill, Card)>,
@@ -78,7 +90,7 @@ impl Default for Progress {
     fn default() -> Self {
         Self {
             version: SAVE_VERSION,
-            grown_up_here: true,
+            listener: Listener::default(),
             initial: None,
             cards: Vec::new(),
             history: Vec::new(),
@@ -95,6 +107,12 @@ impl Progress {
 
     pub fn history(&self) -> &[Attempt] {
         &self.history
+    }
+
+    /// The child has found this letter reliably within a sitting.
+    pub fn knows(&self, letter: char) -> bool {
+        self.card(&Skill::new(Kind::FindLetter, letter))
+            .is_some_and(|c| !c.unsettled())
     }
 
     /// Skills in a stage that are mastered, and how many there are in all.
@@ -204,7 +222,8 @@ impl Progress {
     }
 
     fn allowed(&self, skill: &Skill) -> bool {
-        self.grown_up_here || !matches!(skill.kind, Kind::NameLetter | Kind::SaySound)
+        self.listener != Listener::Nobody
+            || !matches!(skill.kind, Kind::NameLetter | Kind::SaySound)
     }
 
     /// The matching skill that has waited longest, avoiding the same letter or

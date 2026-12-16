@@ -2,7 +2,7 @@
 //! sensible speed and never gets stuck.
 
 use lit_core::{
-    progress::{Availability, Clock, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
+    progress::{Availability, Clock, Listener, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
     schedule::Outcome,
     skill::{Kind, Skill},
 };
@@ -14,10 +14,10 @@ struct Report {
 }
 
 /// `accuracy` is the chance of a right first answer, whatever the question.
-fn play(days: i64, accuracy: f32, grown_up_here: bool) -> Report {
+fn play(days: i64, accuracy: f32, listener: Listener) -> Report {
     let mut rng = fastrand::Rng::with_seed(7);
     let mut progress = Progress::default();
-    progress.grown_up_here = grown_up_here;
+    progress.listener = listener;
     let mut first_word_day = None;
     let mut back_to_back = 0;
     let mut last: Option<Skill> = None;
@@ -36,7 +36,10 @@ fn play(days: i64, accuracy: f32, grown_up_here: bool) -> Report {
                     if skill.kind == Kind::ReadWord {
                         first_word_day.get_or_insert(day + 1);
                     }
+                    let spoken = matches!(skill.kind, Kind::NameLetter | Kind::SaySound);
                     let outcome = match rng.f32() {
+                        // At worst, the device never makes out a single answer.
+                        _ if spoken && listener == Listener::Wiz => Outcome::Tried,
                         r if r < accuracy => Outcome::Unaided,
                         r if r < f32::midpoint(accuracy, 1.0) => Outcome::Helped,
                         _ => Outcome::Missed,
@@ -58,13 +61,16 @@ fn play(days: i64, accuracy: f32, grown_up_here: bool) -> Report {
 #[test]
 fn the_daily_limit_holds() {
     let per_day = usize::from(SESSION_LENGTH * SESSIONS_PER_DAY);
-    assert_eq!(play(4, 0.8, true).progress.history().len(), 4 * per_day);
+    assert_eq!(
+        play(4, 0.8, Listener::GrownUp).progress.history().len(),
+        4 * per_day
+    );
 }
 
 #[test]
 fn children_reach_words_before_finishing_the_alphabet() {
     for (accuracy, latest) in [(1.0, 14), (0.85, 21), (0.7, 45)] {
-        let r = play(60, accuracy, true);
+        let r = play(60, accuracy, Listener::GrownUp);
         let day = r.first_word_day.expect("never reached a word");
         println!("accuracy {accuracy}: first word on day {day}");
         assert!(day <= latest, "accuracy {accuracy}: day {day}");
@@ -73,22 +79,30 @@ fn children_reach_words_before_finishing_the_alphabet() {
 
 #[test]
 fn a_child_alone_is_never_asked_to_speak() {
-    let r = play(30, 0.8, false);
+    let r = play(30, 0.8, Listener::Nobody);
     assert!(r.first_word_day.is_some());
     let spoken = |k| matches!(k, Kind::NameLetter | Kind::SaySound);
     assert!(!r.progress.history().iter().any(|a| spoken(a.skill.kind)));
 }
 
 #[test]
+fn answers_nobody_could_judge_do_not_slow_the_path() {
+    let day = |l| play(60, 0.85, l).first_word_day.unwrap();
+    let (judged, unjudged) = (day(Listener::GrownUp), day(Listener::Wiz));
+    println!("first word: day {judged} judged, day {unjudged} unjudged");
+    assert!(unjudged <= judged + 2);
+}
+
+#[test]
 fn questions_never_repeat_back_to_back() {
     for accuracy in [1.0, 0.8, 0.5] {
-        assert_eq!(play(30, accuracy, true).back_to_back, 0);
+        assert_eq!(play(30, accuracy, Listener::GrownUp).back_to_back, 0);
     }
 }
 
 #[test]
 fn progress_survives_saving() {
-    let before = play(5, 0.8, true).progress;
+    let before = play(5, 0.8, Listener::GrownUp).progress;
     let saved = serde_json::to_string(&before).unwrap();
     let after: Progress = serde_json::from_str(&saved).unwrap();
     assert_eq!(before, after);
@@ -97,7 +111,10 @@ fn progress_survives_saving() {
 #[test]
 fn every_kind_of_exercise_appears_in_the_first_two_weeks() {
     for accuracy in [1.0, 0.8] {
-        let history = play(14, accuracy, true).progress.history().to_vec();
+        let history = play(14, accuracy, Listener::GrownUp)
+            .progress
+            .history()
+            .to_vec();
         for kind in Kind::ALL {
             let first = history.iter().position(|a| a.skill.kind == kind);
             let day = first.map(|i| i / usize::from(SESSION_LENGTH * SESSIONS_PER_DAY) + 1);

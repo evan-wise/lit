@@ -1,0 +1,169 @@
+//! The drawn parts shared by every screen: pictures, signs and Wiz.
+
+use dioxus::prelude::*;
+
+/// The drawings themselves, placed in the page once and referred to by name.
+#[component]
+pub fn Drawings() -> Element {
+    rsx! {
+        div {
+            position: "absolute",
+            dangerous_inner_html: concat!(
+                include_str!("../assets/pictures.svg"),
+                include_str!("../assets/icons.svg"),
+            ),
+        }
+    }
+}
+
+/// The picture for a word. `class` adds movement.
+#[component]
+pub fn Picture(word: String, #[props(default)] class: String) -> Element {
+    rsx! {
+        svg { class: "picture {class}", role: "img", "aria-label": "{word}", pointer_events: "none",
+            r#use { href: "#pic-{word}" }
+        }
+    }
+}
+
+#[component]
+pub fn Icon(name: &'static str) -> Element {
+    rsx! {
+        svg { class: "icon", "aria-hidden": "true", pointer_events: "none",
+            r#use { href: "#icon-{name}" }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mood {
+    Happy,
+    Joy,
+    Listening,
+    Asleep,
+}
+
+const WIDTH: f32 = 92.0;
+const HEAD: f32 = 76.0;
+
+/// Wiz, a ribbon bookmark folded like a concertina. He starts at 0,0 and hangs
+/// down, or stands up if `up`. Goes inside an SVG.
+#[component]
+pub fn Wiz(folds: u8, rise: f32, mood: Mood, #[props(default)] up: bool) -> Element {
+    let dir = if up { -1.0 } else { 1.0 };
+    let at = |i: u8| {
+        let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
+        (side * WIDTH * 0.27, dir * f32::from(i) * rise)
+    };
+    let half = WIDTH / 2.0;
+    let strips = (0..folds).map(|i| {
+        let ((x1, y1), (x2, y2)) = (at(i), at(i + 1));
+        let d = format!(
+            "M{} {y1}H{}L{} {y2}H{}Z",
+            x1 - half,
+            x1 + half,
+            x2 + half,
+            x2 - half
+        );
+        (if i.is_multiple_of(2) { "front" } else { "back" }, d)
+    });
+    let (x, y) = at(folds);
+    let y = y + dir * WIDTH * 0.42;
+    let class = match mood {
+        Mood::Happy => "",
+        Mood::Joy => "joy",
+        Mood::Listening => "listening",
+        Mood::Asleep => "asleep",
+    };
+    rsx! {
+        g { class: "wiz p0 {class}", style: "--len: {y}",
+            g { class: "folds",
+                for (class , d) in strips {
+                    path { class, d }
+                }
+            }
+            g { class: "head",
+                g { transform: "translate({x} {y}) scale(1.15)",
+                    g { class: "face", Face { mood } }
+                }
+            }
+        }
+    }
+}
+
+/// A folded square of ribbon with one corner turned down, and round glasses.
+#[component]
+fn Face(mood: Mood) -> Element {
+    let r = HEAD;
+    let closed = matches!(mood, Mood::Joy | Mood::Asleep);
+    // Happy eyes curve up, sleeping ones down.
+    let bend = if mood == Mood::Joy { -0.28 } else { 0.28 } * r;
+    let lid = format!(
+        "M{} {}q{} {} {} 0",
+        -0.2 * r,
+        0.02 * r,
+        0.2 * r,
+        bend,
+        0.4 * r
+    );
+    let mouth = match mood {
+        Mood::Happy => format!(
+            "M{} {}q{} {} {} 0",
+            -0.26 * r,
+            0.5 * r,
+            0.26 * r,
+            0.26 * r,
+            0.52 * r
+        ),
+        Mood::Asleep => format!("M{} {}h{}", -0.1 * r, 0.6 * r, 0.2 * r),
+        Mood::Listening => format!("M{} {}a9 9 0 1 0 0.1 0Z", 0.0, 0.52 * r),
+        Mood::Joy => format!(
+            "M{} {}H{}Q{} {} 0 {}Q{} {} {} {}Z",
+            -0.34 * r,
+            0.46 * r,
+            0.34 * r,
+            0.28 * r,
+            0.84 * r,
+            0.84 * r,
+            -0.28 * r,
+            0.84 * r,
+            -0.34 * r,
+            0.46 * r
+        ),
+    };
+    let open_mouth = matches!(mood, Mood::Joy | Mood::Listening);
+    let head = format!(
+        "M{0} {1}H{2}L{3} {4}V{2}Q{3} {5} {6} {5}H{7}Q{0} {5} {0} {2}Z",
+        -r,
+        -0.78 * r,
+        0.62 * r,
+        r,
+        -0.42 * r,
+        0.94 * r,
+        0.68 * r,
+        -0.68 * r
+    );
+    rsx! {
+        path { class: "front", d: head }
+        path {
+            fill: "var(--pale)",
+            d: "M{0.62 * r} {-0.78 * r}V{-0.42 * r}H{r}Z",
+        }
+        path { fill: "none", d: "M{-0.12 * r} {-0.16 * r}q{0.12 * r} {-0.1 * r} {0.24 * r} 0" }
+        for side in [-0.46, 0.46] {
+            g { transform: "translate({side * r} {-0.12 * r})",
+                circle { r: 0.41 * r, fill: "#fff", stroke_width: 24 }
+                circle { r: 0.41 * r, fill: "#fff", style: "stroke: var(--p1)", stroke_width: 10 }
+                if closed {
+                    path { fill: "none", d: lid.clone() }
+                } else {
+                    g { class: "eye", stroke: "none", stroke_width: 0,
+                        circle { cx: 0.04 * r, cy: 0.07 * r, r: 0.2 * r, fill: "var(--ink)" }
+                        circle { cx: 0.12 * r, cy: -0.01 * r, r: 0.065 * r, fill: "#fff" }
+                    }
+                }
+            }
+        }
+        path { d: mouth, fill: if open_mouth { "var(--ink)" } else { "none" } }
+    }
+}
