@@ -4,6 +4,9 @@
 //! and judging a child's drawing. Shapes are the simple handwritten kind, with a
 //! single-storey `a` and `g`.
 //!
+//! Capitals, digits and punctuation are for showing only: names, stories and
+//! headings. Only small letters are taught and judged.
+//!
 //! Coordinates: the top of a tall letter is 0, small letters start at 40, the
 //! writing line is 100 and tails reach 140.
 
@@ -19,6 +22,11 @@ pub fn paths(ch: char) -> impl Iterator<Item = &'static str> {
         .filter(move |line| line.starts_with(ch))
         .flat_map(|line| line[1..].split('|'))
         .map(str::trim)
+}
+
+/// Can all of this be drawn? Some names need letters that are not in the table.
+pub fn drawable(text: &str) -> bool {
+    text.chars().all(|c| c == ' ' || paths(c).next().is_some())
 }
 
 /// The letter as points, one list per stroke in writing order.
@@ -99,7 +107,8 @@ mod tests {
 
     #[test]
     fn every_letter_has_strokes_inside_its_lines() {
-        for ch in 'a'..='z' {
+        let shown = ('A'..='Z').chain('0'..='9').chain(".,!?'-".chars());
+        for ch in ('a'..='z').chain(shown) {
             let s = strokes(ch);
             assert!(!s.is_empty(), "{ch}");
             for (x, y) in s.into_iter().flatten() {
@@ -107,6 +116,12 @@ mod tests {
                 assert!((-2.0..=142.0).contains(&y), "{ch} y {y}");
             }
         }
+    }
+
+    #[test]
+    fn some_names_cannot_be_drawn() {
+        assert!(drawable("Mary-Ann O'Dell"));
+        assert!(!drawable("Zoë"));
     }
 
     #[test]
