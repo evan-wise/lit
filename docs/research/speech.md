@@ -60,6 +60,26 @@ Privacy points the same way. By default, browser speech recognition may
 [full], which would break both our offline promise and our privacy promise. A newer
 `processLocally` option keeps it on the device but is not widely supported.
 
+## How the app listens
+
+Evan decided in December 2026 that the device may listen, as long as a child is never
+told they were wrong. It is off until a grown-up turns it on.
+
+- **It can only say yes.** If it recognises the letter's name, the answer counts as
+  right. Any other voice counts as practice (`Outcome::Tried`): the child hears the
+  answer to compare, with no "yes" and no "no".
+- **Practice moves the schedule on as if it were right.** Otherwise unjudged letters
+  would pile up and block new ones. This adds some noise, which was accepted.
+- **Letter sounds are never matched.** Recognisers know words, not "mmm".
+- **It stays on the device.** Recognition is used only where the browser accepts
+  [`processLocally`](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally)
+  [secondary]. Elsewhere the app only notices that someone spoke. Nothing is recorded.
+- **Asking can crash.** Headless Chromium 160 crashes when asked whether on-device
+  recognition is available, so the app asks only when a grown-up turns listening on,
+  and never again if it crashed.
+
+Not tested with a real recogniser, a real microphone or a real child.
+
 ## What could come later
 
 On-device recognition as a *celebration trigger only*: if it hears the right word,

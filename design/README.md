@@ -11,7 +11,16 @@
 - **Wiz** is a folded ribbon bookmark in the child's favourite colour. He hangs in his
   own strip, apart from the answers, so that he never hints at one.
 
-This is a first version, to be worked on further.
+The app now has this look, so it is the place to judge and change it. The page here
+is the sketch it grew from. Since then:
+
+- **The first thing a child does is choose a favourite colour.** Wiz is blank paper
+  until he is given one. The palette on the street leads back there.
+- **One colour sets the rest.** It paints Wiz, his house and one of the answers, and
+  picks a sky and companions that stand apart from it (`lit-core/src/palette.rs`).
+- **Wiz unfolds** a little with each answer in a sitting, most visibly on wide screens.
+- **Every word has a drawing** in `crates/lit-app/assets/pictures.svg`.
+- **Rest** is a closed door and a sleeping Wiz; the end of the day is night.
 
 ## The three candidates
 
@@ -39,6 +48,3 @@ This is a first version, to be worked on further.
 `shared.js` builds each palette from one colour. It keeps the favourite colour as it
 is, finds a dark, a light and an ink in the same hue, and picks the companion colours
 furthest from it. B shows this best. Book Street uses it for Wiz and his door only.
-
-Not yet designed: drawing, spelling, saying aloud, the rest and bedtime screens, and
-the grown-ups' pages.

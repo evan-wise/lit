@@ -5,7 +5,7 @@ Learn to read. Have fun!
 Lit teaches small children to read, from recognising letters to reading short
 words. It works offline, has no ads, and keeps everything on the device.
 
-**Status:** proof of concept, unstyled, web only so far.
+**Status:** early version in the Book Street style, web only so far.
 
 ## Run it
 
