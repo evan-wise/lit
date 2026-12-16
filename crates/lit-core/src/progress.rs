@@ -1,0 +1,244 @@
+//! One child's progress: what to practise next, and when to stop for the day.
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    schedule::{Card, Now, Outcome},
+    skill::{Kind, Skill, Stage},
+};
+
+/// Exercises in one sitting, around three minutes for a small child.
+pub const SESSION_LENGTH: u8 = 10;
+/// Sittings in a day. Together with the break this is the daily screen limit.
+pub const SESSIONS_PER_DAY: u8 = 3;
+/// Several short sittings only help if they are genuinely apart.
+pub const BREAK_SECS: i64 = 60 * 60;
+
+/// New things on the go at once. Four leaves three others between repeats.
+const MAX_UNSETTLED: usize = 4;
+const SAVE_VERSION: u32 = 1;
+
+/// The time, supplied by the platform so that sessions can be replayed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Clock {
+    pub unix_secs: i64,
+    /// Minutes to add to UTC to get the family's local time.
+    pub offset_mins: i32,
+}
+
+impl Clock {
+    pub fn day(self) -> i32 {
+        let local = self.unix_secs + i64::from(self.offset_mins) * 60;
+        i32::try_from(local.div_euclid(86_400)).unwrap_or_default()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Availability {
+    /// `done` exercises of the current sitting are finished.
+    Ready {
+        done: u8,
+    },
+    Resting {
+        mins_left: i64,
+    },
+    DoneForToday,
+}
+
+/// One answer, kept on the device so the scheduler can be evaluated later.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Attempt {
+    pub skill: Skill,
+    pub outcome: Outcome,
+    pub unix_secs: i64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+struct Today {
+    day: i32,
+    sessions: u8,
+    done: u8,
+    rest_until: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Progress {
+    version: u32,
+    /// A grown-up is there to judge spoken answers.
+    pub grown_up_here: bool,
+    /// The child's first initial, taught first because it matters most to them.
+    pub initial: Option<char>,
+    cards: Vec<(Skill, Card)>,
+    history: Vec<Attempt>,
+    trial: u32,
+    today: Today,
+}
+
+impl Default for Progress {
+    fn default() -> Self {
+        Self {
+            version: SAVE_VERSION,
+            grown_up_here: true,
+            initial: None,
+            cards: Vec::new(),
+            history: Vec::new(),
+            trial: 0,
+            today: Today::default(),
+        }
+    }
+}
+
+impl Progress {
+    pub fn card(&self, skill: &Skill) -> Option<&Card> {
+        self.cards.iter().find(|(s, _)| s == skill).map(|(_, c)| c)
+    }
+
+    pub fn history(&self) -> &[Attempt] {
+        &self.history
+    }
+
+    /// Skills in a stage that are mastered, and how many there are in all.
+    pub fn mastered(&self, stage: Stage) -> (usize, usize) {
+        let all: Vec<_> = Skill::all().filter(|s| s.kind.stage() == stage).collect();
+        let done = all
+            .iter()
+            .filter(|s| self.card(s).is_some_and(Card::mastered))
+            .count();
+        (done, all.len())
+    }
+
+    pub fn availability(&self, clock: Clock) -> Availability {
+        if self.today.day != clock.day() {
+            return Availability::Ready { done: 0 };
+        }
+        let left = self.today.rest_until - clock.unix_secs;
+        if self.today.sessions >= SESSIONS_PER_DAY {
+            Availability::DoneForToday
+        } else if left > 0 {
+            Availability::Resting {
+                mins_left: (left + 59) / 60,
+            }
+        } else {
+            Availability::Ready {
+                done: self.today.done,
+            }
+        }
+    }
+
+    /// For the grown-ups' corner: start the next sitting now.
+    pub fn skip_break(&mut self) {
+        self.today.rest_until = 0;
+    }
+
+    /// For the grown-ups' corner: treat every stage before `stage` as known.
+    pub fn start_at(&mut self, stage: Stage, clock: Clock) {
+        let known = Card {
+            level: 3,
+            last_trial: self.trial,
+            last_day: clock.day(),
+        };
+        for skill in Skill::all().filter(|s| s.kind.stage() < stage) {
+            if self.card(&skill).is_none() {
+                self.cards.push((skill, known));
+            }
+        }
+    }
+
+    /// Records an answer. Returns whether that finished the sitting.
+    pub fn record(&mut self, skill: &Skill, outcome: Outcome, clock: Clock) -> bool {
+        let now = self.now(clock);
+        match self.cards.iter_mut().find(|(s, _)| s == skill) {
+            Some((_, card)) => card.record(outcome, now),
+            None => self.cards.push((skill.clone(), Card::first(outcome, now))),
+        }
+        self.history.push(Attempt {
+            skill: skill.clone(),
+            outcome,
+            unix_secs: clock.unix_secs,
+        });
+        self.trial += 1;
+
+        if self.today.day != now.day {
+            self.today = Today {
+                day: now.day,
+                ..Today::default()
+            };
+        }
+        self.today.done += 1;
+        let finished = self.today.done >= SESSION_LENGTH;
+        if finished {
+            self.today.done = 0;
+            self.today.sessions += 1;
+            self.today.rest_until = clock.unix_secs + BREAK_SECS;
+        }
+        finished
+    }
+
+    /// What to practise next.
+    ///
+    /// Exercises take turns between things being learned, reviews that are due,
+    /// and something new, so that none of the three can crowd out the others.
+    pub fn next_skill(&self, clock: Clock) -> Skill {
+        let now = self.now(clock);
+        let last = self.history.last().map(|a| &a.skill);
+        let mut pools = [
+            self.most_rested(now, |c| c.unsettled() && c.is_due(now), last),
+            self.most_rested(now, |c| !c.unsettled() && c.is_due(now), last),
+            self.new_skill(),
+        ];
+        pools.rotate_left(self.trial as usize % 3);
+        pools
+            .into_iter()
+            .flatten()
+            .next()
+            .or_else(|| self.most_rested(now, |_| true, last))
+            .or_else(|| self.most_rested(now, |_| true, None))
+            .unwrap_or_else(|| Skill::new(Kind::FindLetter, "m"))
+    }
+
+    fn now(&self, clock: Clock) -> Now {
+        Now {
+            trial: self.trial,
+            day: clock.day(),
+        }
+    }
+
+    fn allowed(&self, skill: &Skill) -> bool {
+        self.grown_up_here || !matches!(skill.kind, Kind::NameLetter | Kind::SaySound)
+    }
+
+    /// The matching skill that has waited longest, avoiding the same letter or
+    /// word twice in a row.
+    fn most_rested(
+        &self,
+        now: Now,
+        wanted: impl Fn(&Card) -> bool,
+        last: Option<&Skill>,
+    ) -> Option<Skill> {
+        self.cards
+            .iter()
+            .filter(|(s, c)| wanted(c) && self.allowed(s))
+            .filter(|(s, _)| last.is_none_or(|l| l.target != s.target))
+            .max_by_key(|(_, c)| c.trials_since(now))
+            .map(|(s, _)| s.clone())
+    }
+
+    fn new_skill(&self) -> Option<Skill> {
+        let settled = |s: &Skill| self.card(s).is_some_and(|c| !c.unsettled());
+        let learning = self
+            .cards
+            .iter()
+            .filter(|(s, c)| c.unsettled() && self.allowed(s))
+            .count();
+        if learning >= MAX_UNSETTLED {
+            return None;
+        }
+        let open =
+            |s: &Skill| self.allowed(s) && self.card(s).is_none() && s.needs().iter().all(settled);
+        let initial = self
+            .initial
+            .map(|c| Skill::new(Kind::FindLetter, c))
+            .filter(open);
+        initial.or_else(|| Skill::all().find(open))
+    }
+}

@@ -8,5 +8,9 @@ description = "Teaching logic for Lit: what to ask next, and how to judge the an
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 
+[dev-dependencies]
+fastrand = "2"
+serde_json = "1"
+
 [lints]
 workspace = true
