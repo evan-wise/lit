@@ -5,6 +5,7 @@
 
 use dioxus::prelude::*;
 use lit_core::{
+    family::Family,
     letters::LETTERS,
     progress::{Clock, Progress},
     words::WORDS,
@@ -36,6 +37,7 @@ const PROMPTS: [&str; 19] = [
 ];
 const SAVE_KEY: &str = "lit-progress";
 const COLOUR_KEY: &str = "lit-colour";
+const FAMILY_KEY: &str = "lit-family";
 
 /// Plays clips one after another, stopping anything already playing.
 pub fn say<S: AsRef<str>>(clips: impl IntoIterator<Item = S>) {
@@ -223,21 +225,24 @@ pub struct Saved {
     pub offset_mins: i32,
     /// The favourite colour, once one has been chosen.
     pub colour: Option<String>,
+    /// Missing until a grown-up has set the app up.
+    pub family: Option<Family>,
 }
 
 pub async fn load() -> Saved {
     let script = format!(
         "return [localStorage.getItem('{SAVE_KEY}') ?? '', -new Date().getTimezoneOffset(),
-            localStorage.getItem('{COLOUR_KEY}')];"
+            localStorage.getItem('{COLOUR_KEY}'), localStorage.getItem('{FAMILY_KEY}') ?? ''];"
     );
-    let (text, offset_mins, colour) = document::eval(&script)
-        .join::<(String, i32, Option<String>)>()
+    let (text, offset_mins, colour, family) = document::eval(&script)
+        .join::<(String, i32, Option<String>, String)>()
         .await
         .unwrap_or_default();
     Saved {
         progress: serde_json::from_str(&text).unwrap_or_default(),
         offset_mins,
         colour,
+        family: serde_json::from_str(&family).ok().filter(Family::complete),
     }
 }
 
@@ -247,10 +252,18 @@ pub fn save_colour(hex: &str) {
 }
 
 pub fn save(progress: &Progress) {
-    let text = serde_json::to_string(progress).unwrap_or_default();
+    store(SAVE_KEY, progress);
+}
+
+pub fn save_family(family: &Family) {
+    store(FAMILY_KEY, family);
+}
+
+fn store(key: &str, value: &impl serde::Serialize) {
+    let text = serde_json::to_string(value).unwrap_or_default();
     // Encoded twice: once as the saved text, once as a JavaScript string.
     let text = serde_json::to_string(&text).unwrap_or_default();
-    document::eval(&format!("localStorage.setItem('{SAVE_KEY}', {text});"));
+    document::eval(&format!("localStorage.setItem('{key}', {text});"));
 }
 
 pub fn clock(offset_mins: i32) -> Clock {

@@ -5,13 +5,16 @@ mod colours;
 mod exercise;
 mod grown_ups;
 mod letter_shape;
+mod people;
 mod platform;
+mod setup;
 mod street;
 mod strip;
 
 use dioxus::prelude::*;
 use lit_core::{
     exercise::Exercise,
+    family::Family,
     letters::LETTERS,
     palette::Palette,
     progress::{Availability, Progress},
@@ -30,18 +33,29 @@ fn App() -> Element {
         style { {include_str!("../assets/lit.css")} }
         art::Drawings {}
         if let Some(s) = &*saved.read() {
-            Main { start: s.progress.clone(), offset_mins: s.offset_mins, colour: s.colour.clone() }
+            Main {
+                start: s.progress.clone(),
+                offset_mins: s.offset_mins,
+                colour: s.colour.clone(),
+                family: s.family.clone(),
+            }
         }
     }
 }
 
 #[derive(Clone, PartialEq)]
 enum Screen {
+    Setup(&'static [setup::Step]),
     Colours,
     Street,
     Playing(Exercise),
+    /// The PIN, on the way to the grown-ups' page.
+    Gate,
     GrownUps,
 }
+
+/// Dresses the grown-ups' first screens, before the child has picked a colour.
+const NO_FAVOURITE_YET: &str = "#2a6bff";
 
 /// The palette as CSS variables. Before a colour is chosen, Wiz is plain paper.
 fn colours(favourite: Option<&str>) -> String {
@@ -67,12 +81,23 @@ fn colours(favourite: Option<&str>) -> String {
 }
 
 #[component]
-fn Main(start: Progress, offset_mins: i32, colour: Option<String>) -> Element {
+fn Main(
+    start: Progress,
+    offset_mins: i32,
+    colour: Option<String>,
+    family: Option<Family>,
+) -> Element {
     let mut progress = use_signal(|| start);
     let mut colour = use_signal(|| colour.filter(|c| Palette::new(c).is_some()));
-    let mut screen = use_signal(|| match *colour.peek() {
+    let mut family = use_signal(|| family);
+    // Where a child starts: choosing a colour the first time, then the street.
+    let child_start = move || match *colour.peek() {
         Some(_) => Screen::Street,
         None => Screen::Colours,
+    };
+    let mut screen = use_signal(|| match *family.peek() {
+        Some(_) => child_start(),
+        None => Screen::Setup(setup::EVERYTHING),
     });
     let clock = move || platform::clock(offset_mins);
 
@@ -93,7 +118,37 @@ fn Main(start: Progress, offset_mins: i32, colour: Option<String>) -> Element {
         }
     };
 
+    let set_up = move |new: Family| {
+        progress.write().initial = new.initial();
+        platform::save(&progress.read());
+        platform::save_family(&new);
+        let first_time = family.replace(Some(new)).is_none();
+        screen.set(if first_time {
+            child_start()
+        } else {
+            Screen::GrownUps
+        });
+    };
+
+    let people = family().unwrap_or_default();
     let view = match screen() {
+        Screen::Setup(steps) => rsx! {
+            setup::Setup {
+                steps,
+                start: people,
+                ondone: set_up,
+                oncancel: family.read().is_some().then(|| EventHandler::new(move |()| screen.set(Screen::GrownUps))),
+            }
+        },
+        Screen::Gate => rsx! {
+            setup::pin::Gate {
+                family: people,
+                seed: clock().unix_secs.unsigned_abs(),
+                onopen: move |()| screen.set(Screen::GrownUps),
+                onforgot: move |()| screen.set(Screen::Setup(setup::PIN)),
+                onhome: move |()| screen.set(Screen::Street),
+            }
+        },
         Screen::Colours => rsx! {
             colours::Colours {
                 chosen: colour(),
@@ -108,9 +163,10 @@ fn Main(start: Progress, offset_mins: i32, colour: Option<String>) -> Element {
             street::Street {
                 availability: progress.read().availability(clock()),
                 known: LETTERS.iter().map(|l| l.ch).filter(|&c| progress.read().knows(c)).collect::<Vec<_>>(),
+                family: people,
                 onstart: move |()| screen.set(Screen::Playing(next_exercise())),
                 oncolours: move |()| screen.set(Screen::Colours),
-                ongrownups: move |()| screen.set(Screen::GrownUps),
+                ongrownups: move |()| screen.set(Screen::Gate),
             }
         },
         Screen::Playing(exercise) => rsx! {
@@ -137,13 +193,19 @@ fn Main(start: Progress, offset_mins: i32, colour: Option<String>) -> Element {
             }
         },
         Screen::GrownUps => rsx! {
-            div { class: "page",
-                button { onclick: move |_| screen.set(Screen::Street), "Back" }
-                grown_ups::GrownUps { progress, colour, clock: clock() }
+            grown_ups::GrownUps {
+                progress,
+                colour,
+                family: people,
+                clock: clock(),
+                onhome: move |()| screen.set(child_start()),
+                onchange: move |steps| screen.set(Screen::Setup(steps)),
             }
         },
     };
+    let adults = matches!(screen(), Screen::Setup(_) | Screen::Gate | Screen::GrownUps);
+    let favourite = colour().or_else(|| adults.then(|| NO_FAVOURITE_YET.to_owned()));
     rsx! {
-        div { class: "app", style: colours(colour().as_deref()), {view} }
+        div { class: "app", style: colours(favourite.as_deref()), {view} }
     }
 }

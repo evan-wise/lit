@@ -1,12 +1,14 @@
 //! Home: books standing on a shelf as a street of houses.
 
 use dioxus::prelude::*;
-use lit_core::{letters::LETTERS, progress::Availability};
+use lit_core::{family::Family, letters::LETTERS, progress::Availability};
 
 use crate::{
     art::{Icon, Mood, Wiz},
     letter_shape::LetterShape,
+    people::GrownUpPeople,
     platform::say,
+    setup::ChildTag,
 };
 
 const DEPTH: f32 = 46.0;
@@ -58,7 +60,7 @@ struct Plan {
 const PLANS: [Plan; 2] = [
     Plan {
         class: "wide",
-        size: (1150.0, 800.0),
+        size: (1150.0, 862.0),
         ground: 700.0,
         houses: &[
             house("p1", 238.0, 420.0, 2, 3, 110.0),
@@ -108,11 +110,13 @@ pub fn Street(
     availability: Availability,
     /// Letters the child knows. Their windows are lit.
     known: Vec<char>,
+    family: Family,
     onstart: EventHandler<()>,
     oncolours: EventHandler<()>,
     ongrownups: EventHandler<()>,
 ) -> Element {
     let mut entering = use_signal(|| false);
+    let mut waves = use_signal(|| 0_u32);
     let open = matches!(availability, Availability::Ready { .. });
     let night = availability == Availability::DoneForToday;
     let mood = if open { Mood::Happy } else { Mood::Asleep };
@@ -159,7 +163,15 @@ pub fn Street(
                     p { class: "corner note", "All done for today." }
                 },
             }
-            button { class: "corner grown-ups", onclick: move |_| ongrownups(()), "Grown-ups" }
+            button { class: "corner child-tag", aria_label: "{family.name}", onclick: move |_| waves += 1,
+                // A new key starts the hop again.
+                for n in [waves()] {
+                    span { key: "{n}", class: if n > 0 { "hop" }, ChildTag { family: family.clone() } }
+                }
+            }
+            button { class: "corner grown-ups", aria_label: "Grown-ups", onclick: move |_| ongrownups(()),
+                GrownUpPeople { people: family.grown_ups().to_vec() }
+            }
         }
     }
 }

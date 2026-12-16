@@ -124,14 +124,64 @@ async function sitting(hows) {
   return kinds;
 }
 
+const PIN = "2580";
+async function type(pin) {
+  for (const digit of pin) await button(digit).click();
+}
+/** Opens one of the books on the grown-ups' page. */
+async function open(title) {
+  const book = page.locator("details", { has: page.getByRole("img", { name: title, exact: true }) });
+  if (!(await book.evaluate((b) => b.open))) await book.locator("summary").click();
+  await shot(`GrownUps-${title.split(" ")[0]}`);
+}
 async function grownUps(...clicks) {
   await button("Grown-ups").click();
-  await shot("GrownUps");
+  await shot("Gate");
+  await type(PIN);
   for (const c of clicks) await c();
-  await button("Back").click();
+  await button("Home").click();
 }
+const skipBreak = async () => {
+  await open("Time limits");
+  await button("Skip the break").click();
+};
+const erase = async () => {
+  await open("Time limits");
+  await button("Erase all progress").click();
+  await page.getByText("Yes, erase everything").click();
+};
+const startAt = async (stage) => {
+  await open("Progress");
+  await button("Start here").nth(stage).click();
+};
+const family = () => page.evaluate(() => JSON.parse(localStorage.getItem("lit-family")));
 
 await page.goto(url);
+// A grown-up sets things up first. Nothing is kept until they reach the end.
+await shot("Setup-household");
+await button("Mom and Dad").click();
+await button("Back").click();
+await button("Two moms").click();
+await button("Grown-up 2").click();
+await button("Headscarf").click();
+await button("Skin 6").click();
+await shot("Setup-grown-ups");
+await button("Next").click();
+await shot("Setup-pin");
+await type(PIN);
+await type("1111");
+await page.getByText("Those two were different").waitFor();
+await type(PIN);
+await type(PIN);
+assert.equal(await button("Next").count(), 0, "a name is needed");
+await page.getByLabel("First name").fill("  Zara ");
+await shot("Setup-name");
+await button("Next").click();
+assert.equal(await button("Beard").count(), 0, "not for children");
+await button("Bunches").click();
+await shot("Setup-child");
+assert.equal(await family(), null);
+await button("Next").click();
 // First of all, a favourite colour. Wiz takes it, and it is remembered.
 await button("blue").waitFor();
 assert.equal(await button("Done").count(), 0, "a colour must be chosen first");
@@ -148,15 +198,61 @@ await button("Done").click();
 const favourite = () => page.locator(".app").evaluate((e) => e.style.getPropertyValue("--p0"));
 assert.match(await favourite(), /^#ff7[ab]b[789]$/);
 await shot("Home");
+{
+  const f = await family();
+  assert.deepEqual([f.name, f.pin, f.child.hair], ["Zara", PIN, "Bunches"]);
+  assert.deepEqual(f.grown_ups.map((g) => [g.role, g.look.hair]), [["Mom", "Long"], ["Mom", "Headscarf"]]);
+}
+
+// The grown-ups' page stays shut without the PIN, which a sum can replace.
+await button("Grown-ups").click();
+await type("0000");
+await page.getByText("That's not it").waitFor();
+await page.keyboard.type("12");
+await page.keyboard.press("Backspace");
+await page.keyboard.type("580"); // 1580
+await page.waitForTimeout(100);
+assert.equal(await page.locator("details").count(), 0);
+await button("Forgot your PIN?").click();
+await shot("Gate-forgotten");
+const [a, b] = (await page.getByRole("img", { name: /^What is/ }).getAttribute("aria-label")).match(/\d+/g);
+await page.keyboard.type(String(a * b));
+for (const pin of ["1470", "1470"]) await type(pin);
+await button("Home").click();
+assert.equal((await family()).pin, "1470");
+await button("Grown-ups").click();
+await page.keyboard.type("1470");
+await open("Your family");
+await button("Change the PIN").click();
+await type(PIN);
+await type(PIN);
+// Changing the family, or thinking better of it.
+await open("Your family");
+await button("Change Zara's name or picture").click();
+await button("Back").click();
+await open("Your family");
+await button("Change Zara's name or picture").click();
+await page.getByLabel("First name").fill("Émile");
+await button("Next").click();
+await button("Next").click();
+await open("Your family");
+assert.equal((await saved()).initial, null, "Lit does not teach É");
+await button("Change Émile's name or picture").click();
+await page.getByLabel("First name").fill("Zara");
+await page.keyboard.press("Enter");
+await button("Next").click();
+await button("Home").click();
+assert.equal((await saved()).initial, "z");
 
 // A whole first day.
 const seen = new Set(await sitting(["right", "helped", "right", "missed"]));
+assert.equal((await saved()).history[0].skill.target, "z", "their own letter comes first");
 await page.getByText("Resting").waitFor();
 await shot("Resting");
 await page.reload();
 await page.getByText("Resting").waitFor(); // Closing the app does not cut the break short.
 for (let i = 0; i < 2; i++) {
-  await grownUps(() => button("Skip the break").click());
+  await grownUps(skipBreak);
   (await sitting(["right"])).forEach((k) => seen.add(k));
 }
 await page.getByText("All done for today").waitFor();
@@ -168,11 +264,11 @@ const KINDS = "FindLetter NameLetter DrawLetter FindSound SaySound FirstSound Bl
 for (const k of KINDS) left.set(k, ["missed", "helped", "right"]);
 for (const stage of [0, 1, 2, 3]) {
   await grownUps(
-    () => button("Erase all progress").click(),
-    () => button("Start here").nth(stage).click(),
+    erase,
+    () => startAt(stage),
   );
   for (let day = 0; day < 3; day++) {
-    if (day) await grownUps(() => button("Skip the break").click());
+    if (day) await grownUps(skipBreak);
     await button("Play").click();
     for (let i = 0; i < 10; i++) {
       const kind = await page.locator("[data-kind]").getAttribute("data-kind");
@@ -189,14 +285,15 @@ async function spoken(expected, recogniser) {
   }, recogniser);
   await page.reload();
   await grownUps(
-    () => button("Start here").nth(expected === "Unaided" ? 0 : 1).click(),
+    () => startAt(expected === "Unaided" ? 0 : 1),
+    () => open("Saying it aloud"),
     () => page.getByLabel("Wiz listens").check(),
     () => page.getByText(/^(Ready|The microphone)/).waitFor(),
   );
   await button("Play").click();
   for (let i = 0; i < 30; i++) {
     if (await button("Choose a colour").count()) {
-      await grownUps(() => button("Skip the break").click());
+      await grownUps(skipBreak);
       await button("Play").click();
     }
     await page.locator("[data-kind]").waitFor();
@@ -254,7 +351,7 @@ server.close();
 server.closeAllConnections();
 await page.context().setOffline(true);
 await page.reload();
-await grownUps(() => button("Skip the break").click(), () => button("Erase all progress").click());
+await grownUps(skipBreak, erase);
 await button("Play").click();
 const offline = await page.evaluate(() => fetch("/assets/voice/word_web.mp3").then((r) => r.ok && r.blob()).then((b) => b.size));
 assert.ok(offline > 1000, "clips must be available offline");

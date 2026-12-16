@@ -11,6 +11,7 @@ pub fn Drawings() -> Element {
             dangerous_inner_html: concat!(
                 include_str!("../assets/pictures.svg"),
                 include_str!("../assets/icons.svg"),
+                include_str!("../assets/people.svg"),
             ),
         }
     }

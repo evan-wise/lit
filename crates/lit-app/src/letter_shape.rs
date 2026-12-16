@@ -44,3 +44,21 @@ pub fn LetterShape(text: String, #[props(default)] bold: bool) -> Element {
         }
     }
 }
+
+/// A few words in the app's own lettering, breaking between words. Anything that
+/// cannot be drawn, such as a name with an accent, is shown in the device's font.
+#[component]
+pub fn Lettering(text: String) -> Element {
+    if !strokes::drawable(&text) {
+        return rsx! {
+            span { class: "lettering typed", "{text}" }
+        };
+    }
+    rsx! {
+        span { class: "lettering", role: "img", "aria-label": "{text}",
+            for word in text.split_whitespace() {
+                span { "aria-hidden": "true", LetterShape { text: word, bold: true } }
+            }
+        }
+    }
+}

@@ -4,6 +4,7 @@
   <circle cx="30" cy="38" r="9" fill="#f5333f"/><circle cx="54" cy="28" r="9" fill="#ffd21f"/><circle cx="76" cy="40" r="8" fill="#17b26a"/><circle cx="28" cy="64" r="9" fill="#2a6bff"/></symbol>
 <symbol id="icon-home" viewBox="0 0 100 100"><path fill="#fff" d="M20 46V88H80V46"/><path fill="#f5333f" d="M8 50L50 12L92 50Z"/><path fill="#ffd21f" d="M40 88V62H60V88"/></symbol>
 <symbol id="icon-go" viewBox="0 0 100 100"><path fill="#fff" d="M10 36H50V14L92 50L50 86V64H10Z"/></symbol>
+<symbol id="icon-back" viewBox="0 0 100 100"><path fill="#fff" d="M90 36H50V14L8 50L50 86V64H90Z"/></symbol>
 <symbol id="icon-tick" viewBox="0 0 100 100"><path fill="#fff" d="M10 54L28 38L42 54L74 16L92 32L44 88Z"/></symbol>
 <symbol id="icon-rubber" viewBox="0 0 100 100"><path fill="#ff7ab8" d="M8 62L34 84H56L30 48Z"/><path fill="#fff" d="M30 48L64 12Q70 8 76 14L92 32Q96 38 90 44L56 84Z"/><path fill="none" d="M70 88H94"/></symbol>
 <symbol id="icon-ear" viewBox="0 0 100 100"><path fill="#ffc48a" d="M22 42Q20 10 50 10Q80 10 80 40Q80 56 66 64Q60 68 58 78Q54 92 40 90Q28 88 28 76"/><path fill="none" d="M36 42Q36 24 50 24Q66 24 66 40Q66 48 56 52Q48 56 50 66"/></symbol>
