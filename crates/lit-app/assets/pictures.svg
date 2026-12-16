@@ -1,0 +1,288 @@
+<!-- Every picture in the app. Each is drawn on a 220 by 220 square centred on 0,0;
+     the line around the shapes comes from whoever shows it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+<symbol id="pic-moon" viewBox="-110 -110 220 220">
+  <path d="M28-84A86 86 0 1 0 84 34A68 68 0 0 1 28-84Z" fill="#ffd21f"/>
+  <path d="M-38 14q10 12 22 2M-22 46q18 14 38 4" fill="none"/></symbol>
+<symbol id="pic-sun" viewBox="-110 -110 220 220">
+  <g fill="#ff7d1f">
+  <path d="M-17-62L0-98L17-62Z" transform="rotate(0)"/>
+  <path d="M-17-62L0-98L17-62Z" transform="rotate(45)"/>
+  <path d="M-17-62L0-98L17-62Z" transform="rotate(90)"/>
+  <path d="M-17-62L0-98L17-62Z" transform="rotate(135)"/>
+  <path d="M-17-62L0-98L17-62Z" transform="rotate(180)"/>
+  <path d="M-17-62L0-98L17-62Z" transform="rotate(225)"/>
+  <path d="M-17-62L0-98L17-62Z" transform="rotate(270)"/>
+  <path d="M-17-62L0-98L17-62Z" transform="rotate(315)"/>
+  </g>
+  <circle cx="0" cy="0" r="58" fill="#ffd21f"/>
+  <path d="M-22 -10v3M22 -10v3" fill="none" stroke-width="14"/>
+  <path d="M-22 16q22 22 44 0" fill="none"/></symbol>
+<symbol id="pic-apple" viewBox="-110 -110 220 220">
+  <path d="M0-46Q0-78 22-92" fill="none"/>
+  <path d="M10-70Q48-104 70-66Q38-48 10-70Z" fill="#17b26a"/>
+  <path d="M0-46Q62-76 74-6Q72 72 20 80Q0 70-20 80Q-72 72-74-6Q-62-76 0-46Z" fill="#f5333f"/>
+  <path d="M-50-6Q-48-26-32-30" fill="none" stroke="#fff"/></symbol>
+<symbol id="pic-tiger" viewBox="-110 -110 220 220">
+  <circle cx="-56" cy="-54" r="24" fill="#ff7d1f"/>
+  <circle cx="56" cy="-54" r="24" fill="#ff7d1f"/>
+  <path d="M0-72Q84-72 84 8Q84 80 0 80Q-84 80-84 8Q-84-72 0-72Z" fill="#ff7d1f"/>
+  <ellipse cx="0" cy="42" rx="44" ry="32" fill="#fff"/>
+  <path d="M0-72v26M-26-68l6 22M26-68l-6 22M-82 0h24M-80 26h20M82 0h-24M80 26h-20" fill="none"/>
+  <path d="M-32 -12v3M32 -12v3" fill="none" stroke-width="14"/>
+  <path d="M-10 24h20l-10 11Z" fill="#1a1150"/>
+  <path d="M0 34q-12 18-26 8M0 34q12 18 26 8" fill="none"/></symbol>
+<symbol id="pic-igloo" viewBox="-110 -110 220 220">
+  <path d="M-92 66Q-92-66 0-66Q92-66 92 66Z" fill="#fff"/>
+  <path d="M-84 18H-40M40 18H84M-64-24H64M-24-62V-24M30-58V-24M-60-24V18M60-24V18" fill="none"/>
+  <path d="M-40 66V30Q-40-12 0-12Q40-12 40 30V66Z" fill="#2a6bff"/>
+  <path d="M-102 68H102" fill="none"/></symbol>
+<symbol id="pic-nose" viewBox="-110 -110 220 220">
+  <path d="M-18-84Q-14-20-48 22Q-70 64-28 68Q-14 88 0 88Q14 88 28 68Q70 64 48 22Q14-20 18-84" fill="#ffc48a"/>
+  <path d="M-30 62Q-34 40-16 44M30 62Q34 40 16 44" fill="none"/></symbol>
+<symbol id="pic-fish" viewBox="-110 -110 220 220">
+  <path d="M44 0L96-50Q84 0 96 50Z" fill="#ff7d1f"/>
+  <path d="M-92 0Q-40-66 52-4V4Q-40 66-92 0Z" fill="#2cc4f2"/>
+  <path d="M-22-34Q0 0-22 34M-4-40Q14-66 34-44L26-20" fill="none"/>
+  <circle cx="-56" cy="-6" r="5" fill="#1a1150"/></symbol>
+<symbol id="pic-pig" viewBox="-110 -110 220 220">
+  <path d="M-64-40L-72-88L-28-66Z" fill="#ff7ab8"/>
+  <path d="M64-40L72-88L28-66Z" fill="#ff7ab8"/>
+  <circle cx="0" cy="6" r="78" fill="#ff7ab8"/>
+  <ellipse cx="0" cy="26" rx="34" ry="25" fill="#ffb3d6"/>
+  <path d="M-12 22v8M12 22v8" fill="none" stroke-width="13"/>
+  <path d="M-34 -16v3M34 -16v3" fill="none" stroke-width="14"/>
+  <path d="M-18 64q18 10 36 0" fill="none"/></symbol>
+<symbol id="pic-octopus" viewBox="-110 -110 220 220">
+  <path d="M-62 10Q-104 30-92 78Q-76 92-66 72Q-66 50-40 40Z" fill="#8247f5"/>
+  <path d="M62 10Q104 30 92 78Q76 92 66 72Q66 50 40 40Z" fill="#8247f5"/>
+  <path d="M-46 30Q-60 94-34 94Q-12 92-12 36Z" fill="#8247f5"/>
+  <path d="M46 30Q60 94 34 94Q12 92 12 36Z" fill="#8247f5"/>
+  <path d="M-62 18Q-84-88 0-88Q84-88 62 18Q50 50 0 50Q-50 50-62 18Z" fill="#8247f5"/>
+  <path d="M-24 -22v3M24 -22v3" fill="none" stroke-width="14"/>
+  <path d="M-18 8q18 18 36 0" fill="none"/></symbol>
+<symbol id="pic-dog" viewBox="-110 -110 220 220">
+  <path d="M0-72Q66-72 66 4Q66 78 0 78Q-66 78-66 4Q-66-72 0-72Z" fill="#fff"/>
+  <path d="M-40-66Q-96-76-94-4Q-92 40-68 34Q-50 10-40-66Z" fill="#8a4b2a"/>
+  <path d="M40-66Q96-76 94-4Q92 40 68 34Q50 10 40-66Z" fill="#8a4b2a"/>
+  <path d="M-24 -14v3M24 -14v3" fill="none" stroke-width="14"/>
+  <ellipse cx="0" cy="16" rx="17" ry="12" fill="#1a1150"/>
+  <path d="M0 28v12M0 40q-12 14-26 4M0 40q12 14 26 4" fill="none"/>
+  <path d="M-10 47V62Q0 74 10 62V47" fill="#f5333f"/></symbol>
+<symbol id="pic-cat" viewBox="-110 -110 220 220">
+  <path d="M-70-20L-62-86L-24-58Q0-64 24-58L62-86L70-20Q84 72 0 74Q-84 72-70-20Z" fill="#ff7d1f"/>
+  <path d="M-30 -8v3M30 -8v3" fill="none" stroke-width="14"/>
+  <path d="M-10 18h20l-10 11Z" fill="#1a1150"/>
+  <path d="M0 28q-12 18-26 8M0 28q12 18 26 8" fill="none"/>
+  <path d="M-94 14l30 6M94 14l-30 6" fill="none"/></symbol>
+<symbol id="pic-goat" viewBox="-110 -110 220 220">
+  <path d="M-28-62Q-40-104-78-92Q-54-82-52-48Z" fill="#b9c0dc"/>
+  <path d="M28-62Q40-104 78-92Q54-82 52-48Z" fill="#b9c0dc"/>
+  <path d="M-44-30Q-96-34-98-4Q-70 16-42 0Z" fill="#fff"/>
+  <path d="M44-30Q96-34 98-4Q70 16 42 0Z" fill="#fff"/>
+  <path d="M-14 70L0 100L14 70Z" fill="#b9c0dc"/>
+  <path d="M0-68Q54-68 50-14Q44 76 0 76Q-44 76-50-14Q-54-68 0-68Z" fill="#fff"/>
+  <path d="M-24 -18v3M24 -18v3" fill="none" stroke-width="14"/>
+  <path d="M-12 34v4M12 34v4M-14 56q14 10 28 0" fill="none"/></symbol>
+<symbol id="pic-lion" viewBox="-110 -110 220 220">
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(0)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(36)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(72)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(108)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(144)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(180)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(216)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(252)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(288)"/>
+  <circle cx="0" cy="-66" r="30" fill="#8a4b2a" transform="rotate(324)"/>
+  <circle cx="0" cy="0" r="64" fill="#ffd21f"/>
+  <path d="M-24 -12v3M24 -12v3" fill="none" stroke-width="14"/>
+  <path d="M-10 10h20l-10 11Z" fill="#1a1150"/>
+  <path d="M0 20q-12 18-26 8M0 20q12 18 26 8" fill="none"/></symbol>
+<symbol id="pic-hat" viewBox="-110 -110 220 220">
+  <path d="M-50 46L-58-76Q0-92 58-76L50 46Z" fill="#1a1150"/>
+  <path d="M-53 8L-50 46H50L53 8Q0 20-53 8Z" fill="#f5333f"/>
+  <path d="M-98 44Q0 76 98 44Q96 80 0 82Q-96 80-98 44Z" fill="#1a1150"/>
+  <path d="M-36-54v34" fill="none" stroke="#2cc4f2"/></symbol>
+<symbol id="pic-umbrella" viewBox="-110 -110 220 220">
+  <path d="M0-70V66Q0 90 24 90Q44 88 44 68" fill="none"/>
+  <path d="M0-92V-76" fill="none"/>
+  <path d="M-96 8Q-90-78 0-78Q90-78 96 8Q76-14 52 8Q26-16 0 8Q-26-16-52 8Q-76-14-96 8Z" fill="#f5333f"/>
+  <path d="M-52 8Q-46-50 0-78Q46-50 52 8Q26-16 0 8Q-26-16-52 8Z" fill="#ffd21f"/></symbol>
+<symbol id="pic-bear" viewBox="-110 -110 220 220">
+  <circle cx="-54" cy="-54" r="28" fill="#8a4b2a"/>
+  <circle cx="54" cy="-54" r="28" fill="#8a4b2a"/>
+  <circle cx="0" cy="8" r="78" fill="#8a4b2a"/>
+  <ellipse cx="0" cy="36" rx="38" ry="30" fill="#ffc48a"/>
+  <path d="M-32 -12v3M32 -12v3" fill="none" stroke-width="14"/>
+  <ellipse cx="0" cy="24" rx="14" ry="10" fill="#1a1150"/>
+  <path d="M0 34v8M-16 46q16 12 32 0" fill="none"/></symbol>
+<symbol id="pic-rabbit" viewBox="-110 -110 220 220">
+  <path d="M-12-30Q-64-30-52-84Q-44-108-26-92Q-8-70-8-30Z" fill="#b9c0dc"/>
+  <path d="M12-30Q64-30 52-84Q44-108 26-92Q8-70 8-30Z" fill="#b9c0dc"/>
+  <path d="M0-40Q72-40 72 24Q72 88 0 88Q-72 88-72 24Q-72-40 0-40Z" fill="#fff"/>
+  <path d="M-28 6v3M28 6v3" fill="none" stroke-width="14"/>
+  <path d="M-9 26h18l-9 10Z" fill="#ff7ab8"/>
+  <path d="M0 38q-12 14-24 4M0 38q12 14 24 4" fill="none"/>
+  <rect x="-10" y="46" width="20" height="20" rx="0" fill="#fff"/></symbol>
+<symbol id="pic-egg" viewBox="-110 -110 220 220">
+  <path d="M0-86C42-86 68-18 68 20C68 60 40 86 0 86C-40 86-68 60-68 20C-68-18-42-86 0-86Z" fill="#fff"/>
+  <path d="M-66 8L-42 26L-18 6L6 28L30 8L52 26L67 10" fill="none" stroke="#2cc4f2" stroke-width="14"/>
+  <path d="M0-86C42-86 68-18 68 20C68 60 40 86 0 86C-40 86-68 60-68 20C-68-18-42-86 0-86Z" fill="none"/></symbol>
+<symbol id="pic-key" viewBox="-110 -110 220 220">
+  <path d="M-14-12H92V38H68V14H50V30H28V14H-14Z" fill="#ffd21f"/>
+  <circle cx="-46" cy="0" r="44" fill="#ffd21f"/>
+  <circle cx="-54" cy="0" r="15" fill="#fff"/></symbol>
+<symbol id="pic-jam" viewBox="-110 -110 220 220">
+  <path d="M-58-44H58Q72-30 72-10V66Q72 84 52 84H-52Q-72 84-72 66V-10Q-72-30-58-44Z" fill="#f5333f"/>
+  <rect x="-64" y="-82" width="128" height="38" rx="8" fill="#ffd21f"/>
+  <rect x="-46" y="-8" width="92" height="58" rx="4" fill="#fff"/>
+  <circle cx="-10" cy="24" r="12" fill="#f5333f"/>
+  <circle cx="14" cy="20" r="12" fill="#f5333f"/></symbol>
+<symbol id="pic-violin" viewBox="-110 -110 220 220">
+  <g transform="rotate(35)">
+  <rect x="-8" y="-100" width="16" height="70" rx="4" fill="#1a1150"/>
+  <path d="M0-36Q44-40 42-6Q22 8 40 26Q66 88 0 88Q-66 88-40 26Q-22 8-42-6Q-44-40 0-36Z" fill="#ff7d1f"/>
+  <path d="M-20 4q-8 14 0 26M20 4q8 14 0 26M0-90V60" fill="none" stroke-width="6"/>
+  <path d="M-16 60h32" fill="none" stroke-width="12"/>
+  <path d="M-20-92H20M-20-76H20" fill="none"/>
+  </g></symbol>
+<symbol id="pic-web" viewBox="-110 -110 220 220">
+  <path d="M0-96V96M-96 0H96M-68-68L68 68M68-68L-68 68" fill="none"/>
+  <path d="M0 -34Q10 -23 24 -24Q23 -10 34 -0Q23 10 24 24Q10 23 0 34Q-10 23 -24 24Q-23 10 -34 0Q-23 -10 -24 -24Q-10 -23 -0 -34" fill="none"/>
+  <path d="M0 -62Q18 -42 44 -44Q42 -18 62 -0Q42 18 44 44Q18 42 0 62Q-18 42 -44 44Q-42 18 -62 0Q-42 -18 -44 -44Q-18 -42 -0 -62" fill="none"/>
+  <path d="M0 -90Q25 -62 64 -64Q62 -25 90 -0Q62 25 64 64Q25 62 0 90Q-25 62 -64 64Q-62 25 -90 0Q-62 -25 -64 -64Q-25 -62 -0 -90" fill="none"/>
+  <circle cx="32" cy="32" r="17" fill="#f5333f"/>
+  <path d="M27 28v2M38 28v2" fill="none" stroke-width="7"/></symbol>
+<symbol id="pic-fox" viewBox="-110 -110 220 220">
+  <path d="M-84-72L-34-50Q0-60 34-50L84-72L80 0Q56 46 0 84Q-56 46-80 0Z" fill="#ff7d1f"/>
+  <path d="M-78 6Q-30 6 0 54Q30 6 78 6Q56 46 0 84Q-56 46-78 6Z" fill="#fff"/>
+  <path d="M-84-72L-34-50Q0-60 34-50L84-72L80 0Q56 46 0 84Q-56 46-80 0Z" fill="none"/>
+  <path d="M-30 -10v3M30 -10v3" fill="none" stroke-width="14"/>
+  <ellipse cx="0" cy="78" rx="13" ry="10" fill="#1a1150"/></symbol>
+<symbol id="pic-yarn" viewBox="-110 -110 220 220">
+  <path d="M40 56Q70 96 100 72" fill="none"/>
+  <circle cx="-6" cy="0" r="78" fill="#ff7ab8"/>
+  <path d="M-66-44Q10-40 44 60M-38-70Q44-44 68 22M-82-4Q-20 4 6 78M-70 38Q0-20 62-36M-38 70Q10 20 72 0" fill="none"/></symbol>
+<symbol id="pic-zebra" viewBox="-110 -110 220 220">
+  <path d="M-30-62L-50-100L-12-76Z" fill="#fff"/>
+  <path d="M30-62L50-100L12-76Z" fill="#fff"/>
+  <path d="M0-76Q50-76 46-20L36 44Q40 90 0 90Q-40 90-36 44L-46-20Q-50-76 0-76Z" fill="#fff"/>
+  <path d="M-34 52Q0 34 34 52Q40 90 0 90Q-40 90-34 52Z" fill="#b9c0dc"/>
+  <path d="M0-76v28M-20-72l8 20M20-72l-8 20M-46-10l20 4M-42 14l18 2M46-10l-20 4M42 14l-18 2" fill="none"/>
+  <path d="M-22 -26v3M22 -26v3" fill="none" stroke-width="14"/>
+  <path d="M-12 66v3M12 66v3" fill="none" stroke-width="12"/></symbol>
+<symbol id="pic-queen" viewBox="-110 -110 220 220">
+  <path d="M-62-10Q-86 60-62 86H62Q86 60 62-10Z" fill="#8a4b2a"/>
+  <path d="M0-40Q52-40 52 14Q52 72 0 72Q-52 72-52 14Q-52-40 0-40Z" fill="#ffc48a"/>
+  <path d="M-58-32L-70-92L-34-66L0-100L34-66L70-92L58-32Q0-48-58-32Z" fill="#ffd21f"/>
+  <circle cx="0" cy="-58" r="8" fill="#f5333f"/>
+  <path d="M-20 8v3M20 8v3" fill="none" stroke-width="14"/>
+  <path d="M-18 38q18 18 36 0" fill="none"/></symbol>
+<symbol id="pic-man" viewBox="-110 -110 220 220">
+  <path d="M-82 96Q-80 44 0 44Q80 44 82 96Z" fill="#2a6bff"/>
+  <path d="M0-64Q50-64 50-8Q50 58 0 58Q-50 58-50-8Q-50-64 0-64Z" fill="#ffc48a"/>
+  <path d="M-54-14Q-66-88 4-86Q68-84 54-14Q44-42 10-44Q-40-40-54-14Z" fill="#8a4b2a"/>
+  <path d="M-20 -10v3M20 -10v3" fill="none" stroke-width="14"/>
+  <path d="M-28 24Q-14 8 0 18Q14 8 28 24Q14 34 0 28Q-14 34-28 24Z" fill="#8a4b2a"/></symbol>
+<symbol id="pic-ant" viewBox="-110 -110 220 220">
+  <path d="M-16 12L-34 60M0 12V62M16 12L34 60M-78-36Q-80-70-98-74M-62-40Q-58-72-40-82" fill="none"/>
+  <ellipse cx="58" cy="2" rx="40" ry="32" fill="#f5333f"/>
+  <circle cx="2" cy="4" r="24" fill="#f5333f"/>
+  <circle cx="-56" cy="-10" r="32" fill="#f5333f"/>
+  <circle cx="-68" cy="-14" r="5" fill="#1a1150"/>
+  <path d="M-76 4q8 8 18 2" fill="none"/></symbol>
+<symbol id="pic-pin" viewBox="-110 -110 220 220">
+  <g transform="rotate(30)">
+  <path d="M0 30V98" fill="none"/>
+  <path d="M-28-78H28L20-20Q46-8 46 30H-46Q-46-8-20-20Z" fill="#f5333f"/>
+  <rect x="-38" y="-94" width="76" height="20" rx="8" fill="#f5333f"/>
+  </g></symbol>
+<symbol id="pic-fan" viewBox="-110 -110 220 220">
+  <path d="M0 78L-98-18Q-70-84 0-84Q70-84 98-18Z" fill="#2cc4f2"/>
+  <path d="M0 78L-58-64M0 78V-84M0 78L58-64M-52 26Q0-14 52 26" fill="none"/>
+  <circle cx="0" cy="78" r="13" fill="#ffd21f"/></symbol>
+<symbol id="pic-map" viewBox="-110 -110 220 220">
+  <path d="M-92-58L-32-78L32-58L92-78V58L32 78L-32 58L-92 78Z" fill="#ffd21f"/>
+  <path d="M-92 20L-32 0V58L-92 78Z" fill="#2cc4f2"/>
+  <path d="M-92-58L-32-78L32-58L92-78V58L32 78L-32 58L-92 78ZM-32-78V58M32-58V78" fill="none"/>
+  <path d="M-62-20Q-20-40 10-10" fill="none" stroke-dasharray="2 18"/>
+  <path d="M48-14l28 28M76-14l-28 28" fill="none" stroke="#f5333f" stroke-width="13"/></symbol>
+<symbol id="pic-mop" viewBox="-110 -110 220 220">
+  <path d="M34-100L-4 14" fill="none" stroke-width="24"/>
+  <path d="M34-100L-4 14" fill="none" stroke="#ff7d1f" stroke-width="10"/>
+  <path d="M-34 8L28 18L52 84Q38 100 28 84Q16 104 2 86Q-12 102-24 84Q-40 98-50 80Q-66 88-72 70Z" fill="#fff"/>
+  <path d="M-24 36L-30 66M2 40L0 68M24 42L30 66" fill="none"/>
+  <path d="M-36 4L30 14L26 34L-42 24Z" fill="#2a6bff"/></symbol>
+<symbol id="pic-pot" viewBox="-110 -110 220 220">
+  <path d="M-66-14H-94V16H-66M66-14H94V16H66" fill="none"/>
+  <path d="M-70-26H70V44Q70 80 36 80H-36Q-70 80-70 44Z" fill="#f5333f"/>
+  <path d="M-80-28Q-70-58 0-58Q70-58 80-28Z" fill="#f5333f"/>
+  <circle cx="0" cy="-68" r="12" fill="#ffd21f"/>
+  <path d="M-44 4V34" fill="none" stroke="#fff"/></symbol>
+<symbol id="pic-pan" viewBox="-110 -110 220 220">
+  <path d="M30-30L92-92" fill="none" stroke-width="36"/>
+  <path d="M34-34L92-92" fill="none" stroke="#8a4b2a" stroke-width="18"/>
+  <circle cx="-18" cy="18" r="74" fill="#b9c0dc"/>
+  <circle cx="-18" cy="18" r="54" fill="#1a1150"/>
+  <path d="M-50 12Q-40-22-8-18Q30-22 24 16Q26 54-12 50Q-58 56-50 12Z" fill="#fff"/>
+  <circle cx="-14" cy="16" r="17" fill="#ffd21f"/></symbol>
+<symbol id="pic-nut" viewBox="-110 -110 220 220">
+  <path d="M0-30Q62-30 56 22Q44 74 0 94Q-44 74-56 22Q-62-30 0-30Z" fill="#ff7d1f"/>
+  <path d="M-72-22Q-66-74 0-74Q66-74 72-22Q36-6 0-14Q-36-6-72-22Z" fill="#8a4b2a"/>
+  <path d="M0-74Q0-92 14-100M-34-58l20 30M0-62l20 30M34-58l-18 26" fill="none"/>
+  <path d="M-30 24Q-26 44-14 56" fill="none" stroke="#ffd21f"/></symbol>
+<symbol id="pic-cup" viewBox="-110 -110 220 220">
+  <path d="M52-32H74Q98-32 98-6Q98 28 58 28" fill="none"/>
+  <path d="M-66-58H60L48 56Q46 74 28 74H-34Q-52 74-54 56Z" fill="#2a6bff"/>
+  <path d="M-61-14H55" fill="none"/>
+  <path d="M-64-34H58" fill="none" stroke="#fff"/>
+  <path d="M-66-58H60L48 56Q46 74 28 74H-34Q-52 74-54 56Z" fill="none"/></symbol>
+<symbol id="pic-log" viewBox="-110 -110 220 220">
+  <path d="M-58-40H62Q92-34 92 8Q92 50 62 56H-58Z" fill="#8a4b2a"/>
+  <path d="M0-36L16-76L40-70L34-34" fill="#8a4b2a"/>
+  <path d="M-6-8H52M14 28H66" fill="none"/>
+  <ellipse cx="-58" cy="8" rx="34" ry="48" fill="#ffc48a"/>
+  <ellipse cx="-58" cy="8" rx="16" ry="24" fill="none"/>
+  <path d="M-58 6v4" fill="none"/></symbol>
+<symbol id="pic-bug" viewBox="-110 -110 220 220">
+  <path d="M-60 4L-92-8M-62 34L-94 40M60 4L92-8M62 34L94 40M-16-62Q-20-88-40-94M16-62Q20-88 40-94" fill="none"/>
+  <circle cx="0" cy="-42" r="32" fill="#1a1150"/>
+  <circle cx="0" cy="20" r="66" fill="#f5333f"/>
+  <path d="M0-46V86" fill="none"/>
+  <circle cx="-30" cy="4" r="11" fill="#1a1150"/>
+  <circle cx="30" cy="4" r="11" fill="#1a1150"/>
+  <circle cx="-28" cy="44" r="11" fill="#1a1150"/>
+  <circle cx="28" cy="44" r="11" fill="#1a1150"/>
+  <circle cx="-12" cy="-52" r="6" fill="#fff" stroke="none"/>
+  <circle cx="12" cy="-52" r="6" fill="#fff" stroke="none"/></symbol>
+<symbol id="pic-bus" viewBox="-110 -110 220 220">
+  <rect x="-96" y="-64" width="192" height="118" rx="18" fill="#ffd21f"/>
+  <rect x="-78" y="-44" width="40" height="42" rx="5" fill="#fff"/>
+  <rect x="-28" y="-44" width="40" height="42" rx="5" fill="#fff"/>
+  <rect x="24" y="-44" width="54" height="42" rx="5" fill="#fff"/>
+  <path d="M-96 20H96" fill="none"/>
+  <circle cx="-50" cy="56" r="24" fill="#b9c0dc"/>
+  <circle cx="50" cy="56" r="24" fill="#b9c0dc"/></symbol>
+<symbol id="pic-bat" viewBox="-110 -110 220 220">
+  <path d="M-18-10Q-40-52-100-46Q-78-22-82 20Q-62 4-50 28Q-34 14-18 36Z" fill="#8247f5"/>
+  <path d="M18-10Q40-52 100-46Q78-22 82 20Q62 4 50 28Q34 14 18 36Z" fill="#8247f5"/>
+  <path d="M-24-36L-26-76L-6-54H6L26-76L24-36Q42 0 26 44Q0 70-26 44Q-42 0-24-36Z" fill="#8247f5"/>
+  <path d="M-11-20v3M11-20v3" fill="none" stroke-width="12"/>
+  <path d="M-14 2Q0 14 14 2" fill="none"/>
+  <path d="M-9 8l4 10l4-8M9 8l-4 10l-4-8" fill="#fff" stroke-width="5"/></symbol>
+<symbol id="pic-bed" viewBox="-110 -110 220 220">
+  <path d="M-94-66V78M94-10V78" fill="none"/>
+  <rect x="-94" y="10" width="188" height="40" rx="0" fill="#8a4b2a"/>
+  <rect x="-88" y="-20" width="56" height="32" rx="12" fill="#fff"/>
+  <path d="M-44-12H70Q92-12 92 8V34H-44Z" fill="#2a6bff"/>
+  <path d="M-20-12V34M16-12V34M52-12V34" fill="none" stroke="#2cc4f2"/>
+  <path d="M-44-12H70Q92-12 92 8V34H-44Z" fill="none"/></symbol>
+<symbol id="pic-red" viewBox="-110 -110 220 220">
+  <path d="M-74-6Q-92-70-30-72Q4-98 38-70Q92-62 80-4Q98 56 40 70Q0 98-36 72Q-96 62-74-6Z" fill="#f5333f"/>
+  <path d="M-44-20Q-38-42-18-44" fill="none" stroke="#fff"/></symbol>
+<symbol id="pic-leg" viewBox="-110 -110 220 220">
+  <path d="M-46-92H18Q22-42 10-4Q8 26 12 44Q66 52 70 78Q70 90 56 90H-30Q-44 88-40 66Q-34 34-40 4Q-54-40-46-92Z" fill="#ffc48a"/>
+  <path d="M-48-92H20L18-52H-50Z" fill="#2a6bff"/>
+  <path d="M-22-8q12 10 24 2M48 90V80M32 90V80" fill="none"/></symbol>
+</svg>
