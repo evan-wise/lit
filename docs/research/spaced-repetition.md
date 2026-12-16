@@ -102,9 +102,12 @@ hear its name and drawing `m` from memory are scheduled separately.
   it is due, so it cannot be rushed through in one sitting.
 - A miss drops two boxes rather than back to the start, because slips are common
   at this age.
-- A right answer after a hint leaves the box unchanged.
+- A wrong try followed by the right answer leaves the box unchanged. Two wrong
+  tries count as a miss.
 - "Mastered" means box 3 or above, which takes successes on at least two days.
-- At most two unsettled new items at a time.
+- At most four unsettled items (boxes 0 and 1) at a time. Four is the smallest
+  number that leaves three others between repeats on a child's first day.
+- Anything new is shown and named before it is ever asked about.
 - A session is 10 exercises. Three sessions a day, at least an hour apart. This is
   both the spacing plan and the daily screen limit.
 

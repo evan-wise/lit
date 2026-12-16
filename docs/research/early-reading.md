@@ -65,8 +65,8 @@ Two of its findings should keep us modest:
 - There was **minimal evidence of transfer** from alphabet teaching to reading or
   spelling. A letters app is not a reading app, so blending has to come early.
 - School teaching worked better than home teaching, and small groups better than
-  one-to-one. Only two home comparisons were included, and both were negative.
-  This is a reason to design for a caregiver sitting alongside.
+  one-to-one. Only two home comparisons were included, and their average effect
+  was negative. This is a reason to design for a caregiver sitting alongside.
 
 On names or sounds first: sound-only teaching showed a larger effect on sounds
 (0.85) than combined teaching (0.48), but these are different studies and the
