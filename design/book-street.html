@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lit: Book Street</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  svg { display: block; width: 100vw; height: 100vh; touch-action: manipulation; user-select: none; }
+  .tap { cursor: pointer; outline: none; }
+  .tap:focus-visible { outline: 8px dashed #000; outline-offset: -20px; }
+</style>
+<svg id="app"></svg>
+<script src="shared.js"></script>
+<script>
+// A shelf of books stood up as a street of houses. Going in through a door brings
+// the books so close that their covers fill the screen. Each cover is one answer,
+// and opens like a flap in a lift-the-flap book. Wiz is the ribbon bookmark, so he is flat, folded and two-sided.
+const { s, word, palette, FAVOURITES, picture, say, wait, animate, tappable, stage } = Lit;
+const app = document.getElementById("app");
+const INK = "#1a1150";
+const W = 11;
+const SKY = "#ffd21f";
+const PAGE = "#ffffff";
+let fav = FAVOURITES[6];
+let scene = "home";
+let busy = false;
+let redraw;
+const ROUNDS = [
+  { ask: ["say_find", "name_m"], answer: "m", choices: ["s", "m", "t"], letters: true, shows: "moon", cheer: ["say_great", "name_m", "word_moon"] },
+  { ask: ["say_read"], answer: "sun", read: "sun", choices: ["cat", "cup", "sun"], shows: "sun", cheer: ["say_great", "slow_sun", "word_sun"] },
+];
+let round = 0;
+const line = { stroke: INK, "stroke-width": W, "stroke-linejoin": "round", "stroke-linecap": "round" };
+const at = (x, y, ...kids) => s("g", { transform: `translate(${x} ${y})` }, ...kids);
+const COVERS = { red: ["#f5333f", "#b3142f"], blue: ["#2a6bff", "#1238b0"], green: ["#17b26a", "#0a7a4b"], orange: ["#ff7d1f", "#c24a00"], violet: ["#8247f5", "#5220b8"], sky: ["#2cc4f2", "#0b82b5"] };
+
+/**
+ * A closed book standing up, seen slightly from the right and above: cover in
+ * front, page edges on top. The corner of its base is at 0,0.
+ */
+function book(w, h, [front, side], { depth = 46, roof = true } = {}) {
+  const up = depth * 0.62;
+  return s("g", {},
+    s("path", { d: `M0 ${-h} L${depth} ${-h - up} H${w + depth} L${w} ${-h} Z`, fill: PAGE, ...line }),
+    [0.3, 0.6].map((k) => s("path", { d: `M${depth * k + 12} ${-h - up * k} H${w + depth * k - 12}`, stroke: INK, "stroke-width": 4, "stroke-linecap": "round" })),
+    s("path", { d: `M${w} ${-h} L${w + depth} ${-h - up} V${-up} L${w} 0 Z`, fill: side, ...line }),
+    s("path", { d: `M0 0 V${-h} H${w} V0 Z`, fill: front, ...line }),
+    // The groove where the cover hinges.
+    s("path", { d: `M24 ${-h + 8} V-8`, stroke: side, "stroke-width": 10, "stroke-linecap": "round" }));
+}
+
+/** A window that is either dark or lit with its letter showing. */
+function pane(x, y, size, on, letter) {
+  return at(x, y,
+    s("path", { d: `M${-size / 2} ${size / 2} V${-size * 0.12} A${size / 2} ${size / 2} 0 0 1 ${size / 2} ${-size * 0.12} V${size / 2} Z`, fill: on ? "#fff" : INK, ...line, "stroke-width": 9 }),
+    on && letter && s("g", { transform: `translate(0 3) scale(${size / 150})` }, word(letter, { weight: 20, fill: INK })),
+    !on && s("path", { d: `M0 ${-size * 0.58} V${size / 2} M${-size / 2} ${size * 0.06} H${size / 2}`, stroke: "#4a3fa0", "stroke-width": 6 }));
+}
+
+/**
+ * Wiz the ribbon, folded back and forth like a paper concertina. He starts at 0,0
+ * and grows up (dir -1) or hangs down (dir 1), front and back showing in turn.
+ */
+function ribbon(folds, p, { w = 92, rise = 44, dir = 1, mood = "happy", scale = 1 } = {}) {
+  const strips = Array.from({ length: folds }, (_, i) => s("path", { fill: i % 2 ? p.dark : p.fav, ...line }));
+  const head = s("g", {}, face(w, p, mood));
+  // Further folds go behind nearer ones, so he looks pressed flat.
+  const g = s("g", {}, strips, head);
+  function pose(time, squash = 1) {
+    const breathe = squash * (1 + Math.sin(time * 1.9) * 0.1);
+    const pts = Array.from({ length: folds + 1 }, (_, i) => [
+      (i % 2 ? 1 : -1) * w * 0.27 + Math.sin(time * 1.1 + i * 0.5) * i * 2.6,
+      dir * i * rise * breathe,
+    ]);
+    strips.forEach((q, i) => {
+      const [[x1, y1], [x2, y2]] = [pts[i], pts[i + 1]];
+      q.setAttribute("d", `M${x1 - w / 2} ${y1} H${x1 + w / 2} L${x2 + w / 2} ${y2} H${x2 - w / 2} Z`);
+    });
+    const [x, y] = pts[folds];
+    head.setAttribute("transform", `translate(${x} ${y + dir * w * 0.42}) rotate(${Math.sin(time * 1.1 + 1) * 5}) scale(${scale})`);
+  }
+  pose(0);
+  return { g, pose, setMood: (m) => head.replaceChildren(face(w, p, m)) };
+}
+
+/** A folded square of ribbon for a face, with half-moon reading glasses. */
+function face(w, p, mood) {
+  const r = w * 0.82;
+  const rim = p.others[1] === SKY ? p.others[0] : p.others[1];
+  const eye = (dir) => at(dir * r * 0.46, -r * 0.1,
+    s("circle", { cy: -r * 0.02, r: r * 0.41, fill: "#fff", ...line, "stroke-width": 24 }),
+    s("circle", { cy: -r * 0.02, r: r * 0.41, fill: "#fff", stroke: rim, "stroke-width": 10 }),
+    mood === "joy"
+      ? s("path", { d: `M${-r * 0.2} ${r * 0.06} Q0 ${-r * 0.28} ${r * 0.2} ${r * 0.06}`, fill: "none", ...line })
+      : s("g", { class: "eye" }, s("circle", { cx: r * 0.04, cy: r * 0.05, r: r * 0.2, fill: INK }), s("circle", { cx: r * 0.12, cy: -r * 0.03, r: r * 0.065, fill: "#fff" })));
+  return s("g", {},
+    // Corners turned down like a page someone wants to come back to.
+    s("path", { d: `M${-r} ${-r * 0.78} H${r * 0.62} L${r} ${-r * 0.42} V${r * 0.62} Q${r} ${r * 0.94} ${r * 0.68} ${r * 0.94} H${-r * 0.68} Q${-r} ${r * 0.94} ${-r} ${r * 0.62} Z`, fill: p.fav, ...line }),
+    s("path", { d: `M${r * 0.62} ${-r * 0.78} V${-r * 0.42} H${r} Z`, fill: p.light, ...line }),
+    s("path", { d: `M${-r * 0.12} ${-r * 0.16} Q0 ${-r * 0.26} ${r * 0.12} ${-r * 0.16}`, fill: "none", ...line }),
+    eye(-1), eye(1),
+    mood === "happy"
+      ? s("path", { d: `M${-r * 0.26} ${r * 0.5} Q0 ${r * 0.76} ${r * 0.26} ${r * 0.5}`, fill: "none", ...line })
+      : s("path", { d: `M${-r * 0.34} ${r * 0.46} H${r * 0.34} Q${r * 0.28} ${r * 0.84} 0 ${r * 0.84} Q${-r * 0.28} ${r * 0.84} ${-r * 0.34} ${r * 0.46} Z`, fill: INK, ...line }));
+}
+
+function sky(w, h, night = false) {
+  return s("rect", { width: w, height: h, fill: night ? "#2417a3" : SKY });
+}
+function shelf(w, h, y) {
+  return s("g", {}, s("rect", { x: -20, y, width: w + 40, height: h - y + 20, fill: "#ff5a36", ...line }),
+    s("rect", { x: -20, y, width: w + 40, height: 30, fill: "#ff8a5c", ...line }));
+}
+function live(wiz) {
+  const t0 = performance.now();
+  if (Lit.calm) return;
+  requestAnimationFrame(function tick(now) {
+    if (!wiz.g.isConnected) return;
+    wiz.pose((now - t0) / 1000);
+    requestAnimationFrame(tick);
+  });
+}
+
+function home(w, h) {
+  const p = palette(fav);
+  const tall = h > w;
+  const ground = h * (tall ? 0.9 : 0.87);
+  app.append(sky(w, h), shelf(w, h, ground));
+  const order = "msatinfpodcglhubrekjvwxyzq";
+  const known = { m: 1, s: 1, a: 1, t: 1, n: 1, p: 1, u: 1, c: 1, b: 1 };
+  let at26 = 0;
+  // A street of three or four books. Windows light up as letters are learned.
+  const houses = tall
+    ? [["blue", 300, 620, 3, 3], ["red", 330, 1010, 3, 4]]
+    : [["blue", 238, 420, 2, 2], ["red", 300, 560, 3, 3], ["green", 250, 340, 2, 2], ["violet", 210, 520, 2, 3]];
+  const total = houses.reduce((n, q) => n + q[1], 0) + (houses.length - 1) * 26 + 46;
+  let x = (w - total) / 2;
+  let wizAt;
+  houses.forEach(([c, bw, bh, cols, rows], i) => {
+    const height = Math.min(bh, ground - 150);
+    const b = at(x, ground, book(bw, height, COVERS[c]));
+    const gapX = (bw - 24) / cols;
+    const size = Math.min(gapX * 0.66, 70);
+    const main = c === "red";
+    const x0 = x;
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const ch = order[at26++ % 26];
+      b.append(pane(24 + gapX * (k + 0.5), -height + 84 + r * (size + 40), size, known[ch], known[ch] && ch));
+    }
+    if (main) {
+      // The only door on the street that is ajar is the one to play.
+      const [dw, dh] = [132, tall ? 260 : 190];
+      const door = at(bw / 2 + 12 - dw / 2, 0,
+        s("rect", { y: -dh, width: dw, height: dh, fill: SKY, ...line }),
+        s("path", { d: `M${dw * 0.36} ${-dh * 0.66} L${dw * 0.78} ${-dh * 0.48} L${dw * 0.36} ${-dh * 0.3} Z`, fill: "#fff", ...line }),
+        s("path", { class: "ring", d: `M0 0 L${-dw * 0.5} 26 V${-dh + 26} L0 ${-dh} Z`, fill: p.fav, ...line }),
+        s("circle", { cx: -dw * 0.38, cy: -dh * 0.42, r: 8, fill: INK }));
+      b.append(tappable(door, "Play", () => enter(x0 + bw / 2 + 12, ground - dh / 2)));
+    }
+    app.append(b);
+    if (tall ? i === 0 : i === 2) wizAt = [x + bw / 2 + 24, ground - height - 15];
+    x += bw + 26;
+  });
+  const wiz = ribbon(tall ? 7 : 4, p, { w: tall ? 104 : 92, rise: tall ? 48 : 34, dir: -1, scale: tall ? 1.25 : 1.2 });
+  wiz.g.setAttribute("transform", `translate(${wizAt[0]} ${wizAt[1]})`);
+  app.append(wiz.g);
+  tappable(wiz.g, "Change colour", () => { fav = FAVOURITES[(FAVOURITES.indexOf(fav) + 1) % FAVOURITES.length]; redraw(); });
+  live(wiz);
+
+  /** Moves the view in through the door at cx, cy. */
+  async function enter(cx, cy) {
+    if (busy) return;
+    busy = true;
+    await animate(600, (t) => {
+      const k = 1 - t * 0.9;
+      app.setAttribute("viewBox", `${cx * (1 - k)} ${cy * (1 - k)} ${w * k} ${h * k}`);
+    }, (t) => t * t);
+    busy = false;
+    scene = "ask";
+    round = 0;
+    redraw();
+  }
+}
+
+/**
+ * A book cover that fills the block b. `swing` runs from 0 to 1 and stays inside
+ * the block, so an open cover never hides another answer.
+ */
+function cover(b, [front, dark], content, behind) {
+  const room = s("rect", { x: b.x, y: b.y, width: b.w, height: b.h, fill: PAGE, ...line });
+  const inside = at(b.x + b.w * 0.56, b.y + b.h / 2, behind);
+  const leaf = s("path", { fill: front, ...line });
+  const hinge = s("path", { fill: "none", stroke: dark, "stroke-width": 14, "stroke-linecap": "round" });
+  const label = s("g", {}, content);
+  const knob = s("circle", { r: 17, fill: SKY, ...line });
+  const g = s("g", {}, room, inside, leaf, hinge, label, knob);
+  g.swing = (t) => {
+    const a = t * 1.42;
+    const flat = Math.cos(a);
+    const reach = flat * b.w;
+    const shrink = Math.sin(a) * Math.min(b.h * 0.12, 60);
+    const edge = b.x + reach;
+    const [top, foot] = [b.y, b.y + b.h];
+    leaf.setAttribute("d", `M${b.x} ${top} L${edge} ${top + shrink} V${foot - shrink} L${b.x} ${foot} Z`);
+    leaf.setAttribute("fill", t > 0.5 ? dark : front);
+    hinge.setAttribute("d", `M${b.x + 32 * flat + 4} ${top + 34} V${foot - 34}`);
+    hinge.setAttribute("opacity", t > 0.5 ? 0 : 1);
+    inside.setAttribute("opacity", t > 0.02 ? 1 : 0);
+    label.setAttribute("transform", `translate(${b.x + reach * 0.53} ${b.y + b.h / 2}) scale(${flat} 1)`);
+    label.setAttribute("opacity", t > 0.5 ? 0 : 1);
+    knob.setAttribute("opacity", t > 0.5 ? 0 : 1);
+    knob.setAttribute("transform", `translate(${b.x + reach * 0.9} ${foot - 44 - shrink}) scale(${flat} 1)`);
+  };
+  g.swing(0);
+  return g;
+}
+
+function ask(w, h) {
+  const p = palette(fav);
+  const r = ROUNDS[round];
+  const tall = h > w;
+  const colours = [COVERS.blue, COVERS.red, COVERS.green];
+  // Wiz has his own strip, apart from the answers, so that where he hangs is
+  // never a hint.
+  const side = tall ? 0 : 240;
+  const top = tall ? 300 : r.read ? 230 : 0;
+  app.append(sky(w, h));
+
+  const covers = r.choices.map((c, i) => {
+    const b = tall
+      ? { x: 0, y: top + ((h - top) / 3) * i, w, h: (h - top) / 3 }
+      : { x: side + ((w - side) / 3) * i, y: top, w: (w - side) / 3, h: h - top };
+    const size = Math.min(b.w * 0.84, b.h);
+    const inner = r.letters
+      ? s("g", { transform: `scale(${size / (tall ? 150 : 118)})` }, word(c, { weight: 19, edge: 7, line: INK, fill: "#fff" }))
+      : s("g", { transform: `scale(${size / 265})` }, s("circle", { r: 118, fill: "#fff", ...line }), picture(c, { line: INK, width: 11, size: 0.88 }));
+    const right = c === r.answer;
+    // A wrong answer opens on a blank page.
+    const g = cover(b, colours[i], inner, right && picture(r.shows, { line: INK, width: 11, size: size / 300 }));
+    return tappable(g, c, () => pick(right, g, b));
+  });
+  app.append(...covers);
+
+  if (r.read) {
+    const left = tall ? 250 : side;
+    app.append(
+      s("rect", { x: left, width: w - left, height: top, fill: PAGE, ...line }),
+      at((left + w) / 2, top / 2 + 4, s("g", { transform: "scale(1.75)" }, word(r.read, { weight: 22, fill: INK }))));
+  }
+  const wiz = ribbon(tall ? 3 : 7, p, { w: 88, rise: 44, scale: 1.15 });
+  wiz.g.setAttribute("transform", `translate(${(tall ? (r.read ? 125 : w / 2) : side / 2) - 24} -14)`);
+  app.append(wiz.g);
+  tappable(wiz.g, "Hear it again", () => say(...r.ask));
+  live(wiz);
+
+  async function pick(right, g, b) {
+    if (busy || g.done) return;
+    g.done = true;
+    if (!right) {
+      say("say_try_again");
+      return animate(420, g.swing);
+    }
+    busy = true;
+    say(...r.cheer);
+    wiz.setMood("joy");
+    app.append(g, wiz.g);
+    await animate(650, g.swing);
+    await wait(450);
+    // The page grows until the answer is the whole screen.
+    const room = s("rect", { fill: r.shows === "moon" ? "#2417a3" : "#2cc4f2", ...line });
+    const prize = s("g", {}, picture(r.shows, { line: INK, width: 10, size: Math.min(w, h) / 290 }));
+    app.append(room, prize, wiz.g);
+    const from = [b.x + b.w * 0.56, b.y + b.h / 2];
+    const to = [tall ? w / 2 : (side + w) / 2, h * (tall ? 0.58 : 0.5)];
+    const small = Math.min(b.w * 0.84, b.h) / 300 / (Math.min(w, h) / 290);
+    const go = (a, z, t) => a + (z - a) * t;
+    await animate(700, (t) => {
+      room.setAttribute("x", go(b.x, 0, t));
+      room.setAttribute("y", go(b.y, 0, t));
+      room.setAttribute("width", go(b.w, w, t));
+      room.setAttribute("height", go(b.h, h, t));
+      prize.setAttribute("transform", `translate(${go(from[0], to[0], t)} ${go(from[1], to[1], t)}) scale(${go(small, 1, t)})`);
+    });
+    await wait(1700);
+    busy = false;
+    round += 1;
+    scene = round < ROUNDS.length ? "ask" : "home";
+    round %= ROUNDS.length;
+    redraw();
+  }
+}
+
+redraw = stage(app, 800, (w, h) => {
+  app.replaceChildren();
+  ({ home, ask })[scene](w, h);
+  if (scene === "ask") say(...ROUNDS[round].ask);
+});
+setInterval(() => {
+  for (const eye of app.querySelectorAll(".eye")) {
+    eye.setAttribute("transform", "scale(1 .1)");
+    setTimeout(() => eye.removeAttribute("transform"), 130);
+  }
+}, 3100);
+</script>
+</html>

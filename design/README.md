@@ -1,7 +1,21 @@
-# Design directions
+# Design
 
-Open `index.html` in a browser. Each candidate is a working page with the same short
-run: a home screen, one letter question, one reading question, and a celebration.
+**Chosen: Book Street, with screen-filling questions.** Open `book-street.html`.
+
+- **The street** is home. Books stand as houses, a window lights up for each letter
+  learned, and the open door starts a sitting.
+- **Questions** come from walking in through that door. The books are now so close
+  that their covers fill the screen, and each cover is one answer.
+- **Answers** open like flaps. The right one shows its picture, then grows to fill the
+  screen. A wrong one opens on a blank page.
+- **Wiz** is a folded ribbon bookmark in the child's favourite colour. He hangs in his
+  own strip, apart from the answers, so that he never hints at one.
+
+This is a first version, to be worked on further.
+
+## The three candidates
+
+`index.html` shows them side by side.
 
 | | A. Inside the Fruit | B. Big Shapes | C. Book Street |
 | --- | --- | --- | --- |
@@ -14,15 +28,7 @@ run: a home screen, one letter question, one reading question, and a celebration
 | Strength | Funniest. Most loveable Wiz | Clearest. Biggest targets, cheapest to build | Best fit with reading. Room to grow into stories |
 | Risk | Busiest screen, most animation work | Least of a world to explore | Most detail on a small phone |
 
-## Recommendation
-
-**C, Book Street, with B's habit of filling the screen for questions.** It is the only
-one whose world is about books. Doors suit every kind of exercise, windows give a
-child a map of what they know without points or streaks, and later stories have
-somewhere to live: each is a book on the street. Wiz as a bookmark is also the least
-like any other app's mascot.
-
-## Shared by all three
+## Shared by all
 
 - Letters use the same pen strokes as the app, not a font.
 - Wrong answers are quiet: a letter rolls away, fades, or opens on an empty room.
@@ -32,7 +38,7 @@ like any other app's mascot.
 
 `shared.js` builds each palette from one colour. It keeps the favourite colour as it
 is, finds a dark, a light and an ink in the same hue, and picks the companion colours
-furthest from it. B shows this best.
+furthest from it. B shows this best. Book Street uses it for Wiz and his door only.
 
 Not yet designed: drawing, spelling, saying aloud, the rest and bedtime screens, and
 the grown-ups' pages.
