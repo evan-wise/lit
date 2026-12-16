@@ -1,0 +1,115 @@
+<!-- Props for the story pictures. Each stands on 0,0; the line around the shapes
+     comes from whoever shows it. Heads and small things come from pictures.svg. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true"><defs>
+<g id="prop-mug">
+  <path d="M98-150H128Q176-150 176-102V-82Q176-34 112-40L108-66H122Q146-64 146-88V-98Q146-122 122-122H98Z" fill="#17b26a"/>
+  <path d="M-120-190H120L104-18Q102 0 84 0H-84Q-102 0-104-18Z" fill="#17b26a"/>
+  <path d="M-116-146H116" fill="none" stroke="#ffd21f" stroke-width="20"/>
+  <path d="M-120-190H120L104-18Q102 0 84 0H-84Q-102 0-104-18Z" fill="none"/></g>
+<g id="prop-steam">
+  <path d="M-70 0q-26-30 0-58q26-28 0-58" fill="none" stroke="#fff" stroke-width="26"/>
+  <path d="M-70 0q-26-30 0-58q26-28 0-58" fill="none" stroke-width="9"/>
+  <path d="M0 0q-26-30 0-58q26-28 0-58" fill="none" stroke="#fff" stroke-width="26"/>
+  <path d="M0 0q-26-30 0-58q26-28 0-58" fill="none" stroke-width="9"/>
+  <path d="M70 0q-26-30 0-58q26-28 0-58" fill="none" stroke="#fff" stroke-width="26"/>
+  <path d="M70 0q-26-30 0-58q26-28 0-58" fill="none" stroke-width="9"/></g>
+<g id="prop-hop">
+  <path d="M-150 0Q-60-190 90-110" fill="none" stroke-dasharray="2 34" stroke-width="13"/></g>
+<g id="prop-body">
+  <path d="M-74 0Q-92-128 0-128Q92-128 74 0Z" fill="var(--body)"/>
+  <path d="M-26 0V-34M26 0V-34" fill="none"/>
+  <ellipse cx="-34" cy="0" rx="26" ry="14" fill="var(--paw)"/>
+  <ellipse cx="34" cy="0" rx="26" ry="14" fill="var(--paw)"/></g>
+<g id="prop-hen">
+  <path d="M58-70Q124-124 128-64Q126-20 70-14Z" fill="#fff"/>
+  <path d="M-74-106Q-78-176-24-176Q20-176 22-122Q60-96 84-84Q96-4 4 0Q-82-2-74-106Z" fill="#fff"/>
+  <path d="M-52-170Q-72-214-36-204Q-24-232-6-206Q20-212 8-168Z" fill="#f5333f"/>
+  <path d="M-76-134L-114-118L-74-106Z" fill="#ff7d1f"/>
+  <path d="M-74-104Q-84-74-62-78Z" fill="#f5333f"/>
+  <path d="M-40-140v3" fill="none" stroke-width="15"/>
+  <path d="M8-80Q20-34 66-58" fill="none"/>
+  <path d="M-14 0V26M22 0V26M-30 28H0M6 28H38" fill="none"/></g>
+<g id="prop-bus">
+  <rect x="-290" y="-270" width="570" height="220" rx="34" fill="#f5333f"/>
+  <rect x="-262" y="-232" width="92" height="96" rx="12" fill="#2cc4f2"/>
+  <rect x="-154" y="-232" width="92" height="96" rx="12" fill="#2cc4f2"/>
+  <rect x="-46" y="-232" width="92" height="96" rx="12" fill="#2cc4f2"/>
+  <rect x="62" y="-232" width="92" height="96" rx="12" fill="#2cc4f2"/>
+  <rect x="176" y="-232" width="82" height="182" rx="12" fill="#2cc4f2"/>
+  <path d="M-290-112H172" fill="none" stroke="#ffd21f" stroke-width="16"/>
+  <path d="M-290-112H172M217-232V-50M-304-50H294" fill="none"/>
+  <circle cx="-180" cy="-40" r="44" fill="#b9c0dc"/>
+  <circle cx="-180" cy="-40" r="14" fill="#fff"/>
+  <circle cx="120" cy="-40" r="44" fill="#b9c0dc"/>
+  <circle cx="120" cy="-40" r="14" fill="#fff"/></g>
+<g id="prop-pane">
+  <rect x="-46" y="-48" width="92" height="96" rx="12" fill="none"/></g>
+<g id="prop-hut">
+  <rect x="-100" y="-150" width="200" height="150" rx="0" fill="#ffc48a"/>
+  <path d="M-136-140L0-262L136-140Z" fill="#ffd21f"/>
+  <path d="M-84-160L-70-186M-20-160V-200M30-160V-196M84-160L72-184" fill="none"/>
+  <path d="M-36 0V-78Q-36-112 0-112Q36-112 36-78V0Z" fill="#8a4b2a"/>
+  <circle cx="18" cy="-46" r="6" fill="#ffd21f"/></g>
+<g id="prop-seat">
+  <rect x="-250" y="-190" width="500" height="130" rx="26" fill="#2a6bff"/>
+  <rect x="-270" y="-84" width="540" height="60" rx="20" fill="#2a6bff"/>
+  <path d="M-230-24V0M230-24V0" fill="none"/></g>
+<g id="prop-bed-back">
+  <rect x="-316" y="-232" width="40" height="232" rx="10" fill="#8a4b2a"/>
+  <rect x="276" y="-150" width="40" height="150" rx="10" fill="#8a4b2a"/>
+  <rect x="-280" y="-84" width="560" height="40" rx="0" fill="#8a4b2a"/>
+  <rect x="-262" y="-158" width="176" height="74" rx="30" fill="#fff"/></g>
+<g id="prop-bed-front">
+  <path d="M-100-84V-118Q-96-150-60-150H240Q282-150 282-110V-60H-100Z" fill="#f5333f"/>
+  <path d="M-100-118Q-70-96-40-112" fill="#fff"/>
+  <path d="M20-146V-62M110-146V-62M200-146V-62" fill="none" stroke="#ffd21f" stroke-width="18"/>
+  <path d="M-100-84V-118Q-96-150-60-150H240Q282-150 282-110V-60H-100Z" fill="none"/></g>
+<g id="prop-tub">
+  <path d="M-176-30L-196 0M176-30L196 0" fill="none" stroke-width="22"/>
+  <path d="M-206-150H206Q204-18 130-18H-130Q-204-18-206-150Z" fill="#fff"/>
+  <rect x="-226" y="-172" width="452" height="34" rx="17" fill="#2cc4f2"/></g>
+<g id="prop-tap">
+  <path d="M0 0V-92Q0-122-34-122H-58V-94H-42Q-30-94-30-80V0Z" fill="#b9c0dc"/>
+  <path d="M-34-138H14" fill="none" stroke-width="16"/></g>
+<g id="prop-door">
+  <rect x="-110" y="-330" width="220" height="330" rx="0" fill="#1a1150"/>
+  <path d="M110-330L214-300V34L110 0Z" fill="#ff7d1f"/>
+  <circle cx="194" cy="-140" r="9" fill="#ffd21f"/></g>
+<g id="prop-eyes">
+  <g stroke="none"><ellipse cx="-28" cy="0" rx="20" ry="23" fill="#fff"/>
+  <ellipse cx="28" cy="0" rx="20" ry="23" fill="#fff"/>
+  <circle cx="-24" cy="3" r="9" fill="#1a1150"/>
+  <circle cx="32" cy="3" r="9" fill="#1a1150"/>
+  </g></g>
+<g id="prop-window">
+  <rect x="-90" y="-100" width="180" height="200" rx="10" fill="#1a1150"/>
+  <circle cx="34" cy="-40" r="24" fill="#ffd21f"/>
+  <path d="M0-100V100M-90 0H90" fill="none" stroke="#fff" stroke-width="16"/>
+  <rect x="-90" y="-100" width="180" height="200" rx="10" fill="none"/>
+  <rect x="-106" y="96" width="212" height="26" rx="8" fill="#fff"/></g>
+<g id="prop-bubble">
+  <circle cx="-118" cy="118" r="11" fill="#fff"/>
+  <circle cx="-92" cy="84" r="18" fill="#fff"/>
+  <path d="M-96 20Q-140-30-92-74Q-64-124 0-106Q62-128 96-76Q146-36 100 18Q84 66 22 54Q-40 78-96 20Z" fill="#fff"/></g>
+<g id="prop-drops">
+  <path d="M-120 -150q-16 26 0 32q16-6 0-32Z" fill="#2cc4f2"/>
+  <path d="M-96 -60q-16 26 0 32q16-6 0-32Z" fill="#2cc4f2"/>
+  <path d="M-136 -8q-16 26 0 32q16-6 0-32Z" fill="#2cc4f2"/>
+  <path d="M112 -140q-16 26 0 32q16-6 0-32Z" fill="#2cc4f2"/>
+  <path d="M130 -60q-16 26 0 32q16-6 0-32Z" fill="#2cc4f2"/>
+  <path d="M98 0q-16 26 0 32q16-6 0-32Z" fill="#2cc4f2"/></g>
+<g id="prop-puddle">
+  <ellipse cx="0" cy="0" rx="170" ry="24" fill="#2cc4f2"/></g>
+<g id="prop-noise">
+  <path d="M-44-30L-74-52M-50 0H-86M-44 30L-74 52" fill="none" stroke="#fff" stroke-width="13"/></g>
+<g id="prop-hill">
+  <path d="M-400 0Q-200-150 0-40Q200-170 420 0Z" fill="#17b26a"/></g>
+<g id="prop-dog-asleep">
+  <path d="M0-72Q66-72 66 4Q66 78 0 78Q-66 78-66 4Q-66-72 0-72Z" fill="#fff"/>
+  <path d="M-40-66Q-96-76-94-4Q-92 40-68 34Q-50 10-40-66Z" fill="#8a4b2a"/>
+  <path d="M40-66Q96-76 94-4Q92 40 68 34Q50 10 40-66Z" fill="#8a4b2a"/>
+  <path d="M-34-12q10 9 20 0M14-12q10 9 20 0" fill="none"/>
+  <ellipse cx="0" cy="16" rx="17" ry="12" fill="#1a1150"/>
+  <path d="M0 28v12M0 40q-12 14-26 4M0 40q12 14 26 4" fill="none"/>
+  <path d="M-10 47V62Q0 74 10 62V47" fill="#f5333f"/></g>
+</defs></svg>

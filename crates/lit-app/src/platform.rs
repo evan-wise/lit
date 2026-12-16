@@ -8,13 +8,14 @@ use lit_core::{
     family::Family,
     letters::LETTERS,
     progress::{Clock, Progress},
+    stories,
     words::WORDS,
 };
 use web_time::{SystemTime, UNIX_EPOCH};
 
 const VOICE: Asset = asset!("/assets/voice", AssetOptions::folder());
 /// Every spoken prompt, so that all of them are stored for offline use.
-const PROMPTS: [&str; 19] = [
+const PROMPTS: [&str; 21] = [
     "say_hello",
     "say_colour",
     "say_find",
@@ -32,6 +33,8 @@ const PROMPTS: [&str; 19] = [
     "say_great",
     "say_try_again",
     "say_look",
+    "say_story",
+    "say_the_end",
     "say_rest",
     "say_done",
 ];
@@ -205,6 +208,7 @@ pub fn keep_offline() {
     let clips: Vec<String> = letters
         .chain(words)
         .chain(prompts)
+        .chain(stories::clips())
         .map(|c| format!("{VOICE}/{c}.mp3"))
         .collect();
     let clips = serde_json::to_string(&clips).unwrap_or_default();

@@ -345,8 +345,34 @@ await page.evaluate(() => sessionStorage.setItem("recognise", "1"));
 await spoken("Unaided");
 assert.equal(await page.evaluate(() => localStorage.getItem("lit-recogniser")), "yes");
 
+// Stories appear once they can be read, or once a grown-up opens them.
+await grownUps(skipBreak, erase);
+assert.equal(await button("Stories").count(), 0);
+await grownUps(
+  () => open("Stories"),
+  () => page.getByLabel("Open every story now").check(),
+);
+await shot("Home-stories");
+await button("Stories").click();
+await shot("Shelf");
+await button("The Big Red Bus").click();
+const heard = (name) => page.waitForResponse((r) => r.url().includes(`/${name}.`), { timeout: 5000 });
+await Promise.all([heard("word_bus"), button("bus").click()]);
+await Promise.all([heard("page_bus_1"), button("Hear it again").click()]);
+await button("Next").click();
+await button("Page back").click();
+for (let n = 1; n <= 6; n++) {
+  await page.locator(`[data-page="${n}"]`).waitFor();
+  await shot(`Story-${n}`);
+  await button("Next").click();
+}
+await page.getByRole("img", { name: "The end" }).waitFor();
+await button("Next").click();
+await page.getByText("Resting").waitFor(); // A story counts as a sitting.
+assert.equal(await button("Stories").count(), 0);
+
 // With no connection at all, the app still opens and speaks.
-await page.waitForFunction(async () => (await (await caches.open("lit")).keys()).length > 130);
+await page.waitForFunction(async () => (await (await caches.open("lit")).keys()).length > 215);
 server.close();
 server.closeAllConnections();
 await page.context().setOffline(true);

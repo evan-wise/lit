@@ -180,7 +180,7 @@ fn Introduce(skill: Skill, onready: EventHandler<()>) -> Element {
 }
 
 #[component]
-fn Onward(onpress: EventHandler<()>) -> Element {
+pub fn Onward(onpress: EventHandler<()>) -> Element {
     rsx! {
         div { class: "bar",
             button { class: "block p2", aria_label: "Next", onclick: move |_| onpress(()), Icon { name: "go" } }

@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 cargo fmt --all --check
 cargo clippy -q -p lit-core --all-targets -- -D warnings
 cargo clippy -q -p lit-app --target wasm32-unknown-unknown -- -D warnings
-cargo test -q -p lit-core
+cargo test -q
 
 if [[ "${1:-}" == "--browser" ]]; then
   (cd crates/lit-app && dx build --platform web --release)

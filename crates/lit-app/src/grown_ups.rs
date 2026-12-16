@@ -5,6 +5,7 @@ use lit_core::{
     family::Family,
     progress::{Clock, Listener, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
     skill::Stage,
+    stories::STORIES,
 };
 
 use crate::{
@@ -82,6 +83,30 @@ pub fn GrownUps(
                     "press “Start here” beside the right one."
                 }
             }
+            Volume { title: "Stories", paint: "p3",
+                p {
+                    "Each story opens once {name} knows its letter sounds and can read a few words. "
+                    "An open book then appears on the street. A story takes the place of a sitting."
+                }
+                ul {
+                    for story in &STORIES {
+                        li {
+                            strong { "{story.title}" }
+                            if p.can_read(story) { ": open" } else { ": not yet" }
+                        }
+                    }
+                }
+                div { class: "choices",
+                    label {
+                        input {
+                            r#type: "checkbox",
+                            checked: p.all_stories,
+                            onchange: move |e| change(&|p| p.all_stories = e.checked()),
+                        }
+                        "Open every story now"
+                    }
+                }
+            }
             Volume { title: "Saying it aloud", paint: "p1",
                 Listening { progress }
             }
@@ -104,7 +129,7 @@ pub fn GrownUps(
                 }
                 p { "Names, pictures, the PIN and every answer stay on this device." }
             }
-            Volume { title: "Time limits", paint: "p3",
+            Volume { title: "Time limits", paint: "p0",
                 p {
                     "{SESSIONS_PER_DAY} sittings of {SESSION_LENGTH} questions a day, at least an hour apart. "
                     "Little and often works better than one long go."

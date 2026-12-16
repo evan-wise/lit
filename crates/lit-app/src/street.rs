@@ -111,7 +111,10 @@ pub fn Street(
     /// Letters the child knows. Their windows are lit.
     known: Vec<char>,
     family: Family,
+    /// Whether any story is open yet.
+    stories: bool,
     onstart: EventHandler<()>,
+    onstories: EventHandler<()>,
     oncolours: EventHandler<()>,
     ongrownups: EventHandler<()>,
 ) -> Element {
@@ -150,7 +153,15 @@ pub fn Street(
                         }
                         rect { x: -3000, y: plan.ground, width: 8000, height: 900, fill: "#ff5a36" }
                         rect { x: -3000, y: plan.ground, width: 8000, height: 30, fill: "#ff8a5c" }
-                        Houses { plan_index: usize::from(plan.class == "tall"), known: known.clone(), open, night, mood, onpress: press }
+                        Houses {
+                            plan_index: usize::from(plan.class == "tall"),
+                            known: known.clone(),
+                            open,
+                            night,
+                            mood,
+                            onpress: press,
+                            onstories: (stories && open).then_some(onstories),
+                        }
                     }
                 }
             }
@@ -200,6 +211,8 @@ fn Houses(
     night: bool,
     mood: Mood,
     onpress: EventHandler<()>,
+    /// Missing while no story can be read.
+    onstories: Option<EventHandler<()>>,
 ) -> Element {
     let plan = &PLANS[plan_index];
     let gap = 26.0;
@@ -234,6 +247,12 @@ fn Houses(
                         letter: LETTERS[first + usize::from(n)].ch,
                         lit: known.contains(&LETTERS[first + usize::from(n)].ch),
                         night,
+                    }
+                }
+                // Stories appear in the book Wiz stands on.
+                if let Some(read) = onstories.filter(|_| i == on) {
+                    g { transform: "translate({h.width / 2.0 + HINGE / 2.0} -78)",
+                        Spot { label: "Stories", onpress: read, OpenBook {} }
                     }
                 }
                 if i == 1 {
@@ -306,5 +325,16 @@ fn Door(height: f32, open: bool) -> Element {
             rect { class: "back", y: -h, width: w, height: h }
             circle { cx: w * 0.8, cy: -h * 0.42, r: 9, fill: "#ffd21f" }
         }
+    }
+}
+
+/// An open book, showing that there are stories to read.
+#[component]
+fn OpenBook() -> Element {
+    rsx! {
+        rect { x: -105, y: -62, width: 210, height: 124, fill: "transparent", stroke: "none" }
+        path { fill: "#ffd21f", d: "M-96 -38V50Q-44 34 0 56Q44 34 96 50V-38" }
+        path { class: "paper", d: "M0 -34Q-40 -62 -84 -48V36Q-40 22 0 46Q40 22 84 36V-48Q40 -62 0 -34ZV46" }
+        path { class: "fine", fill: "none", d: "M-62 -24Q-42 -30 -20 -18M-62 0Q-42 -6 -20 6M62 -24Q42 -30 20 -18M62 0Q42 -6 20 6" }
     }
 }

@@ -7,6 +7,8 @@ mod grown_ups;
 mod letter_shape;
 mod people;
 mod platform;
+mod reader;
+mod scenes;
 mod setup;
 mod street;
 mod strip;
@@ -19,6 +21,7 @@ use lit_core::{
     palette::Palette,
     progress::{Availability, Progress},
     schedule::Outcome,
+    stories::{STORIES, Story},
 };
 
 fn main() {
@@ -49,6 +52,9 @@ enum Screen {
     Colours,
     Street,
     Playing(Exercise),
+    /// Choosing a story.
+    Shelf,
+    Reading(&'static Story),
     /// The PIN, on the way to the grown-ups' page.
     Gate,
     GrownUps,
@@ -106,13 +112,20 @@ fn Main(
         let mut rng = fastrand::Rng::with_seed(clock().unix_secs.unsigned_abs());
         Exercise::build(p.next_skill(clock()), &p, &mut rng)
     };
+    let rest = use_callback(move |()| {
+        let over = progress.read().availability(clock()) == Availability::DoneForToday;
+        platform::say([if over { "say_done" } else { "say_rest" }]);
+        screen.set(Screen::Street);
+    });
+    let stories = move || {
+        let p = progress.read();
+        STORIES.iter().filter(|s| p.can_read(s)).collect::<Vec<_>>()
+    };
     let answered = move |(exercise, outcome): (Exercise, Outcome)| {
         let finished = progress.write().record(&exercise.skill, outcome, clock());
         platform::save(&progress.read());
         if finished {
-            let over = progress.read().availability(clock()) == Availability::DoneForToday;
-            platform::say([if over { "say_done" } else { "say_rest" }]);
-            screen.set(Screen::Street);
+            rest(());
         } else {
             screen.set(Screen::Playing(next_exercise()));
         }
@@ -164,9 +177,29 @@ fn Main(
                 availability: progress.read().availability(clock()),
                 known: LETTERS.iter().map(|l| l.ch).filter(|&c| progress.read().knows(c)).collect::<Vec<_>>(),
                 family: people,
+                stories: !stories().is_empty(),
+                onstories: move |()| screen.set(Screen::Shelf),
                 onstart: move |()| screen.set(Screen::Playing(next_exercise())),
                 oncolours: move |()| screen.set(Screen::Colours),
                 ongrownups: move |()| screen.set(Screen::Gate),
+            }
+        },
+        Screen::Shelf => rsx! {
+            reader::Shelf {
+                stories: stories(),
+                onopen: move |story| screen.set(Screen::Reading(story)),
+                onhome: move |()| screen.set(Screen::Street),
+            }
+        },
+        Screen::Reading(story) => rsx! {
+            reader::Reader {
+                story,
+                ondone: move |()| {
+                    progress.write().finish_story(clock());
+                    platform::save(&progress.read());
+                    rest(());
+                },
+                onhome: move |()| screen.set(Screen::Street),
             }
         },
         Screen::Playing(exercise) => rsx! {

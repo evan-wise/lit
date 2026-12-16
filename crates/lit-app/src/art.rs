@@ -12,6 +12,7 @@ pub fn Drawings() -> Element {
                 include_str!("../assets/pictures.svg"),
                 include_str!("../assets/icons.svg"),
                 include_str!("../assets/people.svg"),
+                include_str!("../assets/props.svg"),
             ),
         }
     }

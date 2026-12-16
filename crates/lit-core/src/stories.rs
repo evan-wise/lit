@@ -79,6 +79,22 @@ pub fn words(story: &Story) -> impl Iterator<Item = String> {
         .map(plain)
 }
 
+/// The sentences on a page, each a list of words. They are kept apart so that each
+/// can start on a new line.
+pub fn sentences(page: &str) -> Vec<Vec<&str>> {
+    let mut out = vec![Vec::new()];
+    for word in page.split_whitespace() {
+        if let Some(last) = out.last_mut() {
+            last.push(word);
+        }
+        if word.ends_with(['.', '!', '?']) {
+            out.push(Vec::new());
+        }
+    }
+    out.retain(|s| !s.is_empty());
+    out
+}
+
 /// A word as the voice clips name it, without capitals or punctuation.
 pub fn plain(word: &str) -> String {
     word.chars()
@@ -142,6 +158,15 @@ mod tests {
         assert_eq!(
             needs,
             ["acdeghimnopstu", "abdefghinoprstu", "abcdeghinoptuw"]
+        );
+    }
+
+    #[test]
+    fn pages_split_into_sentences() {
+        let page = "Tap, tap. Is it a bat?";
+        assert_eq!(
+            sentences(page),
+            [vec!["Tap,", "tap."], vec!["Is", "it", "a", "bat?"]]
         );
     }
 
