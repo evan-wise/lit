@@ -1,9 +1,15 @@
 //! Stories a child can read alone with three-letter words.
 //!
 //! Every word is either sounded out letter by letter or one of a few named
-//! exceptions, and a test enforces it. Drafts, for use after the Words stage.
+//! exceptions, and a test enforces it. Each story opens once its letters are known
+//! (`Progress::can_read`).
 
+use std::collections::BTreeSet;
+
+#[derive(Debug, PartialEq, Eq)]
 pub struct Story {
+    /// Names its voice clips: `title_{id}`, then `page_{id}_1` and so on.
+    pub id: &'static str,
     pub title: &'static str,
     pub pages: &'static [&'static str],
 }
@@ -11,8 +17,12 @@ pub struct Story {
 /// Words taught whole because they cannot yet be sounded out.
 pub const TAUGHT_WHOLE: [&str; 6] = ["the", "a", "is", "he", "i", "has"];
 
+/// Children know Wiz by sight, so his name does not hold a story back.
+const FAMILIAR: &str = "wiz";
+
 pub const STORIES: [Story; 3] = [
     Story {
+        id: "mug",
         title: "Wiz in a Mug",
         pages: &[
             "Wiz is in a mug.",
@@ -24,6 +34,7 @@ pub const STORIES: [Story; 3] = [
         ],
     },
     Story {
+        id: "bus",
         title: "The Big Red Bus",
         pages: &[
             "The big red bus is at the hut.",
@@ -35,6 +46,7 @@ pub const STORIES: [Story; 3] = [
         ],
     },
     Story {
+        id: "nap",
         title: "Wiz Can Not Nap",
         pages: &[
             "Wiz is in bed.",
@@ -63,9 +75,48 @@ pub fn sounds_out(word: &str) -> bool {
 pub fn words(story: &Story) -> impl Iterator<Item = String> {
     std::iter::once(&story.title)
         .chain(story.pages)
-        .flat_map(|p| p.split(|c: char| !c.is_ascii_alphabetic()))
-        .filter(|w| !w.is_empty())
-        .map(str::to_lowercase)
+        .flat_map(|p| p.split_whitespace())
+        .map(plain)
+}
+
+/// A word as the voice clips name it, without capitals or punctuation.
+pub fn plain(word: &str) -> String {
+    word.chars()
+        .filter(char::is_ascii_alphabetic)
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
+}
+
+/// How to say one word: stretched and then whole, or just whole if it cannot be
+/// sounded out.
+pub fn saying(word: &str) -> Vec<String> {
+    let word = plain(word);
+    let whole = format!("word_{word}");
+    if TAUGHT_WHOLE.contains(&word.as_str()) {
+        vec![whole]
+    } else {
+        vec![format!("slow_{word}"), whole]
+    }
+}
+
+/// The letters whose sounds a child needs before reading this alone.
+pub fn letters(story: &Story) -> BTreeSet<char> {
+    words(story)
+        .filter(|w| w != FAMILIAR && !TAUGHT_WHOLE.contains(&w.as_str()))
+        .flat_map(|w| w.chars().collect::<Vec<_>>())
+        .collect()
+}
+
+/// Every voice clip the stories use.
+pub fn clips() -> BTreeSet<String> {
+    let spoken = |s: &Story| {
+        let pages = (1..=s.pages.len()).map(|n| format!("page_{}_{n}", s.id));
+        pages
+            .chain([format!("title_{}", s.id)])
+            .chain(words(s).flat_map(|w| saying(&w)))
+            .collect::<Vec<_>>()
+    };
+    STORIES.iter().flat_map(spoken).collect()
 }
 
 #[cfg(test)]
@@ -80,6 +131,18 @@ mod tests {
             .filter(|w| !TAUGHT_WHOLE.contains(&w.as_str()) && !sounds_out(w))
             .collect();
         assert!(hard.is_empty(), "too hard: {hard:?}");
+    }
+
+    #[test]
+    fn stories_need_only_some_of_the_letters() {
+        let needs: Vec<String> = STORIES
+            .iter()
+            .map(|s| letters(s).into_iter().collect())
+            .collect();
+        assert_eq!(
+            needs,
+            ["acdeghimnopstu", "abdefghinoprstu", "abcdeghinoptuw"]
+        );
     }
 
     #[test]

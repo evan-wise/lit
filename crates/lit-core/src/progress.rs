@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     schedule::{Card, Now, Outcome},
     skill::{Kind, Skill, Stage},
+    stories::{self, Story},
 };
 
 /// Exercises in one sitting, around three minutes for a small child.
@@ -13,6 +14,9 @@ pub const SESSION_LENGTH: u8 = 10;
 pub const SESSIONS_PER_DAY: u8 = 3;
 /// Several short sittings only help if they are genuinely apart.
 pub const BREAK_SECS: i64 = 60 * 60;
+
+/// Words a child must read reliably before stories open.
+const WORDS_BEFORE_STORIES: usize = 3;
 
 /// New things on the go at once. Four leaves three others between repeats.
 const MAX_UNSETTLED: usize = 4;
@@ -78,6 +82,9 @@ pub struct Progress {
     version: u32,
     #[serde(default)]
     pub listener: Listener,
+    /// A grown-up has opened every story early.
+    #[serde(default)]
+    pub all_stories: bool,
     /// The child's first initial, taught first because it matters most to them.
     pub initial: Option<char>,
     cards: Vec<(Skill, Card)>,
@@ -91,6 +98,7 @@ impl Default for Progress {
         Self {
             version: SAVE_VERSION,
             listener: Listener::default(),
+            all_stories: false,
             initial: None,
             cards: Vec::new(),
             history: Vec::new(),
@@ -113,6 +121,21 @@ impl Progress {
     pub fn knows(&self, letter: char) -> bool {
         self.card(&Skill::new(Kind::FindLetter, letter))
             .is_some_and(|c| !c.unsettled())
+    }
+
+    /// The child knows every sound in this story and has begun to read words.
+    pub fn can_read(&self, story: &Story) -> bool {
+        let settled = |s: &Skill| self.card(s).is_some_and(|c| !c.unsettled());
+        let read = self
+            .cards
+            .iter()
+            .filter(|(s, c)| s.kind == Kind::ReadWord && !c.unsettled())
+            .count();
+        self.all_stories
+            || read >= WORDS_BEFORE_STORIES
+                && stories::letters(story)
+                    .into_iter()
+                    .all(|c| settled(&Skill::new(Kind::FindSound, c)))
     }
 
     /// Skills in a stage that are mastered, and how many there are in all.
@@ -152,6 +175,7 @@ impl Progress {
     pub fn erase(&mut self) {
         *self = Self {
             listener: self.listener,
+            all_stories: self.all_stories,
             initial: self.initial,
             ..Self::default()
         };
@@ -185,20 +209,35 @@ impl Progress {
         });
         self.trial += 1;
 
-        if self.today.day != now.day {
-            self.today = Today {
-                day: now.day,
-                ..Today::default()
-            };
-        }
+        self.begin_day(now.day);
         self.today.done += 1;
         let finished = self.today.done >= SESSION_LENGTH;
         if finished {
-            self.today.done = 0;
-            self.today.sessions += 1;
-            self.today.rest_until = clock.unix_secs + BREAK_SECS;
+            self.end_sitting(clock);
         }
         finished
+    }
+
+    /// Reading a story to the end takes the place of the rest of a sitting, so
+    /// that stories count towards the daily limit too.
+    pub fn finish_story(&mut self, clock: Clock) {
+        self.begin_day(clock.day());
+        self.end_sitting(clock);
+    }
+
+    fn begin_day(&mut self, day: i32) {
+        if self.today.day != day {
+            self.today = Today {
+                day,
+                ..Today::default()
+            };
+        }
+    }
+
+    fn end_sitting(&mut self, clock: Clock) {
+        self.today.done = 0;
+        self.today.sessions += 1;
+        self.today.rest_until = clock.unix_secs + BREAK_SECS;
     }
 
     /// What to practise next.

@@ -5,11 +5,14 @@ use lit_core::{
     progress::{Availability, Clock, Listener, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
     schedule::Outcome,
     skill::{Kind, Skill},
+    stories::STORIES,
 };
 
 struct Report {
     progress: Progress,
     first_word_day: Option<i64>,
+    /// The day each story opened.
+    story_days: [Option<i64>; 3],
     back_to_back: usize,
 }
 
@@ -19,6 +22,7 @@ fn play(days: i64, accuracy: f32, listener: Listener) -> Report {
     let mut progress = Progress::default();
     progress.listener = listener;
     let mut first_word_day = None;
+    let mut story_days = [None; 3];
     let mut back_to_back = 0;
     let mut last: Option<Skill> = None;
     for day in 0..days {
@@ -50,10 +54,16 @@ fn play(days: i64, accuracy: f32, listener: Listener) -> Report {
                 }
             }
         }
+        for (opened, story) in story_days.iter_mut().zip(&STORIES) {
+            if progress.can_read(story) {
+                opened.get_or_insert(day + 1);
+            }
+        }
     }
     Report {
         progress,
         first_word_day,
+        story_days,
         back_to_back,
     }
 }
@@ -122,4 +132,42 @@ fn every_kind_of_exercise_appears_in_the_first_two_weeks() {
             assert!(day.is_some(), "{kind:?}");
         }
     }
+}
+
+#[test]
+fn stories_open_one_by_one_after_words() {
+    for accuracy in [0.95, 0.85, 0.7] {
+        let r = play(150, accuracy, Listener::GrownUp);
+        println!(
+            "{accuracy}: word {:?}, stories {:?}",
+            r.first_word_day, r.story_days
+        );
+        let word = r.first_word_day.unwrap();
+        for day in r.story_days {
+            assert!(day.unwrap() > word, "{accuracy}: {:?}", r.story_days);
+        }
+    }
+}
+
+#[test]
+fn a_story_uses_up_a_sitting() {
+    let mut progress = Progress::default();
+    let mut clock = Clock {
+        unix_secs: 9 * 3_600,
+        offset_mins: 0,
+    };
+    for _ in 0..SESSIONS_PER_DAY {
+        assert_eq!(
+            progress.availability(clock),
+            Availability::Ready { done: 0 }
+        );
+        progress.record(&progress.next_skill(clock), Outcome::Unaided, clock);
+        progress.finish_story(clock);
+        assert!(!matches!(
+            progress.availability(clock),
+            Availability::Ready { .. }
+        ));
+        clock.unix_secs += 2 * 3_600;
+    }
+    assert_eq!(progress.availability(clock), Availability::DoneForToday);
 }
