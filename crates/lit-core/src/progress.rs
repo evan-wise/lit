@@ -148,6 +148,15 @@ impl Progress {
         self.today.rest_until = 0;
     }
 
+    /// Forgets everything learned, but not the settings.
+    pub fn erase(&mut self) {
+        *self = Self {
+            listener: self.listener,
+            initial: self.initial,
+            ..Self::default()
+        };
+    }
+
     /// For the grown-ups' corner: treat every stage before `stage` as known.
     pub fn start_at(&mut self, stage: Stage, clock: Clock) {
         let known = Card {

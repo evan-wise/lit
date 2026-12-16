@@ -5,6 +5,7 @@
 
 pub mod drawing;
 pub mod exercise;
+pub mod family;
 pub mod letters;
 pub mod palette;
 pub mod progress;
