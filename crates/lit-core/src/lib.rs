@@ -3,9 +3,12 @@
 //! The reasoning behind the letter order, the scheduler and the daily limit is
 //! in `docs/research/`.
 
+pub mod drawing;
+pub mod exercise;
 pub mod letters;
 pub mod progress;
 pub mod schedule;
 pub mod skill;
+pub mod stories;
 pub mod strokes;
 pub mod words;

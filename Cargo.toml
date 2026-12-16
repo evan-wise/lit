@@ -12,3 +12,7 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# Drawing recognition is slow unoptimised, both in tests and in `dx serve`.
+[profile.dev.package.lit-core]
+opt-level = 2
