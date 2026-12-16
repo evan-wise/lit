@@ -6,7 +6,7 @@
 // kept in recordings/. Only this computer can reach the page.
 import { createReadStream, readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { PROMPTS, isRecorded, keywords, save, saveMaster, words } from "./clips.mjs";
+import { PROMPTS, isRecorded, keywords, save, saveMaster, stories, storyWords, whole, words } from "./clips.mjs";
 
 const HOLD = "Hold it for about a second.";
 const SHORT = "Very short. No “uh” after it.";
@@ -49,6 +49,18 @@ const CLIPS = [
   ...[...new Set([...keywords, ...words])].map((w) => ["Words", `word_${w}`, w, "Clear and natural, a little slow."]),
   ...words.map((w) => [
     "Stretched words", `slow_${w}`, [...w].join(" … "),
+    `Say “${w}” in slow motion, sound by sound, without stopping between sounds if you can.`,
+  ]),
+  ...stories.flatMap(({ id, title, pages }) => [
+    ["Stories", `title_${id}`, title, "The name of the story."],
+    ...pages.map((text, i) => ["Stories", `page_${id}_${i + 1}`, text, "Read it to a child: slow and full of fun."]),
+  ]),
+  ...storyWords.map((w) => [
+    "Story words", `word_${w}`, w,
+    w === "a" ? "As in “a cat”, not the letter’s name." : w === "the" ? "As in “the cat”." : "Clear and natural, a little slow.",
+  ]),
+  ...storyWords.filter((w) => !whole.includes(w)).map((w) => [
+    "Stretched story words", `slow_${w}`, [...w].join(" … "),
     `Say “${w}” in slow motion, sound by sound, without stopping between sounds if you can.`,
   ]),
   ...Object.keys(SOUNDS).map((c) => ["Letter names", `name_${c}`, c.toUpperCase(), "The letter’s name, as in the alphabet song."]),

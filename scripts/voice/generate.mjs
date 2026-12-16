@@ -12,7 +12,7 @@
 // Clips recorded with record.mjs are never overwritten.
 import { KokoroTTS } from "kokoro-js";
 import text2wav from "text2wav";
-import { PROMPTS, isRecorded, keywords, save as write, words } from "./clips.mjs";
+import { PROMPTS, isRecorded, keywords, save as write, stories, storyWords, whole, words } from "./clips.mjs";
 
 const VOICE = "af_heart";
 
@@ -129,7 +129,11 @@ function wav(bytes) {
   return { audio: pcm, sampling_rate: v.getUint32(24, true) };
 }
 
+// Little words as they sound inside a sentence, not as a list would say them.
+const WHOLE = { the: "ðə", a: "ə", is: "ˈɪz", he: "hˈi", i: "ˈI", has: "hˈæz" };
+
 const onlySounds = process.argv.includes("--sounds");
+const onlyStories = process.argv.includes("--stories");
 // For a new prompt: npm run generate -- --prompts=hello,colour
 const onlyPrompts = process.argv.find((a) => a.startsWith("--prompts="))?.slice(10).split(",");
 const tts = onlySounds
@@ -145,20 +149,31 @@ function save(name, audio, rate) {
 const ids = (ipa) => tts.tokenizer(ipa, { truncation: true }).input_ids;
 const LEAD_IN = "lˈɪsən kˈɛɹfəli. ";
 
+async function sayWord(w) {
+  const text = `Listen carefully. ${w[0].toUpperCase()}${w.slice(1)}.`;
+  const options = { voice: VOICE, speed: 0.8 };
+  const a = WHOLE[w]
+    ? await tts.generate_from_ids(ids(`${LEAD_IN}${WHOLE[w]}.`), options)
+    : await tts.generate(text, options);
+  save(`word_${w}`, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
+}
 if (!onlySounds && !onlyPrompts) {
+  for (const w of storyWords) await sayWord(w);
+  for (const { id, title, pages } of stories) {
+    for (const [i, text] of [title, ...pages].entries()) {
+      const a = await tts.generate(text, { voice: VOICE, speed: 0.75 });
+      save(i ? `page_${id}_${i}` : `title_${id}`, a.audio, a.sampling_rate);
+    }
+  }
+}
+if (!onlySounds && !onlyPrompts && !onlyStories) {
   for (const [c, ipa] of Object.entries(NAMES)) {
     const a = await tts.generate_from_ids(ids(`${LEAD_IN}${ipa}.`), { voice: VOICE, speed: 0.8 });
     save(`name_${c}`, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
   }
-  for (const w of new Set([...keywords, ...words])) {
-    const a = await tts.generate(`Listen carefully. ${w[0].toUpperCase()}${w.slice(1)}.`, {
-      voice: VOICE,
-      speed: 0.8,
-    });
-    save(`word_${w}`, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
-  }
+  for (const w of new Set([...keywords, ...words])) await sayWord(w);
 }
-if (!onlySounds) {
+if (!onlySounds && !onlyStories) {
   for (const [n, text] of Object.entries(PROMPTS)) {
     if (onlyPrompts && !onlyPrompts.includes(n)) continue;
     const a = await tts.generate(text, { voice: VOICE, speed: 0.9 });
@@ -185,8 +200,11 @@ const SHAPE = {
   n: hold,
   r: hold,
 };
-for (const [c, code] of Object.entries({ ...SOUNDS, ...ALONE })) {
-  await exact(`sound_${c}`, code, SHAPE[c]);
+if (!onlyStories) {
+  for (const [c, code] of Object.entries({ ...SOUNDS, ...ALONE })) {
+    await exact(`sound_${c}`, code, SHAPE[c]);
+  }
+  for (const w of words) await exact(`slow_${w}`, stretch(w));
 }
-for (const w of words) await exact(`slow_${w}`, stretch(w));
+for (const w of storyWords.filter((w) => !whole.includes(w))) await exact(`slow_${w}`, stretch(w));
 console.log(JSON.stringify(report));

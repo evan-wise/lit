@@ -24,6 +24,8 @@ export const PROMPTS = {
   great: "You did it!",
   try_again: "Try again.",
   look: "Look, it's this one.",
+  story: "Can you read this one? Press a word if you need help.",
+  the_end: "The end! You read a whole story!",
   rest: "Time for a rest. See you soon!",
   done: "All done for today. See you tomorrow!",
 };
@@ -34,6 +36,20 @@ const rust = (f) =>
 export const keywords = [...rust("letters.rs").matchAll(/ l\('.', "(\w+)"/g)].map((m) => m[1]);
 export const words = [...rust("words.rs").matchAll(/ w\("(\w+)"/g)].map((m) => m[1]);
 if (keywords.length !== 26 || words.length < 20) throw new Error("could not read word lists");
+
+const storySource = rust("stories.rs").split("pub const STORIES")[1].split("\n];")[0];
+export const stories = storySource.split("Story {").slice(1).map((s) => ({
+  id: s.match(/id: "(\w+)"/)[1],
+  title: s.match(/title: "(.+?)"/)[1],
+  pages: [...s.split("pages:")[1].matchAll(/"(.+?)"/g)].map((m) => m[1]),
+}));
+/** Words said whole, because they cannot be sounded out yet. */
+export const whole = [...rust("stories.rs").match(/TAUGHT_WHOLE[^=]+= \[(.+?)\]/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+/** Words only the stories use. */
+export const storyWords = [
+  ...new Set(stories.flatMap((s) => [s.title, ...s.pages]).join(" ").toLowerCase().match(/[a-z]+/g)),
+].filter((w) => !words.includes(w));
+if (stories.length < 3 || whole.length < 3) throw new Error("could not read the stories");
 
 export const isRecorded = (name) => existsSync(new URL(`${name}.wav`, MASTERS));
 
