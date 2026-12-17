@@ -102,6 +102,7 @@ async function drawWonky(letter) {
   await cdp.detach();
 }
 
+const SPOKEN = ["NameLetter", "SaySound", "SayWord"];
 /** Does one exercise. `how` is "right", "helped" or "missed". */
 async function answer(how, pen = draw) {
   const play = page.locator("[data-kind]");
@@ -115,8 +116,8 @@ async function answer(how, pen = draw) {
   await shot(kind);
   const wrong = () => play.locator(`[data-choice]:not([disabled]):not([data-choice="${target}"])`);
   const slips = { right: 0, helped: 1, missed: 2 }[how];
-  if (kind === "NameLetter" || kind === "SaySound") {
-    if (how === "helped") await button("Hear the answer").click();
+  if (SPOKEN.includes(kind)) {
+    if (how === "helped") await button(kind === "SayWord" ? "Hear the sounds" : "Hear the answer").click();
     await button(how === "missed" ? "Not yet" : "Yes").click();
   } else if (kind === "DrawLetter") {
     for (let i = 0; i < slips; i++) {
@@ -296,7 +297,7 @@ await shot("DoneForToday");
 
 // Then start further along, until every kind of exercise has been right, helped and missed.
 const left = new Map();
-const KINDS = "FindLetter NameLetter DrawLetter FindSound SaySound FirstSound BlendWord ReadWord SpellWord".split(" ");
+const KINDS = "FindLetter NameLetter DrawLetter FindSound SaySound FirstSound BlendWord ReadWord SayWord SpellWord".split(" ");
 for (const k of KINDS) left.set(k, ["missed", "helped", "right"]);
 for (const stage of [0, 1, 2, 3]) {
   await grownUps(
@@ -325,14 +326,14 @@ for (let drawn = 0, day = 0; drawn < 5; day++) {
 await page.setViewportSize(WIDE);
 
 // Wiz listens. Whatever he hears, no answer is ever marked wrong.
-async function spoken(expected, recogniser, choice = "Wiz listens, with") {
+async function spoken(expected, recogniser, choice = "Wiz listens, with", word = false) {
   await page.evaluate((r) => {
     localStorage.removeItem("lit-progress");
     r ? localStorage.setItem("lit-recogniser", r) : localStorage.removeItem("lit-recogniser");
   }, recogniser);
   await page.reload();
   await grownUps(
-    () => startAt(expected === "Unaided" ? 0 : 1),
+    () => startAt(word ? 3 : expected === "Unaided" ? 0 : 1),
     () => open("Saying it aloud"),
     () => page.getByLabel(choice).check(),
     () => page.getByText(/^(Ready|The microphone)/).waitFor({ timeout: 60000 }),
@@ -345,13 +346,14 @@ async function spoken(expected, recogniser, choice = "Wiz listens, with") {
     }
     await page.locator("[data-kind]").waitFor();
     const kind = await page.locator("[data-kind]").getAttribute("data-kind");
-    if (expected === "Unaided" && kind === "SaySound") {
-      await button("Talk to Wiz").click(); // Sounds are never matched, only names.
+    const wanted = word ? kind === "SayWord" : expected !== "Unaided" || kind === "NameLetter";
+    if (SPOKEN.includes(kind) && !wanted) {
+      await button("Talk to Wiz").click(); // Sounds are never matched, only names and words.
       await button("Next").click({ timeout: 12000 });
       continue;
     }
-    if (kind === "NameLetter" || kind === "SaySound") {
-      await shot(`Listening-${expected}`);
+    if (SPOKEN.includes(kind)) {
+      await shot(`Listening-${expected}${word ? "-word" : ""}`);
       if (expected === "Missed") {
         await page.evaluate(() => (navigator.mediaDevices.getUserMedia = async () => { throw new Error("blocked"); }));
         await button("Talk to Wiz").click();
@@ -398,12 +400,13 @@ await page.addInitScript(() => {
   navigator.mediaDevices.getUserMedia = async () => {
     const voice = performance.getEntriesByType("resource").find((r) => r.name.endsWith(".mp3"));
     const target = document.querySelector("[data-target]")?.dataset.target ?? "a";
-    const said = { right: target, wrong: target === "o" ? "s" : "o" }[sessionStorage.getItem("say")];
+    const other = target.length > 1 ? (target === "web" ? "cup" : "web") : target === "o" ? "s" : "o";
+    const said = { right: target, wrong: other }[sessionStorage.getItem("say")];
     const ctx = new AudioContext();
     const out = ctx.createMediaStreamDestination();
     if (voice && said) {
       const clip = ctx.createBufferSource();
-      const file = await fetch(voice.name.replace(/[^/]+$/, `name_${said}.mp3`));
+      const file = await fetch(voice.name.replace(/[^/]+$/, `${said.length > 1 ? "word" : "name"}_${said}.mp3`));
       clip.buffer = await ctx.decodeAudioData(await file.arrayBuffer());
       clip.connect(out);
       clip.start(ctx.currentTime + 0.6);
@@ -412,11 +415,14 @@ await page.addInitScript(() => {
   };
 });
 const says = (what) => page.evaluate((w) => sessionStorage.setItem("say", w), what);
-const OWN = "can tell letter names apart";
+const OWN = "knows letter names and short words";
 await says("right");
 await spoken("Unaided", null, OWN);
 await says("wrong");
 await spoken("Tried", null, OWN);
+await spoken("Tried", null, OWN, true);
+await says("right");
+await spoken("Unaided", null, OWN, true);
 assert.equal(await page.evaluate(() => localStorage.getItem("lit-model")), "yes");
 
 // Stories appear once they can be read, or once a grown-up opens them.
