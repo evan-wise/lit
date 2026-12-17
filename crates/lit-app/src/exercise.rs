@@ -140,7 +140,7 @@ pub fn Play(
                 speak::Speak { skill, listener, mood, ondone: finish }
             },
             Kind::DrawLetter => rsx! {
-                draw::Draw { skill, ondone: finish }
+                draw::Draw { skill, trace: exercise.trace, ondone: finish }
             },
             Kind::SpellWord => rsx! {
                 spell::Spell { skill, tiles: choices, ondone: finish }

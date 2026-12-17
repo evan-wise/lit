@@ -18,6 +18,9 @@ pub struct Exercise {
     pub choices: Vec<String>,
     /// Show and name the letter before asking about it.
     pub introduce: bool,
+    /// Draw over the letter, rather than from memory. Until a letter has been
+    /// drawn well a couple of times, and again after a miss.
+    pub trace: bool,
 }
 
 const CHOICES: usize = 3;
@@ -40,6 +43,7 @@ impl Exercise {
         rng.shuffle(&mut choices);
         Self {
             introduce: skill.kind == Kind::FindLetter && card.is_none(),
+            trace: skill.kind == Kind::DrawLetter && card.is_none_or(Card::unsettled),
             skill,
             choices,
         }
@@ -111,6 +115,7 @@ fn tiles(word: &str, rng: &mut Rng) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::schedule::Outcome;
 
     fn build_all(seed: u64) -> impl Iterator<Item = Exercise> {
         let mut rng = Rng::with_seed(seed);
@@ -160,6 +165,24 @@ mod tests {
         let hard = letter_choices('b', false, true, &mut rng);
         assert!(hard.iter().all(|c| "bdpq".contains(c.as_str())), "{hard:?}");
         assert!(word_choices("cat", true, &mut rng).contains(&"hat".into()));
+    }
+
+    #[test]
+    fn letters_are_traced_until_drawn_well() {
+        let mut progress = Progress::default();
+        let skill = Skill::new(Kind::DrawLetter, "m");
+        let clock = crate::progress::Clock {
+            unix_secs: 0,
+            offset_mins: 0,
+        };
+        let trace = |p: &Progress| Exercise::build(skill.clone(), p, &mut Rng::with_seed(0)).trace;
+        assert!(trace(&progress));
+        progress.record(&skill, Outcome::Unaided, clock);
+        assert!(trace(&progress));
+        progress.record(&skill, Outcome::Unaided, clock);
+        assert!(!trace(&progress), "from memory once drawn well twice");
+        progress.record(&skill, Outcome::Missed, clock);
+        assert!(trace(&progress), "back to tracing after a miss");
     }
 
     #[test]

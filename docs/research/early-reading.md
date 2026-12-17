@@ -135,7 +135,7 @@ unexpected.
 
 | Level              | The child can                     | Exercises, in both directions                                                                          |
 | ------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 1. Letters         | Recognise and name letters        | Hear a name and find it; see it and say it; hear it and draw it                                        |
+| 1. Letters         | Recognise and name letters        | Hear a name and find it; see it and say it; hear it and trace it, then draw it from memory             |
 | 2. Sounds          | Link letters to sounds            | Hear a sound and find the letter; see a letter and say its sound; find the picture that starts with it |
 | 3. Blending        | Push three sounds together        | Stretch the word and pick the picture                                                                  |
 | 4. Short words     | Read and build three-letter words | Read and pick a picture; read aloud; hear and spell                                                    |
