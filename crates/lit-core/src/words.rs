@@ -38,10 +38,6 @@ pub const WORDS: [Word; 24] = [
     w("fox"),
 ];
 
-pub fn find(text: &str) -> Option<&'static Word> {
-    WORDS.iter().find(|w| w.text == text)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
