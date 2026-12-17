@@ -33,6 +33,7 @@ fn prompt(skill: &Skill) -> Vec<String> {
         Kind::FirstSound => &["say_starts_with", &format!("sound_{t}")],
         Kind::BlendWord => &["say_blend", &format!("slow_{t}")],
         Kind::ReadWord => &["say_read"],
+        Kind::SayWord => &["say_read_aloud"],
         Kind::SpellWord => &["say_spell", &format!("word_{t}")],
     };
     clips.iter().map(|&c| c.to_owned()).collect()
@@ -45,7 +46,7 @@ fn answer(skill: &Skill) -> Vec<String> {
         Kind::FindLetter | Kind::NameLetter | Kind::DrawLetter => vec![format!("name_{t}")],
         Kind::FindSound | Kind::SaySound => vec![format!("sound_{t}")],
         Kind::FirstSound => vec![format!("sound_{t}"), format!("word_{}", keyword(skill))],
-        Kind::BlendWord | Kind::ReadWord | Kind::SpellWord => {
+        Kind::BlendWord | Kind::ReadWord | Kind::SayWord | Kind::SpellWord => {
             vec![format!("slow_{t}"), format!("word_{t}")]
         }
     }
@@ -102,7 +103,7 @@ pub fn Play(
                 Outcome::Helped => "say_yes",
                 Outcome::Missed => "say_look",
                 // Nobody knows whether it was right, so just say what it is.
-                Outcome::Tried if skill.kind == Kind::SaySound => "say_it_says",
+                Outcome::Tried if skill.kind != Kind::NameLetter => "say_it_says",
                 Outcome::Tried => "say_this_is",
             };
             say([opening.to_owned()].into_iter().chain(answer(&skill)));
@@ -135,7 +136,7 @@ pub fn Play(
             | Kind::ReadWord => rsx! {
                 choose::Choose { skill, choices, ondone: finish }
             },
-            Kind::NameLetter | Kind::SaySound => rsx! {
+            Kind::NameLetter | Kind::SaySound | Kind::SayWord => rsx! {
                 speak::Speak { skill, listener, mood, ondone: finish }
             },
             Kind::DrawLetter => rsx! {

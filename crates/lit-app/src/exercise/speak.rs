@@ -1,9 +1,10 @@
 use dioxus::prelude::*;
 use lit_core::{
-    letters::heard_as,
+    letters,
     progress::Listener,
     schedule::Outcome,
     skill::{Kind, Skill},
+    words,
 };
 
 use super::answer;
@@ -13,7 +14,7 @@ use crate::{
     platform::{self, Heard, say},
 };
 
-/// Say the letter's name or sound out loud. Either a grown-up judges, or Wiz
+/// Say the letter's name or sound, or read the word, out loud. Either a grown-up judges, or Wiz
 /// listens. Wiz can be sure of a right answer, but never says one was wrong.
 #[component]
 pub fn Speak(
@@ -34,8 +35,17 @@ pub fn Speak(
 
     // No recogniser knows bare letter sounds, so those are never matched.
     let expected = match skill.kind {
-        Kind::NameLetter => heard_as(skill.letter()),
-        _ => &[],
+        Kind::NameLetter => letters::heard_as(skill.letter()).to_vec(),
+        Kind::SayWord => words::heard_as(&skill.target),
+        _ => Vec::new(),
+    };
+    let expected: Vec<String> = expected.into_iter().map(str::to_owned).collect();
+    let word = skill.kind == Kind::SayWord;
+    // A word is only sounded out, which leaves putting it together to the child.
+    let (hint, clips) = if word {
+        ("Hear the sounds", vec![format!("slow_{}", skill.target)])
+    } else {
+        ("Hear the answer", answer(&skill))
     };
     let right = move || {
         ondone(if helped() {
@@ -44,13 +54,14 @@ pub fn Speak(
             Outcome::Unaided
         });
     };
-    let listen = move |_| async move {
+    let listen = move |expected: Vec<String>| async move {
         if listening() {
             return;
         }
         listening.set(true);
         mood.set(Mood::Listening);
-        let heard = platform::listen(expected).await;
+        // Sounding a word out leaves gaps, which are not the end of it.
+        let heard = platform::listen(&expected, word).await;
         listening.set(false);
         mood.set(Mood::Happy);
         match heard {
@@ -64,16 +75,18 @@ pub fn Speak(
     rsx! {
         div { class: "block p0", flex: "1", LetterShape { text: skill.target.clone(), bold: true } }
         if !can_listen() {
-            p { class: "note", "Grown-up: did they say it?" }
+            p { class: "note",
+                if word { "Grown-up: did they read it?" } else { "Grown-up: did they say it?" }
+            }
         }
         div { class: "bar",
             button {
                 class: "block p3",
-                aria_label: "Hear the answer",
+                aria_label: hint,
                 disabled: listening(),
                 onclick: move |_| {
                     helped.set(true);
-                    say(answer(&skill));
+                    say(clips.clone());
                 },
                 Icon { name: "ear" }
             }
@@ -81,7 +94,7 @@ pub fn Speak(
                 button {
                     class: if listening() { "block p2 mic on" } else { "block p2 mic" },
                     aria_label: "Talk to Wiz",
-                    onclick: listen,
+                    onclick: move |_| listen(expected.clone()),
                     Icon { name: "mic" }
                 }
             } else {

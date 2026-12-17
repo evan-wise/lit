@@ -35,7 +35,7 @@ impl Exercise {
             }
             Kind::BlendWord | Kind::ReadWord => word_choices(&skill.target, tricky, rng),
             Kind::SpellWord => tiles(&skill.target, rng),
-            Kind::NameLetter | Kind::DrawLetter | Kind::SaySound => Vec::new(),
+            Kind::NameLetter | Kind::DrawLetter | Kind::SaySound | Kind::SayWord => Vec::new(),
         };
         rng.shuffle(&mut choices);
         Self {
@@ -125,9 +125,7 @@ mod tests {
             unique.sort_unstable();
             unique.dedup();
             match e.skill.kind {
-                Kind::NameLetter | Kind::DrawLetter | Kind::SaySound => {
-                    assert!(e.choices.is_empty());
-                }
+                k if k.spoken() || k == Kind::DrawLetter => assert!(e.choices.is_empty()),
                 Kind::SpellWord => {
                     assert_eq!(e.choices.len(), 5, "{e:?}");
                     for c in e.skill.target.chars() {

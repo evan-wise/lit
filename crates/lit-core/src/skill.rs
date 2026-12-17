@@ -35,12 +35,14 @@ pub enum Kind {
     BlendWord,
     /// See a word, tap the picture.
     ReadWord,
+    /// See a word, read it aloud.
+    SayWord,
     /// Hear a word, build it from letters.
     SpellWord,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 9] = [
+    pub const ALL: [Kind; 10] = [
         Self::FindLetter,
         Self::NameLetter,
         Self::DrawLetter,
@@ -49,15 +51,21 @@ impl Kind {
         Self::FirstSound,
         Self::BlendWord,
         Self::ReadWord,
+        Self::SayWord,
         Self::SpellWord,
     ];
+
+    /// Answered out loud, so someone has to be listening.
+    pub fn spoken(self) -> bool {
+        matches!(self, Self::NameLetter | Self::SaySound | Self::SayWord)
+    }
 
     pub fn stage(self) -> Stage {
         match self {
             Self::FindLetter | Self::NameLetter | Self::DrawLetter => Stage::Letters,
             Self::FindSound | Self::SaySound | Self::FirstSound => Stage::Sounds,
             Self::BlendWord => Stage::Blending,
-            Self::ReadWord | Self::SpellWord => Stage::Words,
+            Self::ReadWord | Self::SayWord | Self::SpellWord => Stage::Words,
         }
     }
 
@@ -68,7 +76,7 @@ impl Kind {
             Self::NameLetter | Self::DrawLetter | Self::FindSound => Some(Self::FindLetter),
             Self::SaySound | Self::FirstSound => Some(Self::FindSound),
             Self::ReadWord => Some(Self::BlendWord),
-            Self::SpellWord => Some(Self::ReadWord),
+            Self::SayWord | Self::SpellWord => Some(Self::ReadWord),
         }
     }
 }

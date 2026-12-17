@@ -31,7 +31,7 @@ const LISTENERS: [(Listener, bool, &str); 4] = [
     (
         Listener::Wiz,
         true,
-        "Wiz listens, and can tell letter names apart",
+        "Wiz listens, and knows letter names and short words",
     ),
     (
         Listener::Wiz,
@@ -212,9 +212,9 @@ fn Listening(progress: Signal<Progress>) -> Element {
         status.set(Some(if !microphone {
             "The microphone is blocked. Allow it for Lit in your browser or device settings."
         } else if names {
-            "Ready. Wiz can recognize letter names."
+            "Ready. Wiz can recognize letter names and short words."
         } else if with_model {
-            "Wiz couldn't get ready to recognize letter names, so he'll only notice that your \
+            "Wiz couldn't get ready to recognize words, so he'll only notice that your \
              child has spoken. You can try again."
         } else {
             "Ready. This device can't recognize words privately, so Wiz notices that your \
@@ -246,7 +246,7 @@ fn Listening(progress: Signal<Progress>) -> Element {
         if listener == Listener::Wiz && model() {
             p {
                 "Wiz learned to listen from grown-up voices. He will miss some right answers, which "
-                "count as practice too, and may now and then say yes to a letter that sounds alike. "
+                "count as practice too, and may now and then say yes to one that sounds alike. "
                 "He works without the internet."
                 if cfg!(feature = "web") {
                     " In a browser, he first needs a 26 MB download from this site."

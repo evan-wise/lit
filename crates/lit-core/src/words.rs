@@ -38,6 +38,18 @@ pub const WORDS: [Word; 24] = [
     w("fox"),
 ];
 
+/// How a speech recogniser may write down a child reading the word aloud. The
+/// word itself comes first.
+pub fn heard_as(word: &str) -> Vec<&str> {
+    let also = match word {
+        "ant" => "aunt",
+        "red" => "read",
+        "sun" => "son",
+        _ => return vec![word],
+    };
+    vec![word, also]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

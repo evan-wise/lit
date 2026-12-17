@@ -17,6 +17,7 @@ export const PROMPTS = {
   starts_with: "Which one starts with",
   blend: "Listen, and find the picture.",
   read: "Read the word. Which picture is it?",
+  read_aloud: "Can you read this word out loud?",
   spell: "Can you build the word",
   this_is: "This is",
   it_says: "It says",

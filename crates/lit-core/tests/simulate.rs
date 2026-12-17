@@ -40,7 +40,7 @@ fn play(days: i64, accuracy: f32, listener: Listener) -> Report {
                     if skill.kind == Kind::ReadWord {
                         first_word_day.get_or_insert(day + 1);
                     }
-                    let spoken = matches!(skill.kind, Kind::NameLetter | Kind::SaySound);
+                    let spoken = skill.kind.spoken();
                     let outcome = match rng.f32() {
                         // At worst, the device never makes out a single answer.
                         _ if spoken && listener == Listener::Wiz => Outcome::Tried,
@@ -91,8 +91,7 @@ fn children_reach_words_before_finishing_the_alphabet() {
 fn a_child_alone_is_never_asked_to_speak() {
     let r = play(30, 0.8, Listener::Nobody);
     assert!(r.first_word_day.is_some());
-    let spoken = |k| matches!(k, Kind::NameLetter | Kind::SaySound);
-    assert!(!r.progress.history().iter().any(|a| spoken(a.skill.kind)));
+    assert!(!r.progress.history().iter().any(|a| a.skill.kind.spoken()));
 }
 
 #[test]

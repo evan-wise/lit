@@ -270,8 +270,7 @@ impl Progress {
     }
 
     fn allowed(&self, skill: &Skill) -> bool {
-        self.listener != Listener::Nobody
-            || !matches!(skill.kind, Kind::NameLetter | Kind::SaySound)
+        self.listener != Listener::Nobody || !skill.kind.spoken()
     }
 
     /// The matching skill that has waited longest, avoiding the same letter or

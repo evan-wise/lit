@@ -17,7 +17,7 @@ const VOICE: Asset = asset!("/assets/voice", AssetOptions::folder());
 /// Wiz's own speech model, made by `scripts/ear/build.mjs`.
 const EAR: Asset = asset!("/assets/ear", AssetOptions::folder());
 /// Every spoken prompt, so that all of them are stored for offline use.
-const PROMPTS: [&str; 21] = [
+const PROMPTS: [&str; 22] = [
     "say_hello",
     "say_colour",
     "say_find",
@@ -28,6 +28,7 @@ const PROMPTS: [&str; 21] = [
     "say_starts_with",
     "say_blend",
     "say_read",
+    "say_read_aloud",
     "say_spell",
     "say_this_is",
     "say_it_says",
@@ -117,10 +118,16 @@ pub fn expect_speech() {
 /// memory, and is dropped as soon as it has been looked at.
 ///
 /// The first of the `expected` words is the one Wiz's own model listens for. The
-/// rest are other ways a general recogniser may write it down.
-pub async fn listen(expected: &[&str]) -> Heard {
+/// rest are other ways a general recogniser may write it down. Being `patient`
+/// allows for longer pauses.
+pub async fn listen(expected: &[String], patient: bool) -> Heard {
     let words = serde_json::to_string(expected).unwrap_or_default();
     let wake = wake_wiz();
+    let (longest, pause) = if patient {
+        (12_000, 1_600)
+    } else {
+        (7_000, 700)
+    };
     let script = format!(
         r"
         window.litVoice?.pause();
@@ -158,7 +165,7 @@ pub async fn listen(expected: &[&str]) -> Heard {
             const wave = new Float32Array(meter.fftSize);
             const STEP = 40;
             let room = 1, voiced = 0, quiet = 0;
-            for (let ms = 0; ms < 7000 && window.litEar === turn; ms += STEP) {{
+            for (let ms = 0; ms < {longest} && window.litEar === turn; ms += STEP) {{
                 await new Promise((r) => setTimeout(r, STEP));
                 if (right) return 'Right';
                 meter.getFloatTimeDomainData(wave);
@@ -173,7 +180,7 @@ pub async fn listen(expected: &[&str]) -> Heard {
                 }}
                 else quiet += STEP;
                 // A recogniser needs a moment longer to make up its mind.
-                if (voiced >= 120 && quiet >= (recogniser ? 1800 : 700)) break;
+                if (voiced >= 120 && quiet >= (recogniser ? Math.max(1800, {pause}) : {pause})) break;
             }}
             if (tape && voiced >= 120 && window.litEar === turn) {{
                 mic.getTracks().forEach((t) => t.stop());
