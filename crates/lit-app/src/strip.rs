@@ -15,7 +15,7 @@ pub fn Strip(folds: u8, mood: Mood, onhear: EventHandler<()>, children: Element)
                     g { transform: "translate({shift(folds)} -12)", Wiz { folds, rise: 38.0, mood } }
                 }
                 svg { class: "tall", view_box: "-120 0 240 250", preserve_aspect_ratio: "xMidYMin meet",
-                    g { transform: "translate({shift(few)} -12)", Wiz { folds: few, rise: 84.0 / f32::from(few), mood } }
+                    g { transform: "translate({shift(few)} -12)", Wiz { folds: few, rise: 84.0 / f32::from(few), mood, before: 6 } }
                 }
             }
             {children}

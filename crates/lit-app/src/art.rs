@@ -49,16 +49,24 @@ const WIDTH: f32 = 92.0;
 const HEAD: f32 = 76.0;
 
 /// Wiz, a ribbon bookmark folded like a concertina. He starts at 0,0 and hangs
-/// down, or stands up if `up`. Goes inside an SVG.
+/// down, or stands up if `up`. `before` more folds come ahead of 0,0, to reach
+/// past a phone's camera. Goes inside an SVG.
 #[component]
-pub fn Wiz(folds: u8, rise: f32, mood: Mood, #[props(default)] up: bool) -> Element {
+pub fn Wiz(
+    folds: u8,
+    rise: f32,
+    mood: Mood,
+    #[props(default)] up: bool,
+    #[props(default)] before: u8,
+) -> Element {
     let dir = if up { -1.0 } else { 1.0 };
-    let at = |i: u8| {
-        let side = if i.is_multiple_of(2) { -1.0 } else { 1.0 };
+    let (folds, before) = (i16::from(folds), i16::from(before));
+    let at = |i: i16| {
+        let side = if i % 2 == 0 { -1.0 } else { 1.0 };
         (side * WIDTH * 0.27, dir * f32::from(i) * rise)
     };
     let half = WIDTH / 2.0;
-    let strips = (0..folds).map(|i| {
+    let strips = (-before..folds).map(|i| {
         let ((x1, y1), (x2, y2)) = (at(i), at(i + 1));
         let d = format!(
             "M{} {y1}H{}L{} {y2}H{}Z",
@@ -67,7 +75,7 @@ pub fn Wiz(folds: u8, rise: f32, mood: Mood, #[props(default)] up: bool) -> Elem
             x2 + half,
             x2 - half
         );
-        (if i.is_multiple_of(2) { "front" } else { "back" }, d)
+        (if i % 2 == 0 { "front" } else { "back" }, d)
     });
     let (x, y) = at(folds);
     let y = y + dir * WIDTH * 0.42;

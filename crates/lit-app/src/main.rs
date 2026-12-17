@@ -239,6 +239,11 @@ fn Main(
     let adults = matches!(screen(), Screen::Setup(_) | Screen::Gate | Screen::GrownUps);
     let favourite = colour().or_else(|| adults.then(|| NO_FAVOURITE_YET.to_owned()));
     rsx! {
+        // `cover` lets the page draw behind a phone's camera; see --cut-top in lit.css.
+        document::Meta {
+            name: "viewport",
+            content: "width=device-width, initial-scale=1, viewport-fit=cover",
+        }
         div { class: "app", style: colours(favourite.as_deref()), {view} }
     }
 }

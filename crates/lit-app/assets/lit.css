@@ -1,6 +1,8 @@
 /* Book Street. Colours --p0..3, --b0..3, --sky, --stage and --pale come from the
    child's favourite colour (lit-core/src/palette.rs). */
-:root { --ink: #1a1150; --page: #fff; --line: max(5px, 1.35vmin); --strip: 30vmin; }
+:root { --ink: #1a1150; --page: #fff; --line: max(5px, 1.35vmin); --strip: 30vmin;
+  /* Room for a phone's camera. Backgrounds run behind it. */
+  --cut-top: env(safe-area-inset-top, 0px); --cut-left: env(safe-area-inset-left, 0px); --cut-right: env(safe-area-inset-right, 0px); }
 * { box-sizing: border-box; }
 html, body, #main { height: 100%; margin: 0; }
 body { color: var(--ink); font: 1.125rem/1.5 system-ui, sans-serif; overscroll-behavior: none; }
@@ -55,13 +57,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes twinkle { to { opacity: .25; } }
 .night { --sky: #2417a3; } .night .note { color: #fff; }
 .child .corner { position: absolute; z-index: 2; }
-.corner.palette { top: 3vmin; left: 3vmin; width: 20vmin; height: 20vmin; }
-.corner.note { right: 3vmin; top: 3vmin; font-weight: 700; }
+.corner.palette { top: calc(3vmin + var(--cut-top)); left: calc(3vmin + var(--cut-left)); width: 20vmin; height: 20vmin; }
+.corner.note { right: calc(3vmin + var(--cut-right)); top: calc(3vmin + var(--cut-top)); font-weight: 700; }
+.desk, .adult { padding: var(--cut-top) 0 0 var(--cut-left); }
 
 /* Wiz's strip beside the blocks */
 .desk { display: grid; height: 100%; grid: 100% / var(--strip) minmax(0, 1fr); }
 .strip { position: relative; min-width: 0; min-height: 0; }
 .strip .hear { width: 100%; height: 100%; }
+.strip .hear .tall { overflow: visible; }
 .child .small { position: absolute; left: 50%; bottom: 3vmin; width: 14vmin; height: 14vmin; transform: translateX(-50%); }
 .child .small.big { width: 22vmin; height: 22vmin; }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: var(--line) solid var(--ink); }
@@ -181,12 +185,12 @@ button.block:active { filter: brightness(.92); }
 .lettering { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3em; }
 .lettering .letters { height: 1.76em; width: auto; max-width: 100%; margin: -.12em -.06em; }
 .lettering.typed { font-weight: 800; line-height: 1.76; }
-.corner.child-tag { left: 1vmin; bottom: 0; max-width: 56vw; font-size: 7vmin; }
+.corner.child-tag { left: calc(1vmin + var(--cut-left)); bottom: 0; max-width: 56vw; font-size: 7vmin; }
 .child-tag > span { display: flex; align-items: flex-end; }
 .child-tag .person { width: 21vmin; flex: none; }
 .child-tag .lettering { flex-wrap: nowrap; margin-bottom: -.1em; min-width: 0; }
 .child-tag .lettering > span { min-width: 0; }
-.corner.grown-ups { right: 1vmin; bottom: 0; }
+.corner.grown-ups { right: calc(1vmin + var(--cut-right)); bottom: 0; }
 .corner.grown-ups .person { width: 18vmin; }
 .hop { animation: jump .5s cubic-bezier(.3, 1.4, .6, 1); }
 @keyframes jump { 45% { transform: translateY(-16%) rotate(-3deg); } }
