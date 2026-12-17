@@ -70,8 +70,40 @@ async function draw(letter) {
   }
 }
 
+/**
+ * Draws a letter by touch as a small child might: in a corner, small, squashed,
+ * leaning and shaky, with the other hand touching the screen half way.
+ */
+async function drawWonky(letter) {
+  const box = await page.locator("#draw").boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, ...points) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const hand = [box.x + box.width - 25, box.y + box.height - 25];
+  for (const d of strokes[letter]) {
+    const points = await page.evaluate((d) => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", d);
+      return Array.from({ length: 25 }, (_, i) => p.getPointAtLength((p.getTotalLength() * i) / 24)).map((q) => [q.x, q.y]);
+    }, d);
+    const at = ([x, y], i) => [
+      box.x + 12 + (x + (140 - y) * 0.15) * 0.95 + 4 * Math.sin(i / 3),
+      box.y + 10 + y * 0.7 + 3 * Math.cos(i / 4),
+    ];
+    const line = points.map(at);
+    await touch("touchStart", line[0]);
+    for (const [i, p] of line.entries()) {
+      if (i > 8 && i < 14) await touch(i === 9 ? "touchStart" : "touchMove", p, [hand[0], hand[1] + i / 4]);
+      else if (i === 14) await touch("touchEnd", p);
+      else await touch("touchMove", p);
+    }
+    await touch("touchEnd");
+  }
+  await cdp.detach();
+}
+
 /** Does one exercise. `how` is "right", "helped" or "missed". */
-async function answer(how) {
+async function answer(how, pen = draw) {
   const play = page.locator("[data-kind]");
   const kind = await play.getAttribute("data-kind");
   const target = await play.getAttribute("data-target");
@@ -93,7 +125,11 @@ async function answer(how) {
     }
     if (how === "helped") await shot("DrawLetter-helped");
     if (how !== "missed") {
-      await draw(target);
+      await pen(target);
+      if (pen === drawWonky) {
+        await shot("DrawLetter-wonky");
+        await page.setViewportSize(TALL);
+      }
       await button("Done").click();
     }
   } else if (kind === "SpellWord") {
@@ -276,6 +312,17 @@ for (const stage of [0, 1, 2, 3]) {
     }
   }
 }
+
+// Wonky letters in the corner of a phone count first time.
+await page.setViewportSize(TALL);
+await grownUps(erase, () => startAt(0));
+for (let drawn = 0, day = 0; drawn < 5; day++) {
+  assert.ok(day < 10, "too few letters to draw");
+  if (day) await grownUps(skipBreak);
+  await button("Play").click();
+  for (let i = 0; i < 10; i++) if ((await answer("right", drawWonky)) === "DrawLetter") drawn++;
+}
+await page.setViewportSize(WIDE);
 
 // Wiz listens. Whatever he hears, no answer is ever marked wrong.
 async function spoken(expected, recogniser) {
