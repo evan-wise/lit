@@ -138,7 +138,7 @@ unexpected.
 | 1. Letters         | Recognise and name letters        | Hear a name and find it; see it and say it; hear it and draw it                                        |
 | 2. Sounds          | Link letters to sounds            | Hear a sound and find the letter; see a letter and say its sound; find the picture that starts with it |
 | 3. Blending        | Push three sounds together        | Stretch the word and pick the picture                                                                  |
-| 4. Short words     | Read and build three-letter words | Read and pick a picture; hear and spell                                                                |
+| 4. Short words     | Read and build three-letter words | Read and pick a picture; read aloud; hear and spell                                                    |
 | 5. Wider spellings | sh, ch, th, ck, then clusters     | Later                                                                                                  |
 | 6. Words on sight  | Read common irregular words       | Later                                                                                                  |
 | 7. Stories         | Read decodable, then real stories | Read a decodable story alone, pressing a word for help. Real stories later                             |

@@ -41,7 +41,7 @@ without an added "uh": "t", not "tuh".
 
 **Evan will record the voice.**
 `cd scripts/voice && npm install && npm run record` opens a page that goes
-through all 219 clips, with how to say each one. Clips go straight into the app,
+through all 220 clips, with how to say each one. Clips go straight into the app,
 and generated ones never replace them. Before release, have a phonics teacher
 listen to the 26 sounds and the stretched words.
 
@@ -162,6 +162,24 @@ the time and any one wrong word 0.8%, about the same as for adults in the same
 set (81% and 1%). Words that Vosk could not line up with the sentence were left
 out, which flatters it.
 
+Words, for "read this word out loud". Any of the app's 24 words counts as a
+wrong answer for the other 23.
+
+| What was played                                     | Clips | Right | Wrong |
+| --------------------------------------------------- | ----: | ----: | ----: |
+| 27 generated adult voices                           |   648 |   99% |  0.5% |
+| The same by 1.45, about a small child's             |   648 |   99% |  1.5% |
+| Real adults saying "bed", "cat" and "dog"           |   621 |   93% |       |
+| The same by 1.45                                    |   621 |   91% |       |
+| Our clips: each sound, with gaps, and then the word |    24 |  100% |  1.8% |
+| Our clips: each sound, with gaps, and no word       |    24 |    4% |  1.5% |
+
+- **Vowels are the weak spot.** At a child's pitch, "mop" was also taken for
+  "map" 52% of the time, "sun" for "fan" 44% and "bed" for "bat" 33%. A child
+  who misreads the vowel may sometimes be told yes.
+- **Children pause between sounds**, so Wiz waits 1.6 seconds for more of a
+  word, and 0.7 for a letter.
+
 ### What this does not show
 
 - **No child under 6, and no child saying letter names, has been tested.** No
@@ -197,7 +215,4 @@ consent, would be needed first.
 
 ## What could come later
 
-- **Reading words aloud.** The model is better at whole words than at letter
-  names, and it could say yes to a child who reads "cat" from the page. No
-  exercise asks for that yet.
 - Trying it with real children, which should come before release.
