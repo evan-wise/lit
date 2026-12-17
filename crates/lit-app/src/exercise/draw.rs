@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use lit_core::{
-    drawing,
+    drawing::Reading,
     schedule::Outcome,
     skill::Skill,
     strokes::{self, Point, Stroke},
@@ -30,10 +30,10 @@ pub fn Draw(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
     let letter = skill.letter();
 
     let check = move |_| {
-        let Some(verdict) = drawing::judge(letter, &ink.read()) else {
+        let Some(reading) = Reading::new(&ink.read()) else {
             return;
         };
-        match (verdict.accepted, helped()) {
+        match (reading.passes_as(letter), helped()) {
             (true, false) => ondone(Outcome::Unaided),
             (true, true) => ondone(Outcome::Helped),
             (false, true) => ondone(Outcome::Missed),

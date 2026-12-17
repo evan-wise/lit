@@ -34,6 +34,11 @@ pub fn strokes(ch: char) -> Vec<Stroke> {
     paths(ch).map(flatten).collect()
 }
 
+/// Points for path data written like the table, with `|` between strokes.
+pub fn from_paths(paths: &str) -> Vec<Stroke> {
+    paths.split('|').map(|s| flatten(s.trim())).collect()
+}
+
 /// The left and right edges of a letter, for spacing letters evenly in a word.
 pub fn extent(ch: char) -> (f32, f32) {
     strokes(ch)

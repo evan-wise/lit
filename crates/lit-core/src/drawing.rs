@@ -1,89 +1,318 @@
 //! Judges a letter drawn with a finger.
 //!
-//! The drawing and each letter are reduced to evenly spaced points, scaled to the
-//! same size and compared as clouds, ignoring stroke order and direction. Small
-//! children write letters in all sorts of orders, and that is not what is being
-//! asked here.
+//! Small children's letters are big or tiny, off to one side, squashed, leaning
+//! and shaky, and their fingers leave stray marks. None of that makes a letter
+//! wrong. So each letter is moved, resized and gently bent to fit the drawing as
+//! well as it can, and only then compared. Stroke order and direction are ignored.
+//!
+//! It bends too little to turn a letter over: a `b` never passes as a `d`.
+//!
+//! The limits were set on made-up wonky letters (`tests/wonky.rs`), not on real
+//! children's drawings.
 
-use crate::strokes::{Point, Stroke, strokes};
+use std::sync::LazyLock;
 
-const POINTS: usize = 48;
-/// Typical distance allowed, as a share of the letter's larger side.
-const CLOSE_ENOUGH: f32 = 0.12;
+use crate::strokes::{Point, Stroke, from_paths, strokes};
+
+/// How far the drawing may be from the letter, where 1 is the typical distance of
+/// a letter's ink from its middle.
+const CLOSE_ENOUGH: f32 = 0.28;
 /// Another letter must fit this much better before the drawing is refused.
 const CLEARLY_BETTER: f32 = 0.9;
-
 /// Scribbling covers every letter, so refuse far more line than the letter needs.
 /// Going over a letter twice is still fine.
 const TOO_MUCH_INK: f32 = 2.5;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Verdict {
-    pub accepted: bool,
-    /// The letter the drawing looks most like.
-    pub nearest: char,
-}
+const POINTS: f32 = 48.0;
+const ROUNDS: usize = 4;
+/// How firmly the letter resists being bent to fit.
+const STIFFNESS: f32 = 0.2;
+/// What bending adds to the misfit.
+const BENDING: f32 = 0.09;
+/// What a line running the wrong way adds to the misfit.
+const DIRECTION: f32 = 0.15;
+/// Marks shorter than this share of the ink are dots, or slips of the finger.
+const TINY: f32 = 0.06;
+/// A dot is one point, but matters more than one point of a line.
+const DOT_WEIGHT: f32 = 3.0;
+/// What leaving out tiny marks costs, so that `i` still beats `l` for an `i`.
+const IGNORING_MARKS: f32 = 0.18;
+/// How many tiny marks might be the dot. Keeps a patter of taps from taking long.
+const MOST_MARKS: usize = 4;
 
-/// Does `drawing` look like `wanted`? Returns `None` if there is too little ink.
-pub fn judge(wanted: char, drawing: &[Stroke]) -> Option<Verdict> {
-    let drawn = Cloud::new(drawing)?;
-    let target = Cloud::new(&strokes(wanted))?;
-    let scribbled = drawn.ink > target.ink * TOO_MUCH_INK;
-    let mut fits: Vec<(char, f32)> = ('a'..='z')
-        .filter_map(|c| Some((c, drawn.distance(&Cloud::new(&strokes(c))?))))
-        .collect();
-    fits.sort_by(|a, b| a.1.total_cmp(&b.1));
-    let (nearest, best) = *fits.first()?;
-    let own = fits.iter().find(|(c, _)| *c == wanted)?.1;
-    Some(Verdict {
-        accepted: !scribbled && own <= CLOSE_ENOUGH && best >= own * CLEARLY_BETTER,
-        nearest,
-    })
-}
+/// Other ways to write a letter that are as good, besides the one Lit teaches. A
+/// backwards `s` is here because it is common and looks like no other letter.
+const OTHER_WAYS: [(char, &str); 4] = [
+    ('i', "M10 40 L10 100 | M10 10 A6 6 0 1 0 10.1 10"),
+    (
+        's',
+        "M10 50 C18 36 48 36 48 54 C48 72 8 66 8 84 C8 104 42 104 52 90",
+    ),
+    ('t', "M24 10 L24 100 | M2 55 L46 55"),
+    (
+        'y',
+        "M8 40 L8 60 C8 86 50 86 50 60 | M50 40 L50 112 C50 142 22 142 10 130",
+    ),
+];
 
-struct Cloud {
-    points: Vec<Point>,
-    /// Total line length as a multiple of the letter's larger side.
+static LETTERS: LazyLock<Vec<(char, Shape)>> = LazyLock::new(|| {
+    ('a'..='z')
+        .map(|c| (c, strokes(c)))
+        .chain(OTHER_WAYS.map(|(c, paths)| (c, from_paths(paths))))
+        .filter_map(|(c, s)| Some((c, Shape::new(&s)?)))
+        .collect()
+});
+
+/// What a drawing looks like.
+pub struct Reading {
+    /// Every letter, and how far the drawing is from it.
+    misfits: Vec<(char, f32)>,
     ink: f32,
 }
 
-impl Cloud {
+impl Reading {
+    /// Returns `None` if there is too little ink to tell.
+    pub fn new(drawing: &[Stroke]) -> Option<Self> {
+        let drawn = Shape::new(drawing)?;
+        let without = without_marks(drawing);
+        let misfit = |letter: &Shape| {
+            without
+                .iter()
+                .map(|shape| letter.misfit(shape).hypot(IGNORING_MARKS))
+                .fold(letter.misfit(&drawn), f32::min)
+        };
+        Some(Self {
+            misfits: LETTERS.iter().map(|(c, l)| (*c, misfit(l))).collect(),
+            ink: drawn.ink,
+        })
+    }
+
+    /// Would a kind grown-up say this is a `wanted`?
+    pub fn passes_as(&self, wanted: char) -> bool {
+        let own = self
+            .misfits
+            .iter()
+            .filter(|(c, _)| *c == wanted)
+            .map(|(_, misfit)| *misfit)
+            .fold(f32::MAX, f32::min);
+        let ink = LETTERS.iter().find(|(c, _)| *c == wanted).map(|l| l.1.ink);
+        let scribbled = ink.is_none_or(|ink| self.ink > ink * TOO_MUCH_INK);
+        let better = |(_, other): &(char, f32)| *other < own * CLEARLY_BETTER;
+        !scribbled && own <= CLOSE_ENOUGH && !self.misfits.iter().any(better)
+    }
+}
+
+/// The drawing without its tiny marks, which may be slips of the finger. One of
+/// them may be a real dot, so also tries keeping each in turn.
+fn without_marks(drawing: &[Stroke]) -> Vec<Shape> {
+    let ink = total_length(drawing);
+    let (marks, lines): (Vec<_>, Vec<_>) = drawing.iter().cloned().partition(|s| is_tiny(s, ink));
+    let keeping = |mark: Option<&Stroke>| {
+        let kept: Vec<Stroke> = lines.iter().chain(mark).cloned().collect();
+        Shape::new(&kept)
+    };
+    match marks.as_slice() {
+        [] => Vec::new(),
+        [_] => keeping(None).into_iter().collect(),
+        _ => marks
+            .iter()
+            .take(MOST_MARKS)
+            .map(Some)
+            .chain([None])
+            .filter_map(keeping)
+            .collect(),
+    }
+}
+
+fn is_tiny(stroke: &[Point], ink: f32) -> bool {
+    stroke_length(stroke) < ink * TINY
+}
+
+/// A point of ink.
+struct Dab {
+    at: Point,
+    /// Which way the line runs, as a unit vector at twice its angle, so that up and
+    /// down count as the same. Zero for a dot.
+    way: Point,
+    weight: f32,
+}
+
+impl Dab {
+    /// How badly this matches `other`, if this were at `at`.
+    fn mismatch(&self, at: Point, other: &Self) -> f32 {
+        let alike = self.way.0 * other.way.0 + self.way.1 * other.way.1;
+        distance_squared(at, other.at) + DIRECTION * (1.0 - alike).max(0.0) / 2.0
+    }
+}
+
+/// Evenly spaced dabs about their own middle, at a typical distance of 1 from it.
+struct Shape {
+    dabs: Vec<Dab>,
+    /// Total line length, on the same scale.
+    ink: f32,
+}
+
+impl Shape {
     fn new(strokes: &[Stroke]) -> Option<Self> {
-        let length: f32 = strokes.iter().map(|s| stroke_length(s)).sum();
+        let length = total_length(strokes);
         if length < 1.0 {
             return None;
         }
-        let step = length / POINTS as f32;
-        let points: Vec<Point> = strokes.iter().flat_map(|s| resample(s, step)).collect();
-        let (points, size) = normalise(points);
+        let mut dabs: Vec<Dab> = Vec::new();
+        for s in strokes.iter().filter(|s| !s.is_empty()) {
+            if is_tiny(s, length) {
+                dabs.push(Dab {
+                    at: s[0],
+                    way: (0.0, 0.0),
+                    weight: DOT_WEIGHT,
+                });
+                continue;
+            }
+            let points = resample(s, length / POINTS);
+            dabs.extend((0..points.len()).map(|i| {
+                let from = points[i.saturating_sub(1)];
+                let to = points[(i + 1).min(points.len() - 1)];
+                let angle = 2.0 * (to.1 - from.1).atan2(to.0 - from.0);
+                Dab {
+                    at: points[i],
+                    way: (angle.cos(), angle.sin()),
+                    weight: 1.0,
+                }
+            }));
+        }
+        let mean =
+            |pick: &dyn Fn(&Dab) -> f32| dabs.iter().map(pick).sum::<f32>() / dabs.len() as f32;
+        let middle = (mean(&|d| d.at.0), mean(&|d| d.at.1));
+        let size = mean(&|d| distance_squared(d.at, middle)).sqrt();
+        for d in &mut dabs {
+            d.at = ((d.at.0 - middle.0) / size, (d.at.1 - middle.1) / size);
+        }
         Some(Self {
-            points,
+            dabs,
             ink: length / size,
         })
     }
 
-    /// Typical distance from each point to the nearest in the other cloud, taken
-    /// both ways so that missing parts count as much as extra ones. Distances are
-    /// squared so that one stray line matters more than an even wobble.
-    fn distance(&self, other: &Self) -> f32 {
-        let one_way = |from: &[Point], to: &[Point]| {
-            let total: f32 = from
-                .iter()
-                .map(|p| {
-                    to.iter()
-                        .map(|q| gap(*p, *q))
-                        .fold(f32::MAX, f32::min)
-                        .powi(2)
-                })
-                .sum();
-            (total / from.len() as f32).sqrt()
-        };
-        one_way(&self.points, &other.points).max(one_way(&other.points, &self.points))
+    /// How far this letter is from the drawing once fitted to it. Looks both ways,
+    /// so that missing parts count as much as extra ones.
+    fn misfit(&self, drawn: &Self) -> f32 {
+        let mut bend = Bend::NONE;
+        for _ in 0..ROUNDS {
+            bend = Bend::fitting(&self.matches(drawn, &bend).0);
+        }
+        let (_, missing, extra) = self.matches(drawn, &bend);
+        let both = missing.max(extra) / 2.0 + f32::midpoint(missing, extra) / 2.0;
+        (both + BENDING * bend.amount()).sqrt()
+    }
+
+    /// Pairs each dab with its best match in the other shape. Also returns the
+    /// average mismatch of the letter's dabs, and of the drawing's.
+    fn matches<'a>(&'a self, drawn: &'a Self, bend: &Bend) -> (Vec<Pair<'a>>, f32, f32) {
+        let bent: Vec<Point> = self.dabs.iter().map(|d| bend.apply(d.at)).collect();
+        let mut pairs = Vec::with_capacity(self.dabs.len() + drawn.dabs.len());
+        let (mut missing, mut extra) = (Mean::default(), Mean::default());
+        for (d, at) in self.dabs.iter().zip(&bent) {
+            let (cost, to) = closest(drawn.dabs.iter().map(|o| (d.mismatch(*at, o), o)));
+            missing.add(cost, d.weight);
+            pairs.push((d.at, to.at, d.weight));
+        }
+        for o in &drawn.dabs {
+            let mine = self.dabs.iter().zip(&bent);
+            let (cost, from) = closest(mine.map(|(d, at)| (d.mismatch(*at, o), d)));
+            extra.add(cost, o.weight);
+            pairs.push((from.at, o.at, o.weight));
+        }
+        (pairs, missing.value(), extra.value())
     }
 }
 
+fn closest<'a>(options: impl Iterator<Item = (f32, &'a Dab)>) -> (f32, &'a Dab) {
+    options
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .expect("a shape has at least one dab")
+}
+
+#[derive(Default)]
+struct Mean {
+    sum: f32,
+    weight: f32,
+}
+
+impl Mean {
+    fn add(&mut self, value: f32, weight: f32) {
+        self.sum += value * weight;
+        self.weight += weight;
+    }
+
+    fn value(&self) -> f32 {
+        self.sum / self.weight
+    }
+}
+
+/// Where a point of the letter is, where it should go, and how much that matters.
+type Pair<'a> = (Point, Point, f32);
+
+/// Stretches, leans, turns and moves a letter: `x' = ax + by + c` for each of x and y.
+struct Bend([[f32; 3]; 2]);
+
+impl Bend {
+    const NONE: Self = Self([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]);
+
+    fn apply(&self, (x, y): Point) -> Point {
+        let [a, b] = self.0.map(|r| r[0] * x + r[1] * y + r[2]);
+        (a, b)
+    }
+
+    /// How far from its own shape. Moving and resizing do not count.
+    fn amount(&self) -> f32 {
+        let [[a, b, _], [c, d, _]] = self.0;
+        ((a - d).powi(2) + (b + c).powi(2) + (c - b).powi(2)) / 2.0
+    }
+
+    /// The least squares fit, held back by [`STIFFNESS`].
+    fn fitting(pairs: &[Pair]) -> Self {
+        let hold = STIFFNESS * pairs.iter().map(|p| p.2).sum::<f32>();
+        let mut left = [[hold, 0.0, 0.0], [0.0, hold, 0.0], [0.0; 3]];
+        let mut right = [[hold, 0.0, 0.0], [0.0, hold, 0.0]];
+        for ((x, y), to, weight) in pairs {
+            let from = [*x, *y, 1.0];
+            for r in 0..3 {
+                for c in 0..3 {
+                    left[r][c] += weight * from[r] * from[c];
+                }
+                right[0][r] += weight * from[r] * to.0;
+                right[1][r] += weight * from[r] * to.1;
+            }
+        }
+        let whole = determinant(&left);
+        Self(right.map(|side| {
+            // Cramer's rule.
+            [0, 1, 2].map(|c| {
+                let mut m = left;
+                for r in 0..3 {
+                    m[r][c] = side[r];
+                }
+                determinant(&m) / whole
+            })
+        }))
+    }
+}
+
+fn determinant(m: &[[f32; 3]; 3]) -> f32 {
+    let minor = |a: usize, b: usize| m[1][a] * m[2][b] - m[1][b] * m[2][a];
+    m[0][0] * minor(1, 2) - m[0][1] * minor(0, 2) + m[0][2] * minor(0, 1)
+}
+
+fn total_length(strokes: &[Stroke]) -> f32 {
+    strokes.iter().map(|s| stroke_length(s)).sum()
+}
+
+fn distance_squared(a: Point, b: Point) -> f32 {
+    (a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)
+}
+
 fn gap(a: Point, b: Point) -> f32 {
-    (a.0 - b.0).hypot(a.1 - b.1)
+    distance_squared(a, b).sqrt()
 }
 
 fn stroke_length(s: &[Point]) -> f32 {
@@ -108,125 +337,4 @@ fn resample(s: &[Point], step: f32) -> Vec<Point> {
         until_next = at - len;
     }
     out
-}
-
-/// Centres the points and scales the larger side to 1, keeping proportions. Also
-/// returns the original size of that side.
-fn normalise(points: Vec<Point>) -> (Vec<Point>, f32) {
-    let span = |pick: fn(&Point) -> f32| {
-        let lo = points.iter().map(pick).fold(f32::MAX, f32::min);
-        let hi = points.iter().map(pick).fold(f32::MIN, f32::max);
-        (f32::midpoint(lo, hi), hi - lo)
-    };
-    let ((cx, w), (cy, h)) = (span(|p| p.0), span(|p| p.1));
-    let scale = w.max(h).max(f32::EPSILON);
-    let scaled = points
-        .into_iter()
-        .map(|(x, y)| ((x - cx) / scale, (y - cy) / scale))
-        .collect();
-    (scaled, scale)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A shaky, tilted, resized copy of a letter, as if from a small hand.
-    fn wobbly(ch: char, seed: u64, shake: f32) -> Vec<Stroke> {
-        let mut rng = fastrand::Rng::with_seed(seed);
-        let mut r = |size: f32| (rng.f32() - 0.5) * 2.0 * size;
-        let (tilt, stretch) = (r(0.12), 1.0 + r(0.15));
-        strokes(ch)
-            .into_iter()
-            .map(|s| {
-                let (dx, dy) = (r(shake), r(shake));
-                s.into_iter()
-                    .map(|(x, y)| {
-                        let x = x + y * tilt + dx + r(shake / 2.0);
-                        (x * stretch * 3.0 + 40.0, (y + dy + r(shake / 2.0)) * 3.0)
-                    })
-                    .collect()
-            })
-            .collect()
-    }
-
-    #[test]
-    fn perfect_letters_are_recognised() {
-        for ch in 'a'..='z' {
-            let v = judge(ch, &strokes(ch)).unwrap();
-            assert!(v.accepted && v.nearest == ch, "{ch}: {v:?}");
-        }
-    }
-
-    #[test]
-    fn shaky_letters_are_mostly_accepted() {
-        let tries = 40;
-        let mut accepted = 0;
-        for ch in 'a'..='z' {
-            let ok = (0..tries)
-                .filter(|&s| judge(ch, &wobbly(ch, s, 6.0)).unwrap().accepted)
-                .count();
-            assert!(ok * 10 >= tries as usize * 7, "{ch}: {ok}/{tries}");
-            accepted += ok;
-        }
-        let rate = accepted as f32 / (26 * tries) as f32;
-        println!("shaky letters accepted: {:.1}%", rate * 100.0);
-        assert!(rate > 0.9);
-    }
-
-    /// Share of shaky drawings of `drawn` that pass as `want`.
-    fn confusion(want: char, drawn: char) -> f32 {
-        let tries = 20;
-        let ok = (0..tries)
-            .filter(|&s| judge(want, &wobbly(drawn, s, 6.0)).unwrap().accepted)
-            .count();
-        ok as f32 / tries as f32
-    }
-
-    #[test]
-    fn different_letters_are_refused() {
-        let mut total = 0.0;
-        let mut pairs = Vec::new();
-        for want in 'a'..='z' {
-            for drawn in ('a'..='z').filter(|&d| d != want) {
-                let rate = confusion(want, drawn);
-                total += rate;
-                if rate > 0.2 {
-                    pairs.push(format!("{drawn} as {want} {rate:.2}"));
-                }
-            }
-        }
-        let average = total / (26.0 * 25.0);
-        println!("wrong letters accepted: {:.1}% {pairs:?}", average * 100.0);
-        assert!(average < 0.01, "{average}");
-        // Known weakness: an `a` is an `o` with a stem tucked against its side.
-        assert!(pairs.iter().all(|p| p.starts_with("a as o")), "{pairs:?}");
-    }
-
-    #[test]
-    fn mirror_images_are_refused() {
-        for (want, drawn) in [('b', 'd'), ('d', 'b'), ('p', 'q'), ('q', 'p')] {
-            assert_eq!(confusion(want, drawn), 0.0, "{drawn} as {want}");
-        }
-    }
-
-    #[test]
-    fn scribbles_are_refused() {
-        let scribble: Stroke = (0..200_u8)
-            .map(|i| {
-                let t = f32::from(i) * 0.35;
-                (50.0 + 45.0 * (t * 1.3).sin(), 50.0 + 45.0 * (t * 0.9).cos())
-            })
-            .collect();
-        let passes: Vec<char> = ('a'..='z')
-            .filter(|&c| judge(c, std::slice::from_ref(&scribble)).unwrap().accepted)
-            .collect();
-        assert!(passes.is_empty(), "{passes:?}");
-    }
-
-    #[test]
-    fn a_tap_is_not_a_letter() {
-        assert_eq!(judge('o', &[vec![(5.0, 5.0)]]), None);
-        assert_eq!(judge('o', &[]), None);
-    }
 }
