@@ -166,9 +166,11 @@ impl Progress {
         }
     }
 
-    /// For the grown-ups' corner: start the next sitting now.
+    /// For the grown-ups' corner: start the next sitting now, even if the day's
+    /// sittings are used up.
     pub fn skip_break(&mut self) {
         self.today.rest_until = 0;
+        self.today.sessions = self.today.sessions.min(SESSIONS_PER_DAY - 1);
     }
 
     /// Forgets everything learned, but not the settings.

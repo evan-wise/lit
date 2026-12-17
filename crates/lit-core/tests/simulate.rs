@@ -169,4 +169,10 @@ fn a_story_uses_up_a_sitting() {
         clock.unix_secs += 2 * 3_600;
     }
     assert_eq!(progress.availability(clock), Availability::DoneForToday);
+    // A grown-up may still allow one more.
+    progress.skip_break();
+    assert_eq!(
+        progress.availability(clock),
+        Availability::Ready { done: 0 }
+    );
 }

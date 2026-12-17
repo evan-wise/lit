@@ -142,10 +142,11 @@ pub fn GrownUps(
             Volume { title: "Time limits", paint: "p0",
                 p {
                     "{SESSIONS_PER_DAY} sittings of {SESSION_LENGTH} questions a day, at least an hour apart. "
-                    "Little and often works better than one long go."
+                    "Little and often works better than one long go. You can start one now, even once "
+                    "the day's are used up."
                 }
                 div { class: "choices",
-                    button { onclick: move |_| change(&|p| p.skip_break()), "Skip the break" }
+                    button { onclick: move |_| change(&|p| p.skip_break()), "Start a sitting now" }
                     if erasing() {
                         button {
                             onclick: move |_| {
