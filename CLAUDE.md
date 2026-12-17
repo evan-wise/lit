@@ -9,6 +9,8 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - `scripts/check.sh --browser`: also plays the built app in a browser.
 - `git ls-files '*.md' | xargs biome check --write`: format Markdown with Biome
   2.6. Rust uses rustfmt and clippy.
+- `node scripts/ear/build.mjs`: make Wiz's speech model, which is not in git.
+  The check and Android scripts run it too.
 - `cd crates/lit-app && dx serve`: run the app. `dx` must be the same version as
   the `dioxus` library (0.7.10).
 - `scripts/android.sh`: build `target/lit.apk`. Our manifest, activity and icon
@@ -44,6 +46,8 @@ Reading app for children aged about 3 to 6. The owner's brief is
   clips.
 - A new spoken prompt must be added in both `scripts/voice/clips.mjs` and
   `PROMPTS` in `platform.rs`, or it will be missing offline.
+- Words Wiz's speech model can tell apart are listed in `scripts/ear/build.mjs`.
+  What was measured, and on whom, is in `docs/research/speech.md`.
 - A new story needs a scene for every page in `scenes.rs`, and clips: in
   `scripts/voice`, `npm run generate -- --stories`. Story words must be ones a
   child can sound out. Tests check the scenes and the words.

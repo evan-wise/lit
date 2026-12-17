@@ -25,6 +25,11 @@ pub fn Speak(
     let mut helped = use_signal(|| false);
     let mut listening = use_signal(|| false);
     let mut can_listen = use_signal(|| listener == Listener::Wiz);
+    use_hook(|| {
+        if listener == Listener::Wiz {
+            platform::expect_speech();
+        }
+    });
     use_drop(platform::stop_listening);
 
     // No recogniser knows bare letter sounds, so those are never matched.

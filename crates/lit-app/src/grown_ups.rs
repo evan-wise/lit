@@ -25,10 +25,20 @@ fn title(stage: Stage) -> &'static str {
     }
 }
 
-const LISTENERS: [(Listener, &str); 3] = [
-    (Listener::GrownUp, "A grown-up is here to listen"),
-    (Listener::Wiz, "Wiz listens, using the microphone"),
-    (Listener::Nobody, "Leave these questions out"),
+/// Who listens, and whether they use Wiz's own speech model.
+const LISTENERS: [(Listener, bool, &str); 4] = [
+    (Listener::GrownUp, false, "A grown-up is here to listen"),
+    (
+        Listener::Wiz,
+        true,
+        "Wiz listens, and can tell letter names apart",
+    ),
+    (
+        Listener::Wiz,
+        false,
+        "Wiz listens, with only what this device offers",
+    ),
+    (Listener::Nobody, false, "Leave these questions out"),
 ];
 
 /// One book in the stack. Pressing its spine opens it and closes the others.
@@ -172,47 +182,76 @@ fn Meter(title: &'static str, score: (usize, usize), children: Element) -> Eleme
 
 #[component]
 fn Listening(progress: Signal<Progress>) -> Element {
-    let mut hearing = use_signal(|| None::<(bool, bool)>);
+    let mut model = use_signal(|| false);
+    let mut status = use_signal(|| None::<&str>);
+    use_future(move || async move { model.set(platform::uses_model().await) });
     let listener = progress.read().listener;
+    let choose = move |who: Listener, with_model: bool| async move {
+        progress.write().listener = who;
+        platform::save(&progress.read());
+        model.set(with_model);
+        platform::use_model(with_model);
+        if who != Listener::Wiz {
+            status.set(None);
+            return;
+        }
+        status.set(Some("Getting ready to listen\u{2026}"));
+        let (microphone, names) = if with_model {
+            platform::prepare_model().await
+        } else {
+            platform::prepare_listening().await
+        };
+        // Something else may have been chosen meanwhile.
+        if progress.read().listener != who || model() != with_model {
+            return;
+        }
+        if with_model && microphone && !names {
+            model.set(false);
+            platform::use_model(false);
+        }
+        status.set(Some(if !microphone {
+            "The microphone is blocked. Allow it for Lit in your browser or device settings."
+        } else if names {
+            "Ready. Wiz can recognize letter names."
+        } else if with_model {
+            "Wiz couldn't get ready to recognize letter names, so he'll only notice that your \
+             child has spoken. You can try again."
+        } else {
+            "Ready. This device can't recognize words privately, so Wiz notices that your \
+             child has spoken, then says the answer for them to compare."
+        }));
+    };
     rsx! {
         p { "Some questions are answered out loud. Who is listening?" }
         div { class: "choices",
-            for (choice , text) in LISTENERS {
+            for (who , with_model , text) in LISTENERS {
                 label {
                     input {
                         r#type: "radio",
                         name: "listener",
-                        checked: listener == choice,
-                        onchange: move |_| async move {
-                            progress.write().listener = choice;
-                            platform::save(&progress.read());
-                            hearing.set(None);
-                            if choice == Listener::Wiz {
-                                hearing.set(Some(platform::prepare_listening().await));
-                            }
-                        },
+                        checked: listener == who && (who != Listener::Wiz || model() == with_model),
+                        onchange: move |_| choose(who, with_model),
                     }
                     "{text}"
                 }
             }
         }
-        if let Some((microphone, names)) = hearing() {
-            p { role: "status",
-                strong {
-                    if !microphone {
-                        "The microphone is blocked. Allow it for Lit in your browser or device settings."
-                    } else if names {
-                        "Ready. Wiz can recognize letter names."
-                    } else {
-                        "Ready. This device can't recognize words privately, so Wiz notices that your "
-                        "child has spoken, then says the answer for them to compare."
-                    }
-                }
-            }
+        if let Some(status) = status() {
+            p { role: "status", strong { "{status}" } }
         }
         p {
             "Wiz listens on this device only. Sound is never saved or sent, and no answer "
             "is ever marked wrong. He can't judge letter sounds, so those count as practice."
+        }
+        if listener == Listener::Wiz && model() {
+            p {
+                "Wiz learned to listen from grown-up voices. He will miss some right answers, which "
+                "count as practice too, and may now and then say yes to a letter that sounds alike. "
+                "He works without the internet."
+                if cfg!(feature = "web") {
+                    " In a browser, he first needs a 26 MB download from this site."
+                }
+            }
         }
     }
 }

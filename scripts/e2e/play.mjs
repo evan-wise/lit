@@ -325,7 +325,7 @@ for (let drawn = 0, day = 0; drawn < 5; day++) {
 await page.setViewportSize(WIDE);
 
 // Wiz listens. Whatever he hears, no answer is ever marked wrong.
-async function spoken(expected, recogniser) {
+async function spoken(expected, recogniser, choice = "Wiz listens, with") {
   await page.evaluate((r) => {
     localStorage.removeItem("lit-progress");
     r ? localStorage.setItem("lit-recogniser", r) : localStorage.removeItem("lit-recogniser");
@@ -334,8 +334,8 @@ async function spoken(expected, recogniser) {
   await grownUps(
     () => startAt(expected === "Unaided" ? 0 : 1),
     () => open("Saying it aloud"),
-    () => page.getByLabel("Wiz listens").check(),
-    () => page.getByText(/^(Ready|The microphone)/).waitFor(),
+    () => page.getByLabel(choice).check(),
+    () => page.getByText(/^(Ready|The microphone)/).waitFor({ timeout: 60000 }),
   );
   await button("Play").click();
   for (let i = 0; i < 30; i++) {
@@ -392,7 +392,35 @@ await page.evaluate(() => sessionStorage.setItem("recognise", "1"));
 await spoken("Unaided");
 assert.equal(await page.evaluate(() => localStorage.getItem("lit-recogniser")), "yes");
 
+// Wiz's own speech model, with the microphone hearing one of the app's clips.
+await page.evaluate(() => sessionStorage.removeItem("recognise"));
+await page.addInitScript(() => {
+  navigator.mediaDevices.getUserMedia = async () => {
+    const voice = performance.getEntriesByType("resource").find((r) => r.name.endsWith(".mp3"));
+    const target = document.querySelector("[data-target]")?.dataset.target ?? "a";
+    const said = { right: target, wrong: target === "o" ? "s" : "o" }[sessionStorage.getItem("say")];
+    const ctx = new AudioContext();
+    const out = ctx.createMediaStreamDestination();
+    if (voice && said) {
+      const clip = ctx.createBufferSource();
+      const file = await fetch(voice.name.replace(/[^/]+$/, `name_${said}.mp3`));
+      clip.buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+      clip.connect(out);
+      clip.start(ctx.currentTime + 0.6);
+    }
+    return out.stream;
+  };
+});
+const says = (what) => page.evaluate((w) => sessionStorage.setItem("say", w), what);
+const OWN = "can tell letter names apart";
+await says("right");
+await spoken("Unaided", null, OWN);
+await says("wrong");
+await spoken("Tried", null, OWN);
+assert.equal(await page.evaluate(() => localStorage.getItem("lit-model")), "yes");
+
 // Stories appear once they can be read, or once a grown-up opens them.
+await page.reload();
 await grownUps(skipBreak, erase);
 assert.equal(await button("Stories").count(), 0);
 await grownUps(
@@ -429,6 +457,8 @@ await button("Play").click();
 const offline = await page.evaluate(() => fetch("/assets/voice/word_web.mp3").then((r) => r.ok && r.blob()).then((b) => b.size));
 assert.ok(offline > 1000, "clips must be available offline");
 await answer("right");
+await says("right");
+await spoken("Unaided", null, OWN); // Wiz's own model was kept too.
 
 await browser.close();
 console.log("kinds seen:", [...seen].join(", "));
