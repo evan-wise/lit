@@ -8,6 +8,8 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)}"
 export JAVA_HOME="${JAVA_HOME:-$(mise where java@temurin-21)}"
 
+node ../../scripts/ear/build.mjs
+
 # Dioxus has no setting for our own icon, so put it where the Android build looks.
 app=../../target/dx/lit-app/release/android/app/app
 # Clips and libraries left from other builds would be packed in too.

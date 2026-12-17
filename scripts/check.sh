@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+node scripts/ear/build.mjs
 cargo fmt --all --check
 git ls-files -z '*.md' | xargs -0 biome check
 cargo clippy -q -p lit-core --all-targets -- -D warnings

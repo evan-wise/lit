@@ -14,6 +14,8 @@ use lit_core::{
 use web_time::{SystemTime, UNIX_EPOCH};
 
 const VOICE: Asset = asset!("/assets/voice", AssetOptions::folder());
+/// Wiz's own speech model, made by `scripts/ear/build.mjs`.
+const EAR: Asset = asset!("/assets/ear", AssetOptions::folder());
 /// Every spoken prompt, so that all of them are stored for offline use.
 const PROMPTS: [&str; 21] = [
     "say_hello",
@@ -94,10 +96,31 @@ pub enum Heard {
 /// `asking` means never to ask again.
 const RECOGNISER_KEY: &str = "lit-recogniser";
 
-/// Listens until the child has spoken, for a few seconds at most. Sound is looked
-/// at as it arrives and never kept.
+/// `yes` once a grown-up has chosen Wiz's own speech model. Kept apart from the
+/// setting above, so that a leftover `asking` is never forgotten.
+const MODEL_KEY: &str = "lit-model";
+
+/// Starts Wiz's speech model, unless it is already running.
+fn wake_wiz() -> String {
+    format!("(window.litWiz ??= ({})('{EAR}'))", include_str!("ear.js"))
+}
+
+/// Gets ready to listen before being asked, as the model takes a moment to start.
+pub fn expect_speech() {
+    let wake = wake_wiz();
+    document::eval(&format!(
+        "if (localStorage.getItem('{MODEL_KEY}') === 'yes') {wake}.ready();"
+    ));
+}
+
+/// Listens until the child has spoken, for a few seconds at most. Sound stays in
+/// memory, and is dropped as soon as it has been looked at.
+///
+/// The first of the `expected` words is the one Wiz's own model listens for. The
+/// rest are other ways a general recogniser may write it down.
 pub async fn listen(expected: &[&str]) -> Heard {
     let words = serde_json::to_string(expected).unwrap_or_default();
+    let wake = wake_wiz();
     let script = format!(
         r"
         window.litVoice?.pause();
@@ -107,12 +130,13 @@ pub async fn listen(expected: &[&str]) -> Heard {
         let mic;
         try {{ mic = await navigator.mediaDevices.getUserMedia({{ audio: true }}); }}
         catch {{ return 'Unavailable'; }}
-        const ctx = new AudioContext();
+        const wiz = words.length && localStorage.getItem('{MODEL_KEY}') === 'yes' ? {wake} : null;
+        const ctx = wiz ? new AudioContext({{ sampleRate: wiz.RATE }}) : new AudioContext();
         let recogniser, right = false;
         try {{
             await ctx.resume();
             const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-            if (words.length && SR && localStorage.getItem('{RECOGNISER_KEY}') === 'yes') {{
+            if (!wiz && words.length && SR && localStorage.getItem('{RECOGNISER_KEY}') === 'yes') {{
                 recogniser = new SR();
                 // Without this the browser may send the child's voice to a server.
                 recogniser.processLocally = true;
@@ -128,7 +152,9 @@ pub async fn listen(expected: &[&str]) -> Heard {
                 try {{ recogniser.start(); }} catch {{ recogniser = null; }}
             }}
             const meter = ctx.createAnalyser();
-            ctx.createMediaStreamSource(mic).connect(meter);
+            const source = ctx.createMediaStreamSource(mic);
+            source.connect(meter);
+            const tape = await wiz?.record(source);
             const wave = new Float32Array(meter.fftSize);
             const STEP = 40;
             let room = 1, voiced = 0, quiet = 0;
@@ -140,10 +166,18 @@ pub async fn listen(expected: &[&str]) -> Heard {
                 // The quietest moment so far is taken to be the room itself.
                 room = Math.min(room, Math.max(level, 0.002));
                 if (ms < 200) continue;
-                if (level > Math.max(room * 4, 0.012)) {{ voiced += STEP; quiet = 0; }}
+                if (level > Math.max(room * 4, 0.012)) {{
+                    if (!voiced) tape?.mark();
+                    voiced += STEP;
+                    quiet = 0;
+                }}
                 else quiet += STEP;
                 // A recogniser needs a moment longer to make up its mind.
                 if (voiced >= 120 && quiet >= (recogniser ? 1800 : 700)) break;
+            }}
+            if (tape && voiced >= 120 && window.litEar === turn) {{
+                mic.getTracks().forEach((t) => t.stop());
+                right = await wiz.hears(tape.sound(), words[0]);
             }}
             return right ? 'Right' : voiced >= 120 ? 'Voice' : 'Nothing';
         }} finally {{
@@ -188,6 +222,41 @@ pub async fn prepare_listening() -> (bool, bool) {
     document::eval(&script).join().await.unwrap_or_default()
 }
 
+/// Chooses or drops Wiz's own speech model.
+pub fn use_model(on: bool) {
+    let value = if on { "yes" } else { "no" };
+    document::eval(&format!("localStorage.setItem('{MODEL_KEY}', '{value}');"));
+}
+
+pub async fn uses_model() -> bool {
+    let script = format!("return localStorage.getItem('{MODEL_KEY}') === 'yes';");
+    document::eval(&script).join().await.unwrap_or_default()
+}
+
+/// Like `prepare_listening`, for Wiz's own speech model.
+pub async fn prepare_model() -> (bool, bool) {
+    let wake = wake_wiz();
+    let script = format!(
+        r"
+        const mic = await navigator.mediaDevices?.getUserMedia({{ audio: true }}).catch(() => null);
+        if (!mic) return [false, false];
+        const wiz = {wake};
+        const ctx = new AudioContext({{ sampleRate: wiz.RATE }});
+        try {{
+            // Some browsers will not change the microphone to the model's rate.
+            await wiz.record(ctx.createMediaStreamSource(mic));
+            return [true, await wiz.ready()];
+        }} catch {{
+            return [true, false];
+        }} finally {{
+            mic.getTracks().forEach((t) => t.stop());
+            ctx.close();
+        }}
+        "
+    );
+    document::eval(&script).join().await.unwrap_or_default()
+}
+
 /// On the web, stores the app and every clip so it works with no connection.
 /// Installed apps already have everything.
 pub fn keep_offline() {
@@ -218,7 +287,9 @@ pub fn keep_offline() {
         await navigator.serviceWorker.register('/offline.js');
         const worker = (await navigator.serviceWorker.ready).active;
         const loaded = performance.getEntriesByType('resource').map((r) => r.name);
-        worker.postMessage([location.href, ...loaded, ...{clips}]);
+        const ear = localStorage.getItem('{MODEL_KEY}') === 'yes'
+            ? ['vosk.wasm', 'model.bin', 'worker.js'].map((f) => '{EAR}/' + f) : [];
+        worker.postMessage([location.href, ...loaded, ...{clips}, ...ear]);
         "
     ));
 }
