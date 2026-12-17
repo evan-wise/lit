@@ -4,8 +4,9 @@
 
 - **Speaking:** ship recorded audio clips inside the app. Do not depend on the
   device's own voice.
-- **Listening:** do not let software decide whether a child said a letter
-  correctly. Use a grown-up, or let the child hear the answer and compare.
+- **Listening:** software may say yes to a child, never no. A grown-up can turn
+  on a speech model that runs on the device and knows letter names, but not
+  letter sounds. See "Wiz's own speech model".
 
 ## Why not the device's voice
 
@@ -73,19 +74,129 @@ never told they were wrong. It is off until a grown-up turns it on.
 - **Practice moves the schedule on as if it were right.** Otherwise unjudged
   letters would pile up and block new ones. This adds some noise, which was
   accepted.
-- **Letter sounds are never matched.** Recognisers know words, not "mmm".
-- **It stays on the device.** Recognition is used only where the browser accepts
-  [`processLocally`](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally)
-  [secondary]. Elsewhere the app only notices that someone spoke. Nothing is
-  recorded.
-- **Asking can crash.** Headless Chromium 160 crashes when asked whether
-  on-device recognition is available, so the app asks only when a grown-up turns
-  listening on, and never again if it crashed.
+- **Letter sounds are never matched.** See below.
+- **It stays on the device.** Sound is held in memory for a few seconds, looked
+  at, and dropped. It is never saved or sent.
 
-Not tested with a real recogniser, a real microphone or a real child.
+There are two ways for the app to recognize a letter's name:
+
+1. **Wiz's own speech model**, which is part of the app.
+2. **The browser's recogniser**, only where it accepts
+   [`processLocally`](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/processLocally)
+   [secondary]. Elsewhere the app only notices that someone spoke. Headless
+   Chromium 160 crashes when asked about this, so the app asks only when a
+   grown-up turns it on, and never again if it crashed.
+
+## Wiz's own speech model
+
+Researched and measured in December 2026.
+
+**Choice:** Vosk's small US English model (Kaldi, 2020), cut down to about 90
+words, run as WebAssembly. The same files work on the web and in the Android
+app's web view. They add about 26 MB.
+
+### Why this one
+
+We always know what the child should say, so the question is only "did they
+plausibly say this?" Vosk works with sounds and a word list, so it can be made
+to choose between letter names, other likely words, and "something else". The
+newer models write down whatever sentence seems likely, which goes wrong on a
+single short word.
+
+| Model                             |      Size | Licence                                           | Verdict                                   |
+| --------------------------------- | --------: | ------------------------------------------------- | ----------------------------------------- |
+| Vosk small US English 0.15        | 23 MB cut | Apache 2.0 [[full]][vosk]                         | Chosen                                    |
+| Moonshine tiny, quantized, 2026   |     44 MB | MIT [full]                                        | Too weak on single words (below)          |
+| Zipformer small, LibriSpeech      |     29 MB | Apache 2.0 [[full]][zip]                          | Scored 24 known words worse than Vosk did |
+| sherpa-onnx keyword spotter, 3.3M |      5 MB | Apache 2.0, but trained on GigaSpeech [secondary] | Not measured: data licence, see below     |
+| NeMo Conformer CTC small          |     46 MB | CC BY 4.0 [[full]][nemo]                          | Not measured: same design as Zipformer    |
+| Whisper tiny.en                   |    150 MB | Apache 2.0 [[full]][whisper]                      | Not measured: size, and as Moonshine      |
+| wav2vec2 phoneme models           |  120 MB + | Apache 2.0 or AGPL [secondary]                    | Not measured: size                        |
+
+Sizes are of the files themselves. The GigaSpeech audio is offered for
+non-commercial research, and whether a model trained on it may be sold is not
+settled [secondary], so a company should not build on it. Vosk does not say what
+its small model was trained on.
+
+[vosk]: https://alphacephei.com/vosk/models
+[zip]:
+  https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-small-en-2023-06-26
+[nemo]: https://huggingface.co/nvidia/stt_en_conformer_ctc_small
+[whisper]: https://huggingface.co/openai/whisper-tiny.en
+
+Adult recordings of "bed", "cat" and "dog" made on ordinary microphones (621
+clips, test part of Google's
+[Speech Commands](https://arxiv.org/abs/1804.03209), CC BY 4.0) show the
+difference. Vosk, choosing between the app's 24 words, got 94%, 93% and 97%
+right. Moonshine, writing down what it heard, got 30%, 58% and 65%.
+
+### What was measured
+
+Letter names, with the shipped files in Chromium. "Right" is how often the
+letter said was accepted. "Wrong" is how often any one other letter would have
+been.
+
+| What was played                           |     Clips | Right |            Wrong |
+| ----------------------------------------- | --------: | ----: | ---------------: |
+| 27 generated adult voices                 |       378 |   98% |             0.4% |
+| The same, raised and sped up by 1.25      |       378 |   97% |             0.4% |
+| The same by 1.45, about a small child's   |       378 |   94% |             1.1% |
+| The app's own 26 clips                    |        26 |  100% |             0.3% |
+| Real people saying 10 other words         |     1,000 |       | 0.7% (see below) |
+| Dishes, tap, exercise bike, hiss, silence | 132 × 3 s |       |               0% |
+
+- **Trying three speeds matters.** Slowing the sound by 1.15 and 1.3 brings a
+  high voice nearer to the adults the model knows. Without it the 1.45 row falls
+  to 61%.
+- **Wrong answers that get a yes sound alike:** "a" for "o", "r" for "i", "m"
+  for "n", "s" for "f". "House" and "up" were taken for "o" half the time.
+- **Listing other words matters.** Before picture names and common replies were
+  added, "cat" was accepted as "k" 72% of the time. Now it is 2%.
+
+Real children, as a check on the engine rather than on letter names: 1,311 short
+words cut from sentences read aloud by 47 children aged 6 and 7
+([speechocean762](https://www.openslr.org/101/), CC BY 4.0, Mandarin speakers
+learning English). Choosing between 60 words, Vosk accepted the right one 85% of
+the time and any one wrong word 0.8%, about the same as for adults in the same
+set (81% and 1%). Words that Vosk could not line up with the sentence were left
+out, which flatters it.
+
+### What this does not show
+
+- **No child under 6, and no child saying letter names, has been tested.** No
+  such recordings could be had without signing up, and the one promising set (11
+  five-year-olds, on Zenodo) refused our network. Generated voices are clear and
+  steady; small children are not. Expect clearly fewer right answers accepted
+  than the table says.
+- Speed on a phone. On a desktop, each of the three tries takes about a tenth of
+  the length of the recording.
+
+### Letter sounds
+
+Still not matched. A system built for the purpose and trained on recordings of
+kindergarten to second-grade children agreed with human judges 85% of the time
+on letter sounds and 90% on names, where humans agreed with each other 95%
+([Black and others](https://www.isi.edu/results/publications/17448/automatically-assessing-the-abcs-verification-of-childrens-spoken-letter-names-and-letter-sounds/))
+[abstract]. So it can be done, but it took children's recordings. Our model's
+dictionary has words, not bare sounds, and the only letter sounds we have to
+test with are 26 robotic clips. Recordings of children, made with their parents'
+consent, would be needed first.
+
+### Upkeep
+
+- `scripts/ear/build.mjs` makes the files from two downloads, each checked
+  against a known SHA-256. `check.sh` and `android.sh` run it, and the build
+  stops with advice if the files are missing.
+- The engine is
+  [lichess's build of vosk-browser](https://github.com/lichess-org/vosk-browser)
+  [full], Apache 2.0. Keep our own copy of both downloads before release, in
+  case they disappear.
+- Apache 2.0 asks us to pass on the licence text, so the app needs a page of
+  licences before release.
 
 ## What could come later
 
-On-device recognition as a _celebration trigger only_: if it hears the right
-word, Wiz reacts; if it is unsure, nothing happens. It would never count against
-the child. Test it with real children before shipping.
+- **Reading words aloud.** The model is better at whole words than at letter
+  names, and it could say yes to a child who reads "cat" from the page. No
+  exercise asks for that yet.
+- Trying it with real children, which should come before release.
