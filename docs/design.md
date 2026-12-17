@@ -1,0 +1,45 @@
+# Design: Book Street
+
+The app is the place to judge and change the look. This page says what it means.
+
+- **The street** is home. Books stand as houses, a window lights up for each
+  letter learned, and the open door starts a sitting.
+- **Questions** come from walking in through that door. The books are now so
+  close that their covers fill the screen, and each cover is one answer.
+- **Answers** open like flaps. The right one shows its picture, and then the
+  answer fills the screen. A wrong one opens on a blank page.
+- **Wiz** is a folded ribbon bookmark in the child's favourite colour. He hangs
+  in his own strip, apart from the answers, so that he never hints at one. He
+  unfolds a little with each answer in a sitting, most visibly on wide screens.
+- **The first thing a child does is choose a favourite colour.** Wiz is blank
+  paper until he is given one. The palette on the street leads back there.
+- **One colour sets the rest.** It paints Wiz, the house with the door and one
+  of the answers, and picks a sky and companions that stand apart from it
+  (`crates/lit-core/src/palette.rs`).
+- **Letters and headings** are drawn from the same pen strokes, not a font. A
+  name that cannot be drawn that way uses the device's font.
+- **Every word has a drawing** in `crates/lit-app/assets/pictures.svg`.
+- **Celebrations** come after the answer and show what it means (m for moon).
+- **Rest** is a closed door and a sleeping Wiz; the end of the day is night.
+- **The family lives on the street.** The child stands by the shelf with their
+  name, and the grown-ups' portrait leads to their page. Every choice of skin,
+  hair, beard, headwear and glasses is open to anyone
+  (`crates/lit-app/assets/people.svg`).
+- **The grown-ups' page is a stack of books lying flat**, one for each subject.
+  It has the same paints and outlines as the rest, with words.
+- **An open book appears** on the house Wiz stands on once a story can be read.
+  Story scenes are put together in `crates/lit-app/src/scenes.rs`.
+- **Everyone can use it.** Motion is cut short when the device asks for reduced
+  motion, and everything that can be pressed works with a keyboard.
+
+## How it was chosen
+
+Evan picked Book Street from three candidates, and took the screen-filling
+questions from another, Big Shapes. The third was Inside the Fruit. The working
+sketches were removed once the app replaced them. To see them again:
+
+```sh
+git archive --prefix=old/ e28ad0e design | tar -x -C /tmp
+```
+
+Then open `/tmp/old/design/index.html`.

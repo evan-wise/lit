@@ -3,10 +3,10 @@
 Learn to read. Have fun!
 
 Lit teaches small children to read, from recognising letters to reading short
-words. It works offline, has no ads, and keeps everything on the device.
+stories. It works offline, has no ads, and keeps everything on the device.
 
-**Status:** early version in the Book Street style, for the web and Android. The
-Android build has not been tried on a device yet.
+**Status:** early version, for the web and Android. It has been tried on one
+Android phone and in Chromium. iOS has not been built yet.
 
 ## Run it
 
@@ -38,9 +38,18 @@ scripts/android.sh            # builds target/lit.apk
 scripts/android.sh --install  # and loads it with adb
 ```
 
-It is a test build for 64-bit ARM devices, signed with a debug key. While the
-device is plugged in, `chrome://inspect` on the computer shows the app's
-console. Android System WebView must be version 105 or newer.
+It is a test build for 64-bit ARM devices with Android 7 or newer, signed with a
+debug key. While the device is plugged in, `chrome://inspect` on the computer
+shows the app's console. Android System WebView must be version 105 or newer.
+
+## Check your work
+
+`scripts/check.sh` needs [Biome](https://biomejs.dev) 2.6 as well as Rust.
+`scripts/check.sh --browser` also plays the built app, and needs Node and, once:
+
+```sh
+cd scripts/e2e && npm install && npx playwright install chromium
+```
 
 ## Find your way around
 
@@ -48,10 +57,10 @@ console. Android System WebView must be version 105 or newer.
 | -------------------- | ----------------------------------------------------------------------------------------- |
 | `docs/BRIEF.md`      | What we are building                                                                      |
 | `docs/research/`     | Evidence and decisions on teaching, scheduling, stories, speech, business and engineering |
-| `design/`            | The chosen look, Book Street, and the candidates it came from                             |
+| `docs/design.md`     | The look, Book Street, and what each part of it means                                     |
 | `crates/lit-core/`   | Teaching logic: letters, scheduling, exercises, drawing recognition, stories              |
 | `crates/lit-app/`    | The app                                                                                   |
 | `scripts/android.sh` | Builds the Android app                                                                    |
-| `scripts/check.sh`   | Run before committing                                                                     |
+| `scripts/check.sh`   | Run before committing: formatting, lints and tests                                        |
 | `scripts/e2e/`       | Plays the app in a real browser                                                           |
 | `scripts/voice/`     | Records the app's voice, and makes the placeholder clips                                  |
