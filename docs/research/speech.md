@@ -93,7 +93,8 @@ Researched and measured in December 2026.
 
 **Choice:** Vosk's small US English model (Kaldi, 2020), cut down to about 90
 words, run as WebAssembly. The same files work on the web and in the Android
-app's web view. They add about 26 MB.
+app's web view. They add 24 MB to the Android app (16 to 40 MB), or a 26 MB
+download in a browser.
 
 ### Why this one
 
