@@ -102,6 +102,8 @@ async function drawWonky(letter) {
   await cdp.detach();
 }
 
+/** Whether the letter to trace was showing, for each drawing question. */
+const guides = new Set();
 const SPOKEN = ["NameLetter", "SaySound", "SayWord"];
 /** Does one exercise. `how` is "right", "helped" or "missed". */
 async function answer(how, pen = draw) {
@@ -120,6 +122,7 @@ async function answer(how, pen = draw) {
     if (how === "helped") await button(kind === "SayWord" ? "Hear the sounds" : "Hear the answer").click();
     await button(how === "missed" ? "Not yet" : "Yes").click();
   } else if (kind === "DrawLetter") {
+    guides.add(await play.locator("#draw .guide").count());
     for (let i = 0; i < slips; i++) {
       await draw(target === "l" ? "o" : "l");
       await button("Done").click();
@@ -180,7 +183,7 @@ async function grownUps(...clicks) {
 }
 const skipBreak = async () => {
   await open("Time limits");
-  await button("Skip the break").click();
+  await button("Start a sitting now").click();
 };
 const erase = async () => {
   await open("Time limits");
@@ -294,6 +297,8 @@ for (let i = 0; i < 2; i++) {
 }
 await page.getByText("All done for today").waitFor();
 await shot("DoneForToday");
+await grownUps(skipBreak); // A grown-up may allow one more, for testing.
+await button("Play").waitFor();
 
 // Then start further along, until every kind of exercise has been right, helped and missed.
 const left = new Map();
@@ -324,6 +329,17 @@ for (let drawn = 0, day = 0; drawn < 5; day++) {
   for (let i = 0; i < 10; i++) if ((await answer("right", drawWonky)) === "DrawLetter") drawn++;
 }
 await page.setViewportSize(WIDE);
+
+// Letters learned a while ago come back, to be drawn from memory.
+await grownUps(erase, () => startAt(1));
+await page.evaluate(() => {
+  const p = JSON.parse(localStorage.getItem("lit-progress"));
+  for (const [skill, card] of p.cards) if (skill.kind === "DrawLetter") card.last_day -= 30;
+  localStorage.setItem("lit-progress", JSON.stringify(p));
+});
+await page.reload();
+await button("Play").click();
+for (let i = 0; (await answer("right")) !== "DrawLetter"; i++) assert.ok(i < 9, "no letter to draw from memory");
 
 // Wiz listens. Whatever he hears, no answer is ever marked wrong.
 async function spoken(expected, recogniser, choice = "Wiz listens, with", word = false) {
@@ -471,5 +487,6 @@ console.log("kinds seen:", [...seen].join(", "));
 const untested = [...left].filter(([, l]) => l.length).map(([k, l]) => `${k}: ${l}`);
 console.log("clips played:", clips.size, "| not tested:", untested.join("; ") || "nothing");
 assert.deepEqual(KINDS.filter((k) => !seen.has(k)), [], "kinds never reached");
+assert.deepEqual([...guides].sort(), [0, 1], "traced at first, then from memory");
 assert.deepEqual(problems, []);
 console.log("ok");
