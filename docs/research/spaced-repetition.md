@@ -108,9 +108,10 @@ hear its name and drawing `m` from memory are scheduled separately.
 - "Mastered" means box 3 or above, which takes successes on at least two days.
 - At most four unsettled items (boxes 0 and 1) at a time. Four is the smallest
   number that leaves three others between repeats on a child's first day.
-- Anything new is shown and named before it is ever asked about.
-- A session is 10 exercises. Three sessions a day, at least an hour apart. This
-  is both the spacing plan and the daily screen limit.
+- A new letter is shown and named before it is ever asked about.
+- A session is 10 exercises, or one story read to the end. Three sessions a day,
+  at least an hour apart. This is both the spacing plan and the daily screen
+  limit.
 
 The 3 and 6 exercise lags follow Toppino and DeMesquita. The day intervals are
 conventional and unproven for this age.

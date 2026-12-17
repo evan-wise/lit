@@ -11,8 +11,8 @@
 - **No `unsafe`**, and Clippy warnings fail the check.
 - **Few dependencies**, with the lockfile committed. Each one is download size
   for a family on a slow connection.
-- **Save data carries a version number** from day one. Children's progress must
-  survive updates.
+- **Saved progress carries a version number** from day one. Children's progress
+  must survive updates.
 
 The
 [Rust API guidelines](https://rust-lang.github.io/api-guidelines/checklist.html)
@@ -30,15 +30,17 @@ both. Version 0.8 is in alpha, so the project stays on 0.7.
 - Refer to bundled files with `asset!`, with paths relative to the package.
   [[full]](https://dioxuslabs.com/learn/0.7/essentials/ui/assets)
 - Use signals for state, and keep components small.
-- Anything that touches the browser or device (sound, storage, clock) sits in
-  one `platform` module. That is the part to replace for mobile.
+- Anything that touches the browser or device (sound, microphone, storage,
+  clock) sits in one `platform` module. It works through the web view, so the
+  same code serves the web and Android.
 
 **Offline on the web** needs a service worker, which Dioxus does not generate.
-Installed mobile apps are offline already, since everything is in the bundle.
+Ours is `crates/lit-app/public/offline.js`. Installed mobile apps are offline
+already, since everything is in the bundle.
 
-**Mobile needs tools this machine does not have:** Android Studio with its SDK,
-NDK and Java for Android; a Mac with Xcode for iOS. The proof of concept has
-therefore only been run on the web.
+**Mobile needs extra tools.** Android needs its SDK, NDK and Java, but not
+Android Studio; the README has the steps. iOS needs a Mac with Xcode, so it has
+not been built.
 
 ## Claude Code
 
@@ -46,13 +48,13 @@ From the
 [official best practices](https://code.claude.com/docs/en/best-practices)
 [full]:
 
-| Advice                                            | What we do                                                             |
-| ------------------------------------------------- | ---------------------------------------------------------------------- |
-| Write down only what cannot be read from the code | `CLAUDE.md` holds commands, decisions and traps, and little else       |
-| Give Claude a check that passes or fails          | `scripts/check.sh` runs formatting, lints, tests and the web build     |
-| Enforce rules that have no exceptions             | Use a hook or deny rule, not a sentence in `CLAUDE.md`                 |
-| Ask for evidence, not claims                      | Expect command output or a screenshot                                  |
-| Put procedures in skills                          | None yet. Recording a new set of voice clips is a good first candidate |
+| Advice                                            | What we do                                                                                         |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Write down only what cannot be read from the code | `CLAUDE.md` holds commands, decisions and traps, and little else                                   |
+| Give Claude a check that passes or fails          | `scripts/check.sh` runs formatting, lints and tests; `--browser` also builds and plays the web app |
+| Enforce rules that have no exceptions             | Use a hook or deny rule, not a sentence in `CLAUDE.md`                                             |
+| Ask for evidence, not claims                      | Expect command output or a screenshot                                                              |
+| Put procedures in skills                          | None yet                                                                                           |
 
 **Worth adding when you are ready:** a `Stop` hook, so Claude cannot finish
 while the check fails. It is not switched on, because it would change how your

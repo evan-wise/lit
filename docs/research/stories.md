@@ -43,8 +43,9 @@ Texts are from Project Gutenberg. "Cat-like" means consonant, vowel, consonant.
 | Read aloud, short         | [_The Aesop for Children_](https://www.gutenberg.org/ebooks/19994)                                                                                                                       | 114 to 220 words each, ideal for one sitting                                                 |
 | Read aloud, longer        | [Peter Rabbit](https://www.gutenberg.org/ebooks/14838), [The Three Little Pigs](https://www.gutenberg.org/ebooks/18155), [The Golden Goose Book](https://www.gutenberg.org/ebooks/15661) | Split into parts                                                                             |
 
-First story pack: The Lion and the Mouse, The Crow and the Pitcher, The Hare and
-the Tortoise, The Ants and the Grasshopper, and Smythe's Little Red Riding-Hood.
+Suggested first story pack, not built yet: The Lion and the Mouse, The Crow and
+the Pitcher, The Hare and the Tortoise, The Ants and the Grasshopper, and
+Smythe's Little Red Riding-Hood.
 
 **Leave out or rewrite:** Smythe's Little Match Girl (the child dies), Aesop's
 fables where an animal is eaten as the lesson, and McGuffey passages that mock a

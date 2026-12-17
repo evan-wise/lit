@@ -35,13 +35,16 @@ Reading app for children aged about 3 to 6. The owner's brief is
 
 ## Traps
 
-- The app's look is Book Street. Colours come from the child's favourite through
-  `palette.rs`, as CSS variables; never hard-code a paint in a screen.
-- A new letter keyword or word needs a drawing in `pictures.svg`.
+- The app's look is Book Street (`docs/design.md`). Colours come from the
+  child's favourite through `palette.rs`, as CSS variables; never hard-code a
+  paint in a screen.
+- A new letter keyword or word needs a drawing in `pictures.svg` and voice
+  clips.
 - A new spoken prompt must be added in both `scripts/voice/clips.mjs` and
   `PROMPTS` in `platform.rs`, or it will be missing offline.
-- A new story word needs clips too: `npm run generate -- --stories`. Story words
-  must be ones a child can sound out; a test checks.
+- A new story needs a scene for every page in `scenes.rs`, and clips: in
+  `scripts/voice`, `npm run generate -- --stories`. Story words must be ones a
+  child can sound out. Tests check the scenes and the words.
 - Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
   add to the end of those lists.
 - `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.

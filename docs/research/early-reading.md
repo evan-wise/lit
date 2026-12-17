@@ -141,10 +141,10 @@ unexpected.
 | 4. Short words     | Read and build three-letter words | Read and pick a picture; hear and spell                                                                |
 | 5. Wider spellings | sh, ch, th, ck, then clusters     | Later                                                                                                  |
 | 6. Words on sight  | Read common irregular words       | Later                                                                                                  |
-| 7. Stories         | Read decodable, then real stories | Later                                                                                                  |
+| 7. Stories         | Read decodable, then real stories | Read a decodable story alone, pressing a word for help. Real stories later                             |
 
 Levels overlap. Blending opens once a handful of sounds are known, not after all 26.
-The proof of concept covers levels 1 to 4.
+The app covers levels 1 to 4 and has the first three decodable stories of level 7.
 
 **Letter order:** `m s a t`, `i n f p`, `o d c g`, `l h u b`, `r e k j`,
 `v w x y z q`.
