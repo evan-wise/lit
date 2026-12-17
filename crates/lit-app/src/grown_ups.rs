@@ -12,7 +12,7 @@ use crate::{
     art::Icon,
     letter_shape::Lettering,
     people::{GrownUpPeople, Person},
-    platform,
+    platform::{self, Heard, LastHeard},
     setup::{self, Step},
 };
 
@@ -181,6 +181,76 @@ fn Meter(title: &'static str, score: (usize, usize), children: Element) -> Eleme
     }
 }
 
+/// Lets a grown-up hear for themselves what Wiz's own model makes of a voice.
+#[component]
+fn Trial() -> Element {
+    let mut result = use_signal(|| None::<String>);
+    let mut busy = use_signal(|| false);
+    let test = move |_| async move {
+        if busy() {
+            return;
+        }
+        busy.set(true);
+        result.set(Some(
+            "Listening. Say a letter name, like \u{201c}bee\u{201d}, or a word from the app, \
+             like \u{201c}cat\u{201d}."
+                .to_owned(),
+        ));
+        let (heard, last) = platform::test_listening().await;
+        busy.set(false);
+        result.set(Some(trial_result(heard, last)));
+    };
+    rsx! {
+        div { class: "choices",
+            button { onclick: test, disabled: busy(), "Test Wiz\u{2019}s listening" }
+        }
+        if let Some(text) = result() {
+            p { role: "status", strong { "{text}" } }
+        }
+    }
+}
+
+fn trial_result(heard: Heard, last: Option<LastHeard>) -> String {
+    let seconds = |ms: f64| format!("{:.1} seconds", ms / 1000.0);
+    match (heard, last) {
+        (Heard::Unavailable, _) => {
+            "The microphone is blocked. Allow it for Lit in your device settings.".to_owned()
+        }
+        (Heard::Nothing, _) => {
+            "Wiz didn\u{2019}t hear anyone. Try again a little louder.".to_owned()
+        }
+        (_, None) => {
+            "Wiz\u{2019}s speech model isn\u{2019}t running. Choose it again above.".to_owned()
+        }
+        (_, Some(last)) => {
+            let start = last
+                .started_in
+                .map(|ms| format!(" Getting ready took him {}.", seconds(ms)))
+                .unwrap_or_default();
+            let what = match (last.late.as_deref(), last.failed, last.heard.as_slice()) {
+                (Some("starting"), _, _) => {
+                    "Wiz was still getting ready, so this would count as practice.".to_owned()
+                }
+                (Some(_), _, _) => format!(
+                    "Wiz took longer than {} to decide, so this would count as practice.",
+                    seconds(8000.0)
+                ),
+                (None, true, _) => "Wiz\u{2019}s speech model stopped working. Try choosing it again above.".to_owned(),
+                (None, false, []) => {
+                    "Wiz heard a voice, but no letter or word he knows, so this would count as practice."
+                        .to_owned()
+                }
+                (None, false, words) => format!(
+                    "Wiz heard \u{201c}{}\u{201d}, in {}.",
+                    words.join("\u{201d} or \u{201c}"),
+                    seconds(last.ms)
+                ),
+            };
+            what + &start
+        }
+    }
+}
+
 #[component]
 fn Listening(progress: Signal<Progress>) -> Element {
     let mut model = use_signal(|| false);
@@ -245,6 +315,7 @@ fn Listening(progress: Signal<Progress>) -> Element {
             "is ever marked wrong. He can't judge letter sounds, so those count as practice."
         }
         if listener == Listener::Wiz && model() {
+            Trial {}
             p {
                 "Wiz learned to listen from grown-up voices. He will miss some right answers, which "
                 "count as practice too, and may now and then say yes to one that sounds alike. "

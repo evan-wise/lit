@@ -439,6 +439,15 @@ await spoken("Tried", null, OWN);
 await spoken("Tried", null, OWN, true);
 await says("right");
 await spoken("Unaided", null, OWN, true);
+// A grown-up can hear for themselves what Wiz makes of a voice. With no question
+// on screen, the pretend microphone says "a".
+await button("Home").click();
+await grownUps(
+  () => open("Saying it aloud"),
+  () => button("Test Wiz’s listening").click(),
+  () => page.getByText(/^Wiz heard “a”, in [\d.]+ seconds\. Getting ready took him/).waitFor({ timeout: 20000 }),
+  () => shot("GrownUps-listening-test"),
+);
 assert.equal(await page.evaluate(() => localStorage.getItem("lit-model")), "yes");
 
 // Stories appear once they can be read, or once a grown-up opens them.
