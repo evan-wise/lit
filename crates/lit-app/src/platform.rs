@@ -229,6 +229,30 @@ pub async fn prepare_listening() -> (bool, bool) {
     document::eval(&script).join().await.unwrap_or_default()
 }
 
+/// What Wiz's own model made of the last thing it heard.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct LastHeard {
+    /// Every word it made out.
+    pub heard: Vec<String>,
+    /// From the end of speaking to the answer.
+    pub ms: f64,
+    /// `starting` or `thinking`, if it ran out of time for either.
+    pub late: Option<String>,
+    /// It could not run at all.
+    pub failed: bool,
+    /// How long the model took to start, once it had.
+    pub started_in: Option<f64>,
+}
+
+/// Listens once with Wiz's own model, and says what it made of it.
+pub async fn test_listening() -> (Heard, Option<LastHeard>) {
+    let heard = listen(&["?".to_owned()], true).await;
+    let script = "const w = window.litWiz; const l = w?.last();
+        return l ? { ...l, started_in: w.startedIn() } : null;";
+    let last = document::eval(script).join().await.unwrap_or_default();
+    (heard, last)
+}
+
 /// Chooses or drops Wiz's own speech model.
 pub fn use_model(on: bool) {
     let value = if on { "yes" } else { "no" };

@@ -3,11 +3,18 @@
 // A function that is handed the folder the model is in. See scripts/ear.
 (folder) => {
   const RATE = 16000;
+  // How long to wait for the model to start, and then for an answer.
+  const STARTING = 20000;
+  const THINKING = 8000;
   let worker;
+  // How long starting took, and what was heard last, for a grown-up to look at.
+  let started_in = null;
+  let last = null;
 
   // The page fetches everything, because a worker on Android may not be able to
   // reach the app's own files.
   const start = async () => {
+    const begun = performance.now();
     const get = async (file) => {
       const reply = await fetch(`${folder}/${file}`);
       if (!reply.ok) throw new Error(`${file}: ${reply.status}`);
@@ -31,6 +38,7 @@
     const { ready } = await reply(undefined, { wasm, model }, [wasm, model]);
     URL.revokeObjectURL(url);
     if (!ready) throw new Error("the model did not start");
+    started_in = performance.now() - begun;
     let count = 0;
     return (sound, letter) => reply(++count, { id: count, sound, letter }, [sound.buffer]);
   };
@@ -41,8 +49,12 @@
     return worker;
   };
 
+  const late = (ms) => new Promise((r) => setTimeout(() => r("late"), ms));
+
   return {
     RATE,
+    startedIn: () => started_in,
+    last: () => last,
     ready: () => ask().then(() => true, () => false),
 
     /** Keeps what the microphone hears, in memory, until it is thrown away. */
@@ -74,11 +86,22 @@
       };
     },
 
-    /** Whether the letter's name was heard. Not being sure means no. */
+    /** Whether the letter's name or word was heard. Not being sure means no. */
     async hears(sound, letter) {
-      const slow = new Promise((r) => setTimeout(r, 8000));
-      const answer = ask().then((question) => question(sound, letter));
-      return (await Promise.race([answer, slow]).catch(() => null))?.right ?? false;
+      const begun = performance.now();
+      const question = await Promise.race([ask(), late(STARTING)]).catch(() => null);
+      let reply = question === "late" ? "starting" : null;
+      if (typeof question === "function") {
+        const answer = await Promise.race([question(sound, letter), late(THINKING)]).catch(() => null);
+        reply = answer === "late" ? "thinking" : answer;
+      }
+      last = {
+        heard: reply?.heard ?? [],
+        ms: performance.now() - begun,
+        late: typeof reply === "string" ? reply : null,
+        failed: reply === null,
+      };
+      return reply?.right ?? false;
     },
   };
 }

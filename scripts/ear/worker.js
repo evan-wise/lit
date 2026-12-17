@@ -3,7 +3,7 @@
 //
 // In:  { wasm, model } once, then { id, sound, letter } for each question, where
 //      sound is 16,000 samples a second.
-// Out: { ready }, then { id, right }.
+// Out: { ready }, then { id, right, heard }, where heard is every word made out.
 const RATE = 16000;
 // The model learned from adults. A child's voice is higher, so it is also tried
 // slowed down, which lowers it to something more like theirs.
@@ -54,12 +54,16 @@ addEventListener("message", async ({ data }) => {
     const ready = await engine.then(() => true, () => false);
     return postMessage({ ready });
   }
-  let right = false;
+  const words = new Set();
   try {
     const ear = await engine;
-    right = SPEEDS.some((s) => heard(ear, slowed(data.sound, s)).includes(data.letter));
+    for (const speed of SPEEDS) {
+      for (const word of heard(ear, slowed(data.sound, speed))) if (word) words.add(word);
+      if (words.has(data.letter)) break;
+    }
   } catch {
     // Not being able to tell is the same as not hearing it.
   }
-  postMessage({ id: data.id, right });
+  words.delete("[unk]");
+  postMessage({ id: data.id, right: words.has(data.letter), heard: [...words] });
 });
