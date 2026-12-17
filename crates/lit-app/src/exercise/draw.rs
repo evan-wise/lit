@@ -21,14 +21,22 @@ fn points_attr(stroke: &Stroke) -> String {
 }
 
 /// Draw the letter with a finger. After one miss, the letter appears underneath
-/// to copy, and shows the order to write it in.
+/// to copy, and shows the order to write it in. Copying beside it is as good as
+/// going over it: only the shape is judged, never the place.
 #[component]
 pub fn Draw(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
     let mut ink = use_signal(Vec::<Stroke>::new);
-    let mut pen_down = use_signal(|| false);
+    // Which stroke each finger is drawing. A hand resting on the screen makes a
+    // stroke of its own instead of dragging the letter about.
+    let mut fingers = use_signal(Vec::<(i32, usize)>::new);
     let mut helped = use_signal(|| false);
     let letter = skill.letter();
 
+    let mut rub_out = move || {
+        ink.write().clear();
+        fingers.write().clear();
+    };
+    let mut lift = move |e: PointerEvent| fingers.write().retain(|f| f.0 != e.pointer_id());
     let check = move |_| {
         let Some(reading) = Reading::new(&ink.read()) else {
             return;
@@ -39,7 +47,7 @@ pub fn Draw(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
             (false, true) => ondone(Outcome::Missed),
             (false, false) => {
                 helped.set(true);
-                ink.write().clear();
+                rub_out();
                 say(["say_try_again".to_owned(), format!("name_{letter}")]);
             }
         }
@@ -51,16 +59,19 @@ pub fn Draw(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
         svg {
             id: "draw",
             onpointerdown: move |e| {
-                pen_down.set(true);
+                lift(e.clone());
+                fingers.write().push((e.pointer_id(), ink.read().len()));
                 ink.write().push(vec![point(&e)]);
             },
             onpointermove: move |e| {
-                if pen_down() && let Some(stroke) = ink.write().last_mut() {
-                    stroke.push(point(&e));
+                let finger = fingers.read().iter().copied().find(|f| f.0 == e.pointer_id());
+                if let Some((_, stroke)) = finger {
+                    ink.write()[stroke].push(point(&e));
                 }
             },
-            onpointerup: move |_| pen_down.set(false),
-            onpointerleave: move |_| pen_down.set(false),
+            onpointerup: lift,
+            onpointercancel: lift,
+            onpointerleave: lift,
             // The paper: lines to write on, and the letter to copy if needed.
             svg {
                 view_box: "{middle - 80.0} -18 160 176",
@@ -89,7 +100,7 @@ pub fn Draw(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
             }
         }
         div { class: "bar",
-            button { class: "block p1", aria_label: "Rub out", onclick: move |_| ink.write().clear(), Icon { name: "rubber" } }
+            button { class: "block p1", aria_label: "Rub out", onclick: move |_| rub_out(), Icon { name: "rubber" } }
             button { class: "block p2", aria_label: "Done", onclick: check, Icon { name: "tick" } }
         }
     }
