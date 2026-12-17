@@ -27,6 +27,8 @@ Reading app for children aged about 3 to 6. The owner's brief is
   or are the thing being taught.
 - Never mark a spoken answer wrong automatically. The device may listen, but
   only to say yes, and only if a grown-up has turned it on.
+- A backwards letter that makes a different letter (`b`/`d`, `p`/`q`) never
+  counts: the child gets the letter to copy. A backwards `s` is still an `s`.
 - Letters are always drawn from `letter-strokes.txt`, not a font: most fonts
   have a two-storey `a` and `g`, which is not what children write.
 - A grown-up sets the app up: household, PIN, the child's name and pictures. The
