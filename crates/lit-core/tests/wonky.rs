@@ -549,3 +549,19 @@ fn a_tap_is_not_a_letter() {
     assert!(Reading::new(&[vec![(5.0, 5.0)]]).is_none());
     assert!(Reading::new(&[]).is_none());
 }
+
+/// A `3` looks a lot like an `s`, but is not one. Other digits can come close to
+/// a letter when wobbly (a `5` and an `s`), so a few may pass.
+#[test]
+fn digits_are_not_letters() {
+    let mut passed = Vec::new();
+    for digit in "23456789".chars() {
+        for seed in 0..TRIES {
+            let drawing = draw(digit, &WONKY, seed);
+            passed.extend(LETTERS.filter(|c| passes(&drawing, *c)).map(|c| (digit, c)));
+        }
+    }
+    println!("digits passed as letters: {passed:?}");
+    assert!(passed.iter().all(|p| p.0 != '3'), "{passed:?}");
+    assert!(passed.len() * 40 <= 8 * TRIES as usize, "{passed:?}");
+}

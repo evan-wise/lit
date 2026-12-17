@@ -55,8 +55,14 @@ const OTHER_WAYS: [(char, &str); 4] = [
     ),
 ];
 
+/// Digits that are not letters, but that a drawing may be more like: a `3` is not
+/// an `s`. Never asked for, only compared with. `0` and `1` are left out, as a
+/// child's `o` and `l` look just like them.
+const RIVALS: &str = "23456789";
+
 static LETTERS: LazyLock<Vec<(char, Shape)>> = LazyLock::new(|| {
     ('a'..='z')
+        .chain(RIVALS.chars())
         .map(|c| (c, strokes(c)))
         .chain(OTHER_WAYS.map(|(c, paths)| (c, from_paths(paths))))
         .filter_map(|(c, s)| Some((c, Shape::new(&s)?)))
@@ -65,7 +71,7 @@ static LETTERS: LazyLock<Vec<(char, Shape)>> = LazyLock::new(|| {
 
 /// What a drawing looks like.
 pub struct Reading {
-    /// Every letter, and how far the drawing is from it.
+    /// Every letter and rival, and how far the drawing is from it.
     misfits: Vec<(char, f32)>,
     ink: f32,
 }
