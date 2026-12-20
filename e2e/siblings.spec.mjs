@@ -116,6 +116,27 @@ async function everyoneIsThere(app, playing, waiting, door) {
       await app.button(name).click({ trial: true });
   }
 }
+/** A grown-up's recordings belong to the whole family. */
+const recordings = (page, add) =>
+  page.evaluate(
+    (add) =>
+      new Promise((done, fail) => {
+        const opening = indexedDB.open("lit-voice", 1);
+        opening.onupgradeneeded = () => opening.result.createObjectStore("takes");
+        opening.onerror = () => fail(opening.error);
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const takes = db.transaction("takes", "readwrite").objectStore("takes");
+          if (add) takes.put(new Blob(["sound"], { type: "audio/wav" }), add);
+          const keys = takes.getAllKeys();
+          keys.onsuccess = () => {
+            db.close();
+            done(keys.result);
+          };
+        };
+      }),
+    add,
+  );
 /** The child whose turn it is stands in front, with their name. */
 const turn = (page) => page.locator(".child-tag");
 
@@ -301,6 +322,7 @@ test("a grown-up changes, erases and removes one child only", async ({
   await add(app, "Bo");
   await add(app, "Cy");
   const { "lit-progress": ada } = await saved(page);
+  await recordings(page, "say_hello");
 
   // Asking about one child is not a yes for another.
   await app.open("Time limits");
@@ -331,6 +353,7 @@ test("a grown-up changes, erases and removes one child only", async ({
   const after = await saved(page);
   expect(after["lit-progress"]).toBe(ada);
   expect(Object.keys(after).filter((k) => k.endsWith("-1"))).toEqual([]);
+  expect(await recordings(page)).toEqual(["say_hello"]);
 
   // A new child never inherits from one who was removed.
   await app.open("Your family");
