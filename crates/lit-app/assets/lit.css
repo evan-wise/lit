@@ -181,11 +181,18 @@ button.block:active { filter: brightness(.92); }
 .lettering { display: flex; flex-wrap: wrap; align-items: center; column-gap: .3em; }
 .lettering .letters { height: 1.76em; width: auto; max-width: 100%; margin: -.12em -.06em; }
 .lettering.typed { font-weight: 800; line-height: 1.76; }
-.corner.child-tag { left: calc(1vmin + var(--cut-left)); bottom: 0; max-width: 56vw; font-size: 7vmin; }
+.corner.children { left: calc(1vmin + var(--cut-left)); bottom: 0; }
+.child-tag { display: block; max-width: 56vw; font-size: 7vmin; }
 .child-tag > span { display: flex; align-items: flex-end; }
 .child-tag .person { width: 21vmin; flex: none; }
 .child-tag .lettering { flex-wrap: nowrap; margin-bottom: -.1em; min-width: 0; }
 .child-tag .lettering > span { min-width: 0; }
+/* With brothers or sisters: whose turn it is stands in front, over their name. */
+.children.several { display: flex; align-items: flex-end; padding-bottom: 11vmin; max-width: calc(100vw - 36vmin - var(--cut-left) - var(--cut-right)); }
+.several .child-tag { flex: none; max-width: none; position: relative; z-index: 1; }
+.several .child-tag .person { width: 23vmin; }
+.several .child-tag .lettering { position: absolute; left: 1vmin; top: 100%; margin: -.1em 0 0; width: max-content; max-width: 60vw; }
+.several .waiting { flex: 0 1 15vmin; min-width: 0; margin-left: -1vmin; }
 .corner.grown-ups { right: calc(1vmin + var(--cut-right)); bottom: 0; }
 .corner.grown-ups .person { width: 18vmin; }
 .hop { animation: jump .5s cubic-bezier(.3, 1.4, .6, 1); }
@@ -260,6 +267,12 @@ button.block:active { filter: brightness(.92); }
 .spot .letters { height: 80%; }
 .keypad .zero { grid-column: span 2; }
 .keypad .back { background: var(--page); }
+/* Whose page it is, when there are several children */
+.whose { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--line); background: var(--ink); border-top: var(--line) solid var(--ink); }
+.whose .block { container-type: normal; background: var(--page); align-content: end; padding-top: .5em; }
+.whose .person { width: max(64px, 13vmin); }
+.whose strong { justify-self: stretch; padding: .3em .4em; background: var(--page); border-top: var(--line) solid var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adult .whose .block[aria-pressed=true], .whose .block[aria-pressed=true] strong { background: #ffd21f; box-shadow: none; }
 /* Their own page: a stack of books lying flat */
 .office { overflow: auto; }
 .office header { display: flex; align-items: flex-end; justify-content: center; height: max(150px, 30vmin); padding-top: 3vmin; position: relative; }

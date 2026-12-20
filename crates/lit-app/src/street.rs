@@ -6,7 +6,7 @@ use lit_core::{family::Family, letters::LETTERS, progress::Availability};
 use crate::{
     art::{Icon, Mood, Wiz},
     letter_shape::LetterShape,
-    people::GrownUpPeople,
+    people::{GrownUpPeople, Person},
     platform::say,
     setup::ChildTag,
 };
@@ -111,6 +111,7 @@ pub fn Street(
     /// Letters the child knows. Their windows are lit.
     known: Vec<char>,
     family: Family,
+    onplayas: EventHandler<u32>,
     /// Whether any story is open yet.
     stories: bool,
     onstart: EventHandler<()>,
@@ -123,6 +124,12 @@ pub fn Street(
     let open = matches!(availability, Availability::Ready { .. });
     let night = availability == Availability::DoneForToday;
     let mood = if open { Mood::Happy } else { Mood::Asleep };
+    let waiting: Vec<_> = family
+        .children()
+        .iter()
+        .filter(|c| c.id != family.child().id)
+        .map(|c| (c.id, c.name.clone(), c.look))
+        .collect();
     let press = move |()| {
         if open {
             entering.set(true);
@@ -174,10 +181,27 @@ pub fn Street(
                     p { class: "corner note", "All done for today." }
                 },
             }
-            button { class: "corner child-tag", aria_label: "{family.name}", onclick: move |_| waves += 1,
-                // A new key starts the hop again.
-                for n in [waves()] {
-                    span { key: "{n}", class: if n > 0 { "hop" }, ChildTag { family: family.clone() } }
+            div { class: if family.children().len() > 1 { "corner children several" } else { "corner children" },
+                button { class: "child-tag", aria_label: "{family.child().name}", onclick: move |_| waves += 1,
+                    // A new key starts the hop again.
+                    for n in [waves()] {
+                        span { key: "{n}", class: if n > 0 { "hop" }, ChildTag { child: family.child().clone() } }
+                    }
+                }
+                // Brothers and sisters wait behind for their turn.
+                for (id , name , look) in waiting {
+                    button {
+                        key: "{id}",
+                        class: "waiting",
+                        aria_label: "{name}",
+                        onclick: move |_| {
+                            if !entering() {
+                                waves += 1;
+                                onplayas(id);
+                            }
+                        },
+                        Person { look, child: true }
+                    }
                 }
             }
             button { class: "corner grown-ups", aria_label: "Grown-ups", onclick: move |_| ongrownups(()),

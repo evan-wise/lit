@@ -55,8 +55,8 @@ pub fn GrownUpLooks(family: Signal<Family>, onback: Option<Callback>, onnext: Ca
 /// Done together with the child, so the choices speak for themselves.
 #[component]
 pub fn ChildLook(family: Signal<Family>, onback: Option<Callback>, onnext: Callback) -> Element {
-    let name = family.read().name.clone();
-    let child = family.read().child;
+    let name = family.read().child().name.clone();
+    let child = family.read().child().look;
     rsx! {
         div { class: "adult split",
             div { class: "aside",
@@ -65,7 +65,7 @@ pub fn ChildLook(family: Signal<Family>, onback: Option<Callback>, onnext: Callb
                 p { "Choose this part together." }
             }
             div { class: "panel",
-                Wardrobe { look: child, child: true, onchange: move |look| family.write().child = look }
+                Wardrobe { look: child, child: true, onchange: move |look| family.write().child_mut().look = look }
                 Ways { onback, onnext: Some(onnext) }
             }
         }

@@ -7,16 +7,13 @@ mod voice;
 
 pub use voice::*;
 
+use std::collections::HashMap;
+
 use dioxus::prelude::*;
-use lit_core::{
-    family::Family,
-    progress::{Clock, Progress},
-};
+use lit_core::{family::Family, progress::Clock};
 use web_time::{SystemTime, UNIX_EPOCH};
 
-const SAVE_KEY: &str = "lit-progress";
-const COLOUR_KEY: &str = "lit-colour";
-const FAMILY_KEY: &str = "lit-family";
+use crate::players::{self, FAMILY_KEY, Player};
 
 /// Lets something be seen before moving on.
 pub async fn wait(ms: u32) {
@@ -44,49 +41,78 @@ pub fn keep_offline() {
 
 /// What the device remembers from last time.
 pub struct Saved {
-    pub progress: Progress,
     pub offset_mins: i32,
-    /// The favourite colour, once one has been chosen.
-    pub colour: Option<String>,
     /// Missing until a grown-up has set the app up.
     pub family: Option<Family>,
+    /// One for each child.
+    pub players: Vec<Player>,
 }
 
 pub async fn load() -> Saved {
-    let script = format!(
-        "return [localStorage.getItem('{SAVE_KEY}') ?? '', -new Date().getTimezoneOffset(),
-            localStorage.getItem('{COLOUR_KEY}'), localStorage.getItem('{FAMILY_KEY}') ?? ''];"
-    );
-    let (text, offset_mins, colour, family) = document::eval(&script)
-        .join::<(String, i32, Option<String>, String)>()
+    let script = "return [-new Date().getTimezoneOffset(), { ...localStorage }];";
+    let (offset_mins, saved) = document::eval(script)
+        .join::<(i32, HashMap<String, String>)>()
         .await
         .unwrap_or_default();
+    let (family, players) = players::read(&saved);
     Saved {
-        progress: serde_json::from_str(&text).unwrap_or_default(),
         offset_mins,
-        colour,
-        family: serde_json::from_str(&family).ok().filter(Family::complete),
+        family,
+        players,
     }
 }
 
-pub fn save_colour(hex: &str) {
-    let hex = serde_json::to_string(hex).unwrap_or_default();
-    document::eval(&format!("localStorage.setItem('{COLOUR_KEY}', {hex});"));
+pub fn save_colour(player: &Player) {
+    store(vec![(
+        Player::colour_key(player.child),
+        player.colour.clone(),
+    )]);
 }
 
-pub fn save(progress: &Progress) {
-    store(SAVE_KEY, progress);
+pub fn save(player: &Player) {
+    store(vec![(
+        Player::progress_key(player.child),
+        Some(json(&player.progress)),
+    )]);
 }
 
 pub fn save_family(family: &Family) {
-    store(FAMILY_KEY, family);
+    store(vec![(FAMILY_KEY.to_owned(), Some(json(family)))]);
 }
 
-fn store(key: &str, value: &impl serde::Serialize) {
-    let text = serde_json::to_string(value).unwrap_or_default();
-    // Encoded twice: once as the saved text, once as a JavaScript string.
-    let text = serde_json::to_string(&text).unwrap_or_default();
-    document::eval(&format!("localStorage.setItem('{key}', {text});"));
+/// Saves the family together with everything of one child's.
+pub fn save_child(family: &Family, player: &Player) {
+    store(vec![
+        (
+            Player::progress_key(player.child),
+            Some(json(&player.progress)),
+        ),
+        (Player::colour_key(player.child), player.colour.clone()),
+        (FAMILY_KEY.to_owned(), Some(json(family))),
+    ]);
+}
+
+/// Saves the family without a child who has been removed, and forgets the child.
+pub fn forget_child(family: &Family, child: u32) {
+    store(vec![
+        (FAMILY_KEY.to_owned(), Some(json(family))),
+        (Player::progress_key(child), None),
+        (Player::colour_key(child), None),
+    ]);
+}
+
+fn json(value: &impl serde::Serialize) -> String {
+    serde_json::to_string(value).unwrap_or_default()
+}
+
+/// Saves or forgets several things in one go, so that closing the app cannot come
+/// in between.
+fn store(entries: Vec<(String, Option<String>)>) {
+    let entries = json(&entries);
+    document::eval(&format!(
+        "for (const [key, text] of {entries})
+            text === null ? localStorage.removeItem(key) : localStorage.setItem(key, text);"
+    ));
 }
 
 pub fn clock(offset_mins: i32) -> Clock {

@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 use lit_core::{
-    family::Family,
+    family::{Child, Family},
     progress::{Clock, Listener, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
     skill::Stage,
     stories::STORIES,
@@ -12,7 +12,9 @@ use crate::{
     art::Icon,
     letter_shape::Lettering,
     people::{GrownUpPeople, Person},
-    platform, recording,
+    platform,
+    players::Player,
+    recording,
     setup::{self, Step},
 };
 
@@ -43,31 +45,57 @@ pub fn Volume(
 
 #[component]
 pub fn GrownUps(
-    progress: Signal<Progress>,
-    colour: Signal<Option<String>>,
+    player: Signal<Player>,
     family: Family,
     clock: Clock,
     onhome: EventHandler<()>,
     /// Goes back to some of the setting-up steps.
     onchange: EventHandler<&'static [Step]>,
     onrecord: EventHandler<()>,
+    /// Makes it another child's turn. This page is always about that child.
+    onplayas: EventHandler<u32>,
+    onadd: EventHandler<()>,
+    onremove: EventHandler<u32>,
 ) -> Element {
     let mut change = move |edit: &dyn Fn(&mut Progress)| {
-        edit(&mut progress.write());
-        platform::save(&progress.read());
+        edit(&mut player.write().progress);
+        platform::save(&player.read());
     };
-    let mut erasing = use_signal(|| false);
-    let p = progress.read();
-    let name = family.name.clone();
+    // Which child is about to lose something, so that a yes is never for another.
+    let mut erasing = use_signal(|| None::<u32>);
+    let mut removing = use_signal(|| None::<u32>);
+    let p = &player.read().progress;
+    let Child { id, name, look } = family.child().clone();
+    let several = family.children().len() > 1;
 
     rsx! {
         div { class: "adult office",
             header {
                 button { class: "home", aria_label: "Home", onclick: move |_| onhome(()), Icon { name: "home" } }
                 GrownUpPeople { people: family.grown_ups().to_vec() }
-                Person { look: family.child, child: true }
+                if !several {
+                    Person { look, child: true }
+                }
+            }
+            if several {
+                div { class: "whose", role: "group", aria_label: "Whose page",
+                    for child in family.children().to_vec() {
+                        button {
+                            key: "{child.id}",
+                            class: "block",
+                            aria_label: "{child.name}",
+                            aria_pressed: child.id == id,
+                            onclick: move |_| onplayas(child.id),
+                            Person { look: child.look, child: true }
+                            strong { "{child.name}" }
+                        }
+                    }
+                }
             }
             Volume { title: "Progress", paint: "p0", open: true,
+                if several {
+                    p { strong { "This is {name}'s progress. " } "Press another picture to see theirs." }
+                }
                 for stage in Stage::ALL {
                     Meter { title: title(stage), score: p.mastered(stage),
                         button { onclick: move |_| change(&|p| p.start_at(stage, clock)), "Start here" }
@@ -129,17 +157,37 @@ pub fn GrownUps(
                     button { onclick: move |_| onchange(setup::GROWN_UPS), "Change the grown-ups" }
                     button { onclick: move |_| onchange(setup::CHILD), "Change {name}'s name or picture" }
                     button { onclick: move |_| onchange(setup::PIN), "Change the PIN" }
+                    if family.has_room() {
+                        button { onclick: move |_| onadd(()), "Add a brother or sister" }
+                    }
+                    if several {
+                        Sure {
+                            what: "Remove {name} from Lit",
+                            yes: "Yes, remove {name} and everything they have learned",
+                            no: "No, keep {name}",
+                            asking: removing() == Some(id),
+                            onask: move |ask: bool| removing.set(ask.then_some(id)),
+                            onyes: move |()| onremove(id),
+                        }
+                    }
                     label {
-                        "A favorite color that isn't on the palette"
+                        if several {
+                            "A favorite color for {name} that isn't on the palette"
+                        } else {
+                            "A favorite color that isn't on the palette"
+                        }
                         input {
                             r#type: "color",
-                            value: colour().unwrap_or_default(),
+                            value: player.read().colour.clone().unwrap_or_default(),
                             onchange: move |e| {
-                                platform::save_colour(&e.value());
-                                colour.set(Some(e.value()));
+                                player.write().colour = Some(e.value());
+                                platform::save_colour(&player.read());
                             },
                         }
                     }
+                }
+                if several {
+                    p { "Each child has their own questions, favorite color and time limits. On the street, they press their picture when it's their turn." }
                 }
                 p { "Names, pictures, the PIN and every answer stay on this device." }
             }
@@ -150,21 +198,45 @@ pub fn GrownUps(
                     "the day's are used up."
                 }
                 div { class: "choices",
-                    button { onclick: move |_| change(&|p| p.skip_break()), "Start a sitting now" }
-                    if erasing() {
-                        button {
-                            onclick: move |_| {
-                                change(&Progress::erase);
-                                erasing.set(false);
-                            },
-                            "Yes, erase everything {name} has learned"
-                        }
-                        button { onclick: move |_| erasing.set(false), "No, keep it" }
-                    } else {
-                        button { onclick: move |_| erasing.set(true), "Erase all progress" }
+                    button { onclick: move |_| change(&|p| p.skip_break()),
+                        if several { "Start a sitting now for {name}" } else { "Start a sitting now" }
+                    }
+                    Sure {
+                        what: if several { "Erase all of {name}'s progress" } else { "Erase all progress" },
+                        yes: "Yes, erase everything {name} has learned",
+                        no: "No, keep it",
+                        asking: erasing() == Some(id),
+                        onask: move |ask: bool| erasing.set(ask.then_some(id)),
+                        onyes: move |()| change(&Progress::erase),
                     }
                 }
             }
+        }
+    }
+}
+
+/// A button that asks again before doing something that cannot be undone.
+#[component]
+fn Sure(
+    what: String,
+    yes: String,
+    no: String,
+    asking: bool,
+    onask: EventHandler<bool>,
+    onyes: EventHandler<()>,
+) -> Element {
+    rsx! {
+        if asking {
+            button {
+                onclick: move |_| {
+                    onask(false);
+                    onyes(());
+                },
+                "{yes}"
+            }
+            button { onclick: move |_| onask(false), "{no}" }
+        } else {
+            button { onclick: move |_| onask(true), "{what}" }
         }
     }
 }

@@ -5,7 +5,7 @@ mod looks;
 pub mod pin;
 
 use dioxus::prelude::*;
-use lit_core::family::{Family, GrownUp, HOUSEHOLDS, MAX_NAME, household};
+use lit_core::family::{Child, Family, GrownUp, HOUSEHOLDS, MAX_NAME, household};
 
 use crate::{
     art::Icon,
@@ -59,7 +59,7 @@ pub fn Setup(
             _ => at -= 1,
         })
     });
-    let name = family.read().name.clone();
+    let name = family.read().child().name.clone();
 
     match steps[at()] {
         Step::Household => rsx! {
@@ -110,9 +110,9 @@ pub fn Setup(
                         spellcheck: "false",
                         maxlength: MAX_NAME as i64,
                         initial_value: "{name}",
-                        oninput: move |e| family.write().set_name(&e.value()),
+                        oninput: move |e| family.write().child_mut().set_name(&e.value()),
                         onkeydown: move |e| {
-                            if e.key() == Key::Enter && !family.read().name.is_empty() {
+                            if e.key() == Key::Enter && !family.read().child().name.is_empty() {
                                 next(());
                             }
                         },
@@ -191,9 +191,9 @@ fn Households(chosen: Vec<GrownUp>, onpick: EventHandler<usize>) -> Element {
 
 /// The child's picture, with their name if it is known.
 #[component]
-pub fn ChildTag(family: Family) -> Element {
+pub fn ChildTag(child: Child) -> Element {
     rsx! {
-        Person { look: family.child, child: true }
-        Lettering { text: family.name }
+        Person { look: child.look, child: true }
+        Lettering { text: child.name }
     }
 }

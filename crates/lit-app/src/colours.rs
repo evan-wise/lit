@@ -15,6 +15,8 @@ pub fn Colours(
     chosen: Option<String>,
     onpick: EventHandler<String>,
     ondone: EventHandler<()>,
+    /// Leaves a first choice for another time, when somebody else wants to play.
+    onleave: Option<EventHandler<()>>,
 ) -> Element {
     // Wiz is blank until he is given his first colour.
     let first = use_hook(|| chosen.is_none());
@@ -36,6 +38,8 @@ pub fn Colours(
                     button { class: "small big", aria_label: "Done", onclick: move |_| ondone(()),
                         Icon { name: onward }
                     }
+                } else if let Some(leave) = onleave {
+                    button { class: "small", aria_label: "Home", onclick: move |_| leave(()), Icon { name: "home" } }
                 }
             }
             div { class: "main",
