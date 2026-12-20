@@ -72,3 +72,53 @@ test("a new letter is traced, and later drawn from memory", async ({
   await app.sitting();
   expect(app.traced[0]).toBe(false);
 });
+
+test.describe("on a very small phone", () => {
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 568, height: 320 },
+  ])
+    test(`everything fits ${viewport.width} across`, async ({ app, page }) => {
+      await page.setViewportSize(viewport);
+      const seen = new Set();
+      for (const stage of ["letters", "sounds", "blending", "words"]) {
+        await app.grownUps(app.erase, app.startAt(stage));
+        await app.button("Play").click();
+        for (let i = 0; i < QUESTIONS; i++) {
+          const { kind } = await app.question();
+          if (!seen.has(kind)) {
+            seen.add(kind);
+            for (const button of await page.locator("[data-kind] button").all())
+              await expect(button, kind).toBeInViewport({ ratio: 0.95 });
+          }
+          await app.answer("right");
+        }
+      }
+      expect(seen.size).toBeGreaterThan(6);
+    });
+});
+
+test("the question is said, and said again when asked", async ({
+  app,
+  page,
+}) => {
+  const heard = [];
+  page.on("request", (r) => {
+    const clip = r.url().match(/voice\/(\w+)[^/]*\.mp3/);
+    if (clip) heard.push(clip[1]);
+  });
+  await app.grownUps(app.startAt("sounds"));
+  await app.button("Play").click();
+  let kind;
+  let target;
+  for (;;) {
+    ({ kind, target } = await app.question());
+    if (kind === "FindSound") break;
+    await app.answer("right");
+  }
+  const said = () => heard.filter((c) => c === `sound_${target}`).length;
+  await expect.poll(said).toBeGreaterThan(0);
+  const before = said();
+  await app.button("Hear it again").click();
+  await expect.poll(said).toBeGreaterThan(before);
+});

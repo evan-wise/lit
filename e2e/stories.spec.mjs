@@ -39,3 +39,32 @@ test("a grown-up opens the stories, and the child reads one", async ({
   ).toBeVisible();
   await expect(app.button("Stories")).toHaveCount(0);
 });
+
+test("stories open as a child learns, and stopping early costs nothing", async ({
+  app,
+  page,
+}) => {
+  await app.setUp();
+  await app.grownUps(app.startAt("words"));
+  await expect(
+    app.button("Stories"),
+    "sounds alone are not enough",
+  ).toHaveCount(0);
+  // As if three words had been learned as well as the sounds.
+  await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem("lit-progress"));
+    const [, card] = p.cards.find(([s]) => s.kind === "FindSound");
+    for (const target of ["cat", "dog", "sun"])
+      p.cards.push([{ kind: "ReadWord", target }, card]);
+    localStorage.setItem("lit-progress", JSON.stringify(p));
+  });
+  await page.reload();
+  await app.button("Stories").click();
+  await app.button("The Big Red Bus").click();
+  await page.locator('[data-page="1"]').waitFor();
+  await app.button("Next").click();
+  await page.locator('[data-page="2"]').waitFor();
+  await app.button("Home").click();
+  await expect(app.button("Play")).toBeVisible();
+  await expect(app.button("Stories")).toBeVisible();
+});

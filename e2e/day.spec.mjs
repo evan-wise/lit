@@ -25,3 +25,43 @@ test("a day is three sittings with breaks, unless a grown-up allows more", async
   await app.grownUps(app.skipBreak);
   await expect(app.button("Play")).toBeVisible();
 });
+
+test("breaks end by themselves, and a new day starts afresh", async ({
+  app,
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-03-02T09:00:00") });
+  const later = async (time) => {
+    await page.clock.setFixedTime(new Date(time));
+    await page.reload();
+  };
+  await app.setUp();
+  await app.sitting();
+  await later("2026-03-02T09:50:00");
+  await expect(page.getByText(/^Resting: \d+ min$/)).toBeVisible();
+  await expect(app.button("Closed")).toBeVisible();
+  await later("2026-03-02T10:30:00");
+  await app.sitting();
+  await later("2026-03-02T12:00:00");
+  await app.sitting();
+  await later("2026-03-02T23:50:00");
+  await expect(page.getByText("All done for today")).toBeVisible();
+  await later("2026-03-03T07:00:00");
+  await app.sitting();
+});
+
+test("a child can stop in the middle and go on later", async ({
+  app,
+  page,
+}) => {
+  await app.setUp();
+  await app.button("Play").click();
+  for (let i = 0; i < 3; i++) await app.answer("right");
+  await page.locator("[data-kind]").waitFor();
+  await app.button("Home").click();
+  expect((await app.progress()).history, "only answers count").toHaveLength(3);
+  await page.reload();
+  await app.button("Play").click();
+  for (let i = 3; i < 10; i++) await app.answer("right");
+  await expect(page.getByText("Resting")).toBeVisible();
+});

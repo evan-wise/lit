@@ -131,11 +131,9 @@ test("a recording takes the place of the built-in clip until it is removed", asy
   });
 });
 
-test("the microphone is asked for only to record, and let go on leaving", async ({
-  app,
-  page,
-}) => {
-  await page.addInitScript(() => {
+/** Notes every microphone opened, for `microphone` to look at. */
+const watchMicrophone = (page) =>
+  page.addInitScript(() => {
     window.tracks = [];
     const ask = navigator.mediaDevices.getUserMedia.bind(
       navigator.mediaDevices,
@@ -146,8 +144,15 @@ test("the microphone is asked for only to record, and let go on leaving", async 
       return stream;
     };
   });
-  const states = () =>
-    page.evaluate(() => window.tracks.map((t) => t.readyState));
+const microphone = (page) =>
+  page.evaluate(() => window.tracks.map((t) => t.readyState));
+
+test("the microphone is asked for only to record, and let go on leaving", async ({
+  app,
+  page,
+}) => {
+  await watchMicrophone(page);
+  const states = () => microphone(page);
   await app.setUp();
   await app.grownUps(async () => {
     await app.open(VOICE);
@@ -181,6 +186,59 @@ test("a blocked or silent microphone is explained", async ({ app, page }) => {
     await app.button("Stop").click();
     await page.getByText("Nothing was heard").waitFor();
     await app.button("Record").waitFor();
+    await back(app);
+  });
+});
+
+test("hiding the app lets the microphone go, and recording still works after", async ({
+  app,
+  page,
+}) => {
+  await watchMicrophone(page);
+  await app.setUp();
+  await app.grownUps(async () => {
+    await app.open(VOICE);
+    await app.button("Record your voice").click();
+    await app.button("Record").click();
+    await beep(app);
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", {
+        value: true,
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete document.hidden;
+    });
+    await expect.poll(() => microphone(page)).toEqual(["ended"]);
+    await app.button("Stop").click();
+    await page.getByText("Nothing was heard").waitFor();
+    await recordOne(app);
+    await app.button("Keep").click();
+    await expect(page.getByText("1 of 220 recorded")).toBeVisible();
+    await back(app);
+  });
+});
+
+test("a recording that cannot be saved is not lost without a word", async ({
+  app,
+  page,
+}) => {
+  await app.setUp();
+  await app.grownUps(async () => {
+    await app.open(VOICE);
+    await app.button("Record your voice").click();
+    await recordOne(app);
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = () => {
+        IDBObjectStore.prototype.put = put;
+        throw new DOMException("full", "QuotaExceededError");
+      };
+    });
+    await app.button("Keep").click();
+    await page.getByText("That could not be saved").waitFor();
+    await app.button("Keep").click();
+    await expect(page.getByText("1 of 220 recorded")).toBeVisible();
     await back(app);
   });
 });
