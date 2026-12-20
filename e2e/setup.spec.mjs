@@ -41,7 +41,8 @@ test("a grown-up sets the app up, then the child picks a colour", async ({ app, 
   await app.shot("Home");
 
   const family = await app.family();
-  expect([family.name, family.pin, family.child.hair]).toEqual(["Zara", PIN, "Bunches"]);
+  const [child] = family.children;
+  expect([child.name, family.pin, child.look.hair]).toEqual(["Zara", PIN, "Bunches"]);
   expect(family.grown_ups.map((g) => [g.role, g.look.hair])).toEqual([
     ["Mom", "Long"],
     ["Mom", "Headscarf"],
