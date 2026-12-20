@@ -9,10 +9,10 @@
 //
 //   cd scripts/voice && npm install && npm run generate
 //
-// Clips recorded with record.mjs are never overwritten.
+// Clips recorded in the app and fetched with pull.mjs are never overwritten.
 import { KokoroTTS } from "kokoro-js";
 import text2wav from "text2wav";
-import { PROMPTS, isRecorded, keywords, save as write, stories, storyWords, whole, words } from "./clips.mjs";
+import { clips, isRecorded, readWav, save as write } from "./clips.mjs";
 
 const VOICE = "af_heart";
 
@@ -121,14 +121,6 @@ function hold(audio, rate, secs = 0.6) {
   return out;
 }
 
-/** Reads the 16-bit mono WAV that espeak-ng returns. */
-function wav(bytes) {
-  const v = new DataView(Uint8Array.from(bytes).buffer);
-  const pcm = new Float32Array((v.byteLength - 44) >> 1);
-  for (let i = 0; i < pcm.length; i++) pcm[i] = v.getInt16(44 + i * 2, true) / 32768;
-  return { audio: pcm, sampling_rate: v.getUint32(24, true) };
-}
-
 // Little words as they sound inside a sentence, not as a list would say them.
 const WHOLE = { the: "ðə", a: "ə", is: "ˈɪz", he: "hˈi", i: "ˈI", has: "hˈæz" };
 
@@ -149,45 +141,22 @@ function save(name, audio, rate) {
 const ids = (ipa) => tts.tokenizer(ipa, { truncation: true }).input_ids;
 const LEAD_IN = "lˈɪsən kˈɛɹfəli. ";
 
-async function sayWord(w) {
+async function sayWord(name, w) {
   const text = `Listen carefully. ${w[0].toUpperCase()}${w.slice(1)}.`;
   const options = { voice: VOICE, speed: 0.8 };
   const a = WHOLE[w]
     ? await tts.generate_from_ids(ids(`${LEAD_IN}${WHOLE[w]}.`), options)
     : await tts.generate(text, options);
-  save(`word_${w}`, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
+  save(name, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
 }
-if (!onlySounds && !onlyPrompts) {
-  for (const w of storyWords) await sayWord(w);
-  for (const { id, title, pages } of stories) {
-    for (const [i, text] of [title, ...pages].entries()) {
-      const a = await tts.generate(text, { voice: VOICE, speed: 0.75 });
-      save(i ? `page_${id}_${i}` : `title_${id}`, a.audio, a.sampling_rate);
-    }
-  }
+async function saySentence(name, text, speed) {
+  const a = await tts.generate(text, { voice: VOICE, speed });
+  save(name, a.audio, a.sampling_rate);
 }
-if (!onlySounds && !onlyPrompts && !onlyStories) {
-  for (const [c, ipa] of Object.entries(NAMES)) {
-    const a = await tts.generate_from_ids(ids(`${LEAD_IN}${ipa}.`), { voice: VOICE, speed: 0.8 });
-    save(`name_${c}`, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
-  }
-  for (const w of new Set([...keywords, ...words])) await sayWord(w);
-}
-if (!onlySounds && !onlyStories) {
-  for (const [n, text] of Object.entries(PROMPTS)) {
-    if (onlyPrompts && !onlyPrompts.includes(n)) continue;
-    const a = await tts.generate(text, { voice: VOICE, speed: 0.9 });
-    save(`say_${n}`, a.audio, a.sampling_rate);
-  }
-}
-if (onlyPrompts) {
-  console.log(JSON.stringify(report));
-  process.exit();
-}
-const exact = async (name, code, shape = (audio) => audio) => {
-  const a = wav(await text2wav(`[[${code}]]`, { voice: "en-us+f2", speed: 90 }));
+async function exact(name, code, shape = (audio) => audio) {
+  const a = readWav(await text2wav(`[[${code}]]`, { voice: "en-us+f2", speed: 90 }));
   save(name, shape(a.audio, a.sampling_rate), a.sampling_rate);
-};
+}
 // Alone, these come out silent or clipped. Voiced stops cannot be said without a
 // trace of vowel, so they get the shortest one; the others are looped to length.
 const ALONE = { b: "b@", d: "d@", g: "g@", j: "dZ@", l: "l::", n: "n::", r: "3:" };
@@ -200,11 +169,26 @@ const SHAPE = {
   n: hold,
   r: hold,
 };
-if (!onlyStories) {
-  for (const [c, code] of Object.entries({ ...SOUNDS, ...ALONE })) {
-    await exact(`sound_${c}`, code, SHAPE[c]);
-  }
-  for (const w of words) await exact(`slow_${w}`, stretch(w));
+
+/** How to make each kind of clip, by how its name begins. */
+const MAKE = {
+  say: (name, _, text) => saySentence(name, text, 0.9),
+  title: (name, _, text) => saySentence(name, text, 0.75),
+  page: (name, _, text) => saySentence(name, text, 0.75),
+  word: sayWord,
+  async name(name, c) {
+    const a = await tts.generate_from_ids(ids(`${LEAD_IN}${NAMES[c]}.`), { voice: VOICE, speed: 0.8 });
+    save(name, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
+  },
+  sound: (name, c) => exact(name, ALONE[c] ?? SOUNDS[c], SHAPE[c]),
+  slow: (name, w) => exact(name, stretch(w)),
+};
+for (const { name, group, text } of clips) {
+  const [kind, ...rest] = name.split("_");
+  const which = rest.join("_");
+  if (onlySounds && kind !== "sound" && kind !== "slow") continue;
+  if (onlyStories && !/stor(y|ies)/i.test(group)) continue;
+  if (onlyPrompts && !(kind === "say" && onlyPrompts.includes(which))) continue;
+  await MAKE[kind](name, which, text);
 }
-for (const w of storyWords.filter((w) => !whole.includes(w))) await exact(`slow_${w}`, stretch(w));
 console.log(JSON.stringify(report));

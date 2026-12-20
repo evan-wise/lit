@@ -1,0 +1,253 @@
+//! Everything the app says out loud, one clip at a time: its name, its words and
+//! how to say them. The one list of clips: the recorder in the app, the offline
+//! copy and the placeholder generator (`scripts/voice`) all read it.
+
+use std::collections::BTreeSet;
+
+use crate::{
+    letters::LETTERS,
+    stories::{self, STORIES, TAUGHT_WHOLE},
+    words::WORDS,
+};
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Clip {
+    /// Names its file, and is what `say` is given.
+    pub name: String,
+    pub group: &'static str,
+    pub text: String,
+    /// How to say it.
+    pub hint: String,
+}
+
+/// The instructions. Each clip is called `say_` and the name here.
+const PROMPTS: [(&str, &str); 22] = [
+    ("hello", "Hello! I'm Wiz."),
+    ("colour", "Which color do you like best?"),
+    ("find", "Find"),
+    ("find_sound", "Which letter says"),
+    ("draw", "Can you draw"),
+    ("name_it", "What is this letter called?"),
+    ("say_sound", "What sound does this make?"),
+    ("starts_with", "Which one starts with"),
+    ("blend", "Listen, and find the picture."),
+    ("read", "Read the word. Which picture is it?"),
+    ("read_aloud", "Can you read this word out loud?"),
+    ("spell", "Can you build the word"),
+    ("this_is", "This is"),
+    ("it_says", "It says"),
+    ("yes", "Yes!"),
+    ("great", "You did it!"),
+    ("try_again", "Try again."),
+    ("look", "Look, it's this one."),
+    (
+        "story",
+        "Can you read this one? Press a word if you need help.",
+    ),
+    ("the_end", "The end! You read a whole story!"),
+    ("rest", "Time for a rest. See you soon!"),
+    ("done", "All done for today. See you tomorrow!"),
+];
+
+const HOLD: &str = "Hold it for about a second.";
+const SHORT: &str = "Very short. No “uh” after it.";
+
+/// How to say a letter's sound without turning it into a syllable.
+fn sound_hint(ch: char) -> String {
+    let how = match ch {
+        'b' => "Very short. Let go before it turns into “buh”.",
+        'd' => "Very short. Let go before it turns into “duh”.",
+        'g' => "Very short. Let go before it turns into “guh”.",
+        'j' => "Very short. Let go before it turns into “juh”.",
+        'c' | 'k' => SHORT,
+        'h' => "Just breath, no voice.",
+        'm' => "Lips closed. Hold it for about a second.",
+        'p' => "Just a puff of air. No “uh” after it.",
+        'q' => "“kw”, short.",
+        'r' => "“rrr”, not “er” or “ruh”. Hold it for about a second.",
+        't' => "Just a tap of air. No “uh” after it.",
+        'w' => "Round lips, short. Not “wuh”.",
+        'x' => "“ks”, short.",
+        'y' => "Short. Not “yuh”.",
+        _ => HOLD,
+    };
+    let place = if ch == 'x' { "at the end of" } else { "in" };
+    let keyword = crate::letters::find(ch).map_or("", |l| l.keyword);
+    format!("The sound, as {place} {keyword}. {how}")
+}
+
+fn clip(group: &'static str, name: String, text: &str, hint: &str) -> Clip {
+    Clip {
+        name,
+        group,
+        text: text.to_owned(),
+        hint: hint.to_owned(),
+    }
+}
+
+fn whole(group: &'static str, word: &str) -> Clip {
+    let hint = match word {
+        "a" => "As in “a cat”, not the letter's name.",
+        "i" => "As in “I am”.",
+        "the" => "As in “the cat”.",
+        _ => "Clear and natural, a little slow.",
+    };
+    clip(group, format!("word_{word}"), word, hint)
+}
+
+fn stretched(group: &'static str, word: &str) -> Clip {
+    let parts: Vec<String> = word.chars().map(String::from).collect();
+    clip(
+        group,
+        format!("slow_{word}"),
+        &parts.join(" - "),
+        &format!("Say “{word}” in slow motion. Run the sounds together if you can."),
+    )
+}
+
+/// Every clip, in the order that is easiest to record: whole sentences to warm up,
+/// and the letter sounds, which take the most care, last.
+pub fn clips() -> Vec<Clip> {
+    let prompts = PROMPTS.iter().map(|(name, text)| {
+        // Some run straight into another clip, such as "Find" and then "m".
+        let hint = if text.ends_with(['.', '!', '?']) {
+            "Warm and unhurried."
+        } else {
+            "A letter or word follows this, so keep your voice up at the end."
+        };
+        clip("Instructions", format!("say_{name}"), text, hint)
+    });
+
+    let taught: BTreeSet<&str> = WORDS
+        .iter()
+        .map(|w| w.text)
+        .chain(LETTERS.iter().map(|l| l.keyword))
+        .collect();
+    let in_stories: BTreeSet<String> = STORIES.iter().flat_map(stories::words).collect();
+    let only_whole = |w: &String| !taught.contains(w.as_str());
+    let only_stretched =
+        |w: &&String| !TAUGHT_WHOLE.contains(&w.as_str()) && !WORDS.iter().any(|t| t.text == **w);
+
+    let tales = STORIES.iter().flat_map(|s| {
+        let title = clip(
+            "Stories",
+            format!("title_{}", s.id),
+            s.title,
+            "The name of the story.",
+        );
+        let pages = s.pages.iter().zip(1..).map(|(text, n)| {
+            let name = format!("page_{}_{n}", s.id);
+            clip(
+                "Stories",
+                name,
+                text,
+                "Read it to a child: slow and full of fun.",
+            )
+        });
+        std::iter::once(title).chain(pages)
+    });
+    let alphabet = || 'a'..='z';
+
+    prompts
+        .chain(taught.iter().map(|w| whole("Words", w)))
+        .chain(WORDS.iter().map(|w| stretched("Stretched words", w.text)))
+        .chain(tales)
+        .chain(
+            in_stories
+                .iter()
+                .filter(|w| only_whole(w))
+                .map(|w| whole("Story words", w)),
+        )
+        .chain(
+            in_stories
+                .iter()
+                .filter(only_stretched)
+                .map(|w| stretched("Stretched story words", w)),
+        )
+        .chain(alphabet().map(|c| {
+            clip(
+                "Letter names",
+                format!("name_{c}"),
+                &c.to_ascii_uppercase().to_string(),
+                "The letter's name, as in the alphabet song.",
+            )
+        }))
+        .chain(alphabet().map(|c| {
+            clip(
+                "Letter sounds",
+                format!("sound_{c}"),
+                &c.to_string(),
+                &sound_hint(c),
+            )
+        }))
+        .collect()
+}
+
+/// Where to go after recording clip `at`: the next one still missing, going back
+/// round to the start, or nowhere once all are done.
+pub fn next_missing(clips: &[Clip], at: usize, done: impl Fn(&str) -> bool) -> Option<usize> {
+    (at + 1..clips.len())
+        .chain(0..=at.min(clips.len().saturating_sub(1)))
+        .find(|&i| clips.get(i).is_some_and(|c| !done(&c.name)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn there_is_a_built_in_clip_for_each_and_no_others() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../lit-app/assets/voice");
+        let files: BTreeSet<String> = std::fs::read_dir(folder)
+            .unwrap()
+            .map(|f| f.unwrap().file_name().into_string().unwrap())
+            .collect();
+        let clips = clips();
+        let wanted: BTreeSet<String> = clips.iter().map(|c| format!("{}.mp3", c.name)).collect();
+        assert_eq!(wanted.len(), clips.len(), "a name is used twice");
+        assert_eq!(wanted, files);
+    }
+
+    #[test]
+    fn stories_can_say_every_word() {
+        let names: BTreeSet<String> = clips().into_iter().map(|c| c.name).collect();
+        for word in STORIES.iter().flat_map(stories::words) {
+            for clip in stories::saying(&word) {
+                assert!(names.contains(&clip), "{clip}");
+            }
+        }
+    }
+
+    #[test]
+    fn groups_are_not_split_up() {
+        let mut groups: Vec<_> = clips().iter().map(|c| c.group).collect();
+        groups.dedup();
+        assert_eq!(groups.len(), groups.iter().collect::<BTreeSet<_>>().len());
+    }
+
+    #[test]
+    fn letter_sounds_come_with_advice() {
+        assert_eq!(
+            sound_hint('x'),
+            "The sound, as at the end of fox. “ks”, short."
+        );
+        assert_eq!(
+            sound_hint('b'),
+            "The sound, as in bear. Very short. Let go before it turns into “buh”."
+        );
+    }
+
+    #[test]
+    fn recording_moves_on_to_what_is_missing() {
+        let clips = &clips()[..4];
+        let next = |at, done: &[usize]| {
+            next_missing(clips, at, |name| {
+                done.iter().any(|&i| clips[i].name == name)
+            })
+        };
+        assert_eq!(next(0, &[0]), Some(1));
+        assert_eq!(next(0, &[0, 1]), Some(2));
+        assert_eq!(next(3, &[1, 2, 3]), Some(0), "back round to the start");
+        assert_eq!(next(3, &[0, 1, 2, 3]), None);
+    }
+}

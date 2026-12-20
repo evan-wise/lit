@@ -2,10 +2,10 @@
   "name": "lit-voice",
   "private": true,
   "type": "module",
-  "description": "Records and generates voice clips. Not part of the app.",
+  "description": "Makes the built-in voice clips. Not part of the app.",
   "scripts": {
     "generate": "node generate.mjs",
-    "record": "node record.mjs"
+    "pull": "node pull.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",

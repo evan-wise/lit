@@ -13,4 +13,5 @@ pub mod schedule;
 pub mod skill;
 pub mod stories;
 pub mod strokes;
+pub mod voice;
 pub mod words;

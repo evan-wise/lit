@@ -123,18 +123,6 @@ pub fn letters(story: &Story) -> BTreeSet<char> {
         .collect()
 }
 
-/// Every voice clip the stories use.
-pub fn clips() -> BTreeSet<String> {
-    let spoken = |s: &Story| {
-        let pages = (1..=s.pages.len()).map(|n| format!("page_{}_{n}", s.id));
-        pages
-            .chain([format!("title_{}", s.id)])
-            .chain(words(s).flat_map(|w| saying(&w)))
-            .collect::<Vec<_>>()
-    };
-    STORIES.iter().flat_map(spoken).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
