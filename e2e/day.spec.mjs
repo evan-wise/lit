@@ -11,7 +11,10 @@ test("a day is three sittings with breaks, unless a grown-up allows more", async
   await expect(page.getByText("Resting")).toBeVisible();
   await app.shot("Resting");
   await page.reload();
-  await expect(page.getByText("Resting"), "closing the app is no way round it").toBeVisible();
+  await expect(
+    page.getByText("Resting"),
+    "closing the app is no way round it",
+  ).toBeVisible();
 
   for (let i = 0; i < 2; i++) {
     await app.grownUps(app.skipBreak);

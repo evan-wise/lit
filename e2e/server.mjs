@@ -20,10 +20,15 @@ const TYPES = {
 /** Port 0 picks a free one. */
 export async function serve(port = 0) {
   const server = createServer((req, res) => {
-    const path = join(ROOT, new URL(req.url, "http://x").pathname.replace(/\/$/, "/index.html"));
+    const path = join(
+      ROOT,
+      new URL(req.url, "http://x").pathname.replace(/\/$/, "/index.html"),
+    );
     if (!path.startsWith(ROOT) || !existsSync(path) || !statSync(path).isFile())
       return res.writeHead(404).end();
-    res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" });
+    res.writeHead(200, {
+      "content-type": TYPES[extname(path)] ?? "application/octet-stream",
+    });
     createReadStream(path).pipe(res);
   });
   await new Promise((done) => server.listen(port, done));
@@ -40,7 +45,9 @@ export async function serve(port = 0) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!existsSync(join(ROOT, "index.html"))) {
-    console.error("Build the app first: cd crates/lit-app && dx build --platform web --release");
+    console.error(
+      "Build the app first: cd crates/lit-app && dx build --platform web --release",
+    );
     process.exit(1);
   }
   await serve(Number(process.env.PORT));

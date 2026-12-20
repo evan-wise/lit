@@ -10,7 +10,7 @@ const VOICE: Asset = asset!("/assets/voice", AssetOptions::folder());
 /// Gets the voice ready. Must come before anything else here.
 pub fn prepare_voice() {
     let script = include_str!("voice.js");
-    document::eval(&format!("window.litVoice ??= ({script})('{VOICE}');"));
+    document::eval(&format!("{script}\nwindow.litVoice ??= voice('{VOICE}');"));
 }
 
 /// Where each built-in clip is, to be stored for offline use.

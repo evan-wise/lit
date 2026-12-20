@@ -9,9 +9,9 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - `scripts/check.sh --browser`: also plays the built app in a browser.
 - `npm test -- stories`: plays only the browser tests in `e2e/stories.spec.mjs`,
   on the app as last built. Page and console errors fail a test.
-- `npm install` sets up a pre-commit hook that formats staged Rust (rustfmt) and
-  Markdown (Biome). In a worktree use `HUSKY=0 npm install`: the hook setting is
-  shared by every checkout.
+- `npm install` sets up a pre-commit hook that formats what is staged: Rust with
+  rustfmt, the rest with Biome. In a worktree use `HUSKY=0 npm install`: the
+  hook setting is shared by every checkout.
 - `cd crates/lit-app && dx serve`: run the app. `dx` must be the same version as
   the `dioxus` library (0.7.10).
 - `scripts/android.sh`: build `target/lit.apk`. Our manifest, activity and icon

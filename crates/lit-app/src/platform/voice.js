@@ -1,8 +1,8 @@
 // The app's voice: plays clips, and records a grown-up's own to use instead.
 //
-// A function that is handed the folder of built-in clips. Recordings are kept in
+// Handed the folder of built-in clips. Recordings are kept in
 // this device's own database and go nowhere else.
-(folder) => {
+const voice = (folder) => {
   const RATE = 48000;
   const LONGEST = RATE * 30;
 
@@ -69,21 +69,31 @@
     const frame = RATE / 100;
     const level = [];
     for (let i = 0; i + frame <= audio.length; i += frame)
-      level.push(Math.sqrt(audio.subarray(i, i + frame).reduce((t, x) => t + x * x, 0) / frame));
+      level.push(
+        Math.sqrt(
+          audio.subarray(i, i + frame).reduce((t, x) => t + x * x, 0) / frame,
+        ),
+      );
     const sorted = [...level].sort((a, b) => a - b);
     const floor = sorted[Math.floor(sorted.length * 0.1)] ?? 0;
     const top = sorted.at(-1) ?? 0;
     if (top < 0.003) return null;
-    const loud = (x) => x > Math.min(Math.max(floor * 3, top * 0.03), top * 0.5);
+    const loud = (x) =>
+      x > Math.min(Math.max(floor * 3, top * 0.03), top * 0.5);
     const start = Math.max(0, level.findIndex(loud) - 5) * frame;
-    const end = Math.min(level.length, level.length - [...level].reverse().findIndex(loud) + 11) * frame;
+    const end =
+      Math.min(
+        level.length,
+        level.length - [...level].reverse().findIndex(loud) + 11,
+      ) * frame;
     return audio.subarray(start, end);
   };
 
   /** A 16-bit mono WAV, with the loudest moment always equally loud. */
   const wav = (audio, peak) => {
     const bytes = new DataView(new ArrayBuffer(44 + audio.length * 2));
-    const text = (at, s) => [...s].forEach((c, i) => bytes.setUint8(at + i, c.charCodeAt(0)));
+    const text = (at, s) =>
+      [...s].forEach((c, i) => bytes.setUint8(at + i, c.charCodeAt(0)));
     text(0, "RIFF");
     bytes.setUint32(4, 36 + audio.length * 2, true);
     text(8, "WAVEfmt ");
@@ -96,7 +106,9 @@
     bytes.setUint16(34, 16, true);
     text(36, "data");
     bytes.setUint32(40, audio.length * 2, true);
-    audio.forEach((x, i) => bytes.setInt16(44 + i * 2, (x / peak) * 0.85 * 32767, true));
+    audio.forEach((x, i) =>
+      bytes.setInt16(44 + i * 2, (x / peak) * 0.85 * 32767, true),
+    );
     return new Blob([bytes], { type: "audio/wav" });
   };
 
@@ -119,7 +131,12 @@
   const open = async () => {
     const now = visit;
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      audio: {
+        channelCount: 1,
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
     });
     const ctx = new AudioContext({ sampleRate: RATE });
     const let_go = () => {
@@ -130,7 +147,9 @@
       const code = `registerProcessor("tape", class extends AudioWorkletProcessor {
         process([[sound]]) { if (sound) this.port.postMessage(sound.slice()); return true; }
       })`;
-      const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+      const url = URL.createObjectURL(
+        new Blob([code], { type: "text/javascript" }),
+      );
       await ctx.audioWorklet.addModule(url);
       URL.revokeObjectURL(url);
       await ctx.resume();
@@ -146,14 +165,22 @@
     tape.port.onmessage = ({ data }) => {
       if (!pieces) return;
       if (pieces.length * data.length < LONGEST) pieces.push(data);
-      loud = Math.max(data.reduce((m, x) => Math.max(m, Math.abs(x)), 0), loud * 0.99);
-      document.querySelector(".level")?.style.setProperty("--loud", Math.min(1, loud * 1.4));
+      loud = Math.max(
+        data.reduce((m, x) => Math.max(m, Math.abs(x)), 0),
+        loud * 0.99,
+      );
+      document
+        .querySelector(".level")
+        ?.style.setProperty("--loud", Math.min(1, loud * 1.4));
     };
     ctx.createMediaStreamSource(stream).connect(tape);
     mic = { stream, ctx };
   };
   // Nothing goes on listening while the app is out of sight.
-  document.addEventListener("visibilitychange", () => document.hidden && close());
+  document.addEventListener(
+    "visibilitychange",
+    () => document.hidden && close(),
+  );
 
   return {
     say: (names) => play(names.map(find)),
@@ -162,7 +189,8 @@
     async record() {
       hush();
       take = null;
-      if (mic?.stream.getTracks().some((t) => t.readyState === "ended")) close();
+      if (mic?.stream.getTracks().some((t) => t.readyState === "ended"))
+        close();
       try {
         if (!mic) await open();
       } catch {
@@ -237,4 +265,4 @@
       return true;
     },
   };
-}
+};

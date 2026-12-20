@@ -9,7 +9,7 @@
   },
   "lint-staged": {
     "*.rs": "scripts/rustfmt-files.sh",
-    "*.md": "biome format --write --no-errors-on-unmatched"
+    "*.{md,js,mjs,css,json}": "biome format --write --no-errors-on-unmatched"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

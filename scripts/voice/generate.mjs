@@ -127,7 +127,10 @@ const WHOLE = { the: "ðə", a: "ə", is: "ˈɪz", he: "hˈi", i: "ˈI", has: "h
 const onlySounds = process.argv.includes("--sounds");
 const onlyStories = process.argv.includes("--stories");
 // For a new prompt: npm run generate -- --prompts=hello,colour
-const onlyPrompts = process.argv.find((a) => a.startsWith("--prompts="))?.slice(10).split(",");
+const onlyPrompts = process.argv
+  .find((a) => a.startsWith("--prompts="))
+  ?.slice(10)
+  .split(",");
 const tts = onlySounds
   ? null
   : await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
@@ -154,12 +157,22 @@ async function saySentence(name, text, speed) {
   save(name, a.audio, a.sampling_rate);
 }
 async function exact(name, code, shape = (audio) => audio) {
-  const a = readWav(await text2wav(`[[${code}]]`, { voice: "en-us+f2", speed: 90 }));
+  const a = readWav(
+    await text2wav(`[[${code}]]`, { voice: "en-us+f2", speed: 90 }),
+  );
   save(name, shape(a.audio, a.sampling_rate), a.sampling_rate);
 }
 // Alone, these come out silent or clipped. Voiced stops cannot be said without a
 // trace of vowel, so they get the shortest one; the others are looped to length.
-const ALONE = { b: "b@", d: "d@", g: "g@", j: "dZ@", l: "l::", n: "n::", r: "3:" };
+const ALONE = {
+  b: "b@",
+  d: "d@",
+  g: "g@",
+  j: "dZ@",
+  l: "l::",
+  n: "n::",
+  r: "3:",
+};
 const SHAPE = {
   b: (a, rate) => clip(a, rate, 0.15),
   d: (a, rate) => clip(a, rate, 0.15),
@@ -177,7 +190,10 @@ const MAKE = {
   page: (name, _, text) => saySentence(name, text, 0.75),
   word: sayWord,
   async name(name, c) {
-    const a = await tts.generate_from_ids(ids(`${LEAD_IN}${NAMES[c]}.`), { voice: VOICE, speed: 0.8 });
+    const a = await tts.generate_from_ids(ids(`${LEAD_IN}${NAMES[c]}.`), {
+      voice: VOICE,
+      speed: 0.8,
+    });
     save(name, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
   },
   sound: (name, c) => exact(name, ALONE[c] ?? SOUNDS[c], SHAPE[c]),

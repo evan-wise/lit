@@ -1,6 +1,9 @@
 import { PIN, expect, test } from "./app.mjs";
 
-test("a grown-up sets the app up, then the child picks a colour", async ({ app, page }) => {
+test("a grown-up sets the app up, then the child picks a colour", async ({
+  app,
+  page,
+}) => {
   await page.goto("/");
   await app.button("Mom and Dad").waitFor();
   await app.shot("Setup-household");
@@ -33,7 +36,9 @@ test("a grown-up sets the app up, then the child picks a colour", async ({ app, 
   await app.button("Next").click();
 
   await app.button("blue").waitFor();
-  await expect(app.button("Done"), "a colour must be chosen first").toHaveCount(0);
+  await expect(app.button("Done"), "a colour must be chosen first").toHaveCount(
+    0,
+  );
   await app.shot("Colours-first");
   await app.button("blue").click();
   await app.button("Done").click();
@@ -42,14 +47,21 @@ test("a grown-up sets the app up, then the child picks a colour", async ({ app, 
 
   const family = await app.family();
   const [child] = family.children;
-  expect([child.name, family.pin, child.look.hair]).toEqual(["Zara", PIN, "Bunches"]);
+  expect([child.name, family.pin, child.look.hair]).toEqual([
+    "Zara",
+    PIN,
+    "Bunches",
+  ]);
   expect(family.grown_ups.map((g) => [g.role, g.look.hair])).toEqual([
     ["Mom", "Long"],
     ["Mom", "Headscarf"],
   ]);
 });
 
-test("the child's colour is remembered and can be changed", async ({ app, page }) => {
+test("the child's colour is remembered and can be changed", async ({
+  app,
+  page,
+}) => {
   await app.setUp();
   await page.reload();
   await app.button("Choose a colour").click();

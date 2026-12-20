@@ -49,7 +49,10 @@ test.describe("on a phone", () => {
   });
 });
 
-test("a new letter is traced, and later drawn from memory", async ({ app, page }) => {
+test("a new letter is traced, and later drawn from memory", async ({
+  app,
+  page,
+}) => {
   while (!app.traced.length) {
     await app.sitting();
     await app.grownUps(app.skipBreak);
@@ -60,7 +63,8 @@ test("a new letter is traced, and later drawn from memory", async ({ app, page }
   // As if the letters had been learned a month ago.
   await page.evaluate(() => {
     const p = JSON.parse(localStorage.getItem("lit-progress"));
-    for (const [skill, card] of p.cards) if (skill.kind === "DrawLetter") card.last_day -= 30;
+    for (const [skill, card] of p.cards)
+      if (skill.kind === "DrawLetter") card.last_day -= 30;
     localStorage.setItem("lit-progress", JSON.stringify(p));
   });
   await page.reload();

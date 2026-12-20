@@ -18,7 +18,11 @@ self.addEventListener("message", (e) => {
 });
 
 self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET" || !e.request.url.startsWith(self.location.origin)) return;
+  if (
+    e.request.method !== "GET" ||
+    !e.request.url.startsWith(self.location.origin)
+  )
+    return;
   e.respondWith(
     (async () => {
       const cache = await open();

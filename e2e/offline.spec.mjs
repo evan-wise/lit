@@ -2,7 +2,9 @@ import { readdirSync } from "node:fs";
 import { test as base, expect } from "./app.mjs";
 import { serve } from "./server.mjs";
 
-const CLIPS = readdirSync(new URL("../crates/lit-app/assets/voice", import.meta.url));
+const CLIPS = readdirSync(
+  new URL("../crates/lit-app/assets/voice", import.meta.url),
+);
 
 /** This test has its own server, so that it can be switched off. */
 const test = base.extend({
@@ -25,9 +27,13 @@ test("with no connection, the app still opens and speaks", async ({
   await app.setUp();
   const kept = () =>
     page.evaluate(async () =>
-      (await (await caches.open("lit")).keys()).map((r) => r.url.split("/").at(-1)),
+      (await (await caches.open("lit")).keys()).map((r) =>
+        r.url.split("/").at(-1),
+      ),
     );
-  await expect.poll(kept, { timeout: 30_000 }).toEqual(expect.arrayContaining(CLIPS));
+  await expect
+    .poll(kept, { timeout: 30_000 })
+    .toEqual(expect.arrayContaining(CLIPS));
 
   await server.stop();
   await context.setOffline(true);

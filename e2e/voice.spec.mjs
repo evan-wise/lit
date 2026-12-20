@@ -3,13 +3,21 @@ import { expect, test } from "./app.mjs";
 
 test.use({
   permissions: ["microphone"],
-  launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+  launchOptions: {
+    args: [
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+    ],
+  },
 });
 
 const VOICE = "Wiz's voice";
 const back = (app) => app.button("Back to the grown-ups' page").click();
 const shown = (app, text) =>
-  app.page.locator(".words").getByRole("img", { name: text, exact: true }).waitFor();
+  app.page
+    .locator(".words")
+    .getByRole("img", { name: text, exact: true })
+    .waitFor();
 
 /** Notes whose voice is heard, "mine" or "built-in", in `window.heard`. */
 const listen = (page) =>
@@ -44,7 +52,9 @@ async function beep(app) {
   await app.button("Stop").waitFor();
   const level = app.page.locator(".level");
   await expect
-    .poll(() => level.evaluate((e) => Number(e.style.getPropertyValue("--loud"))))
+    .poll(() =>
+      level.evaluate((e) => Number(e.style.getPropertyValue("--loud"))),
+    )
     .toBeGreaterThan(0.1);
 }
 
@@ -55,7 +65,10 @@ async function recordOne(app, start = "Record") {
   await app.button("Keep").waitFor();
 }
 
-test("a recording takes the place of the built-in clip until it is removed", async ({ app, page }) => {
+test("a recording takes the place of the built-in clip until it is removed", async ({
+  app,
+  page,
+}) => {
   await listen(page);
   await app.setUp();
   expect(await voiceOfPalette(app)).toBe("built-in");
@@ -118,17 +131,23 @@ test("a recording takes the place of the built-in clip until it is removed", asy
   });
 });
 
-test("the microphone is asked for only to record, and let go on leaving", async ({ app, page }) => {
+test("the microphone is asked for only to record, and let go on leaving", async ({
+  app,
+  page,
+}) => {
   await page.addInitScript(() => {
     window.tracks = [];
-    const ask = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    const ask = navigator.mediaDevices.getUserMedia.bind(
+      navigator.mediaDevices,
+    );
     navigator.mediaDevices.getUserMedia = async (wanted) => {
       const stream = await ask(wanted);
       window.tracks.push(...stream.getTracks());
       return stream;
     };
   });
-  const states = () => page.evaluate(() => window.tracks.map((t) => t.readyState));
+  const states = () =>
+    page.evaluate(() => window.tracks.map((t) => t.readyState));
   await app.setUp();
   await app.grownUps(async () => {
     await app.open(VOICE);

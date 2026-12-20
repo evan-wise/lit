@@ -16,10 +16,19 @@ const SPOKEN = ["NameLetter", "SaySound", "SayWord"];
 const OUTCOMES = { right: "Unaided", helped: "Helped", missed: "Missed" };
 
 const strokes = Object.fromEntries(
-  readFileSync(new URL("../crates/lit-core/src/letter-strokes.txt", import.meta.url), "utf8")
+  readFileSync(
+    new URL("../crates/lit-core/src/letter-strokes.txt", import.meta.url),
+    "utf8",
+  )
     .trim()
     .split("\n")
-    .map((l) => [l[0], l.slice(1).split("|").map((s) => s.trim())]),
+    .map((l) => [
+      l[0],
+      l
+        .slice(1)
+        .split("|")
+        .map((s) => s.trim()),
+    ]),
 );
 
 /** `app` fails its test if the page reports any error. It starts with nothing saved. */
@@ -34,7 +43,10 @@ export const test = base.extend({
 function watch(page) {
   const problems = [];
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+  page.on(
+    "console",
+    (m) => m.type() === "error" && problems.push(`console: ${m.text()}`),
+  );
   page.on("response", (r) => {
     if (r.status() >= 400 && !r.url().endsWith("favicon.ico"))
       problems.push(`${r.status()} ${r.url()}`);
@@ -74,7 +86,9 @@ export class App {
     ]) {
       await this.page.setViewportSize(size);
       await this.page.waitForTimeout(900); // For anything moving to settle.
-      await this.page.screenshot({ path: join(process.env.SHOTS, `${name}-${way}.png`) });
+      await this.page.screenshot({
+        path: join(process.env.SHOTS, `${name}-${way}.png`),
+      });
     }
     await this.page.setViewportSize(before);
   }
@@ -112,7 +126,8 @@ export class App {
       has: this.page.getByRole("img", { name: title, exact: true }),
     });
     await book.waitFor();
-    if (!(await book.evaluate((b) => b.open))) await book.locator("summary").click();
+    if (!(await book.evaluate((b) => b.open)))
+      await book.locator("summary").click();
   }
 
   // Things to do in `grownUps`.
@@ -144,7 +159,8 @@ export class App {
     const { page } = this;
     const { kind, target } = await this.question();
     const choices = page.locator("[data-kind] [data-choice]");
-    const choice = (text) => page.locator(`[data-kind] [data-choice="${text}"]`);
+    const choice = (text) =>
+      page.locator(`[data-kind] [data-choice="${text}"]`);
     // A new letter is shown before it is asked about.
     const asked = choices.or(page.locator("#draw")).or(this.button("Yes"));
     await asked.or(this.button("Next")).first().waitFor();
@@ -157,7 +173,9 @@ export class App {
     const slips = { right: 0, helped: 1, missed: 2 }[how];
     if (SPOKEN.includes(kind)) {
       if (how === "helped")
-        await this.button(kind === "SayWord" ? "Hear the sounds" : "Hear the answer").click();
+        await this.button(
+          kind === "SayWord" ? "Hear the sounds" : "Hear the answer",
+        ).click();
       await this.button(how === "missed" ? "Not yet" : "Yes").click();
     } else if (kind === "DrawLetter") {
       this.traced.push((await page.locator("#draw .guide").count()) > 0);
@@ -170,7 +188,9 @@ export class App {
         await this.button("Done").click();
       }
     } else if (kind === "SpellWord") {
-      const tiles = await choices.evaluateAll((els) => els.map((e) => e.dataset.choice));
+      const tiles = await choices.evaluateAll((els) =>
+        els.map((e) => e.dataset.choice),
+      );
       const bad = tiles.find((c) => !target.includes(c));
       for (let i = 0; i < slips; i++) await choice(bad).click();
       if (how !== "missed") for (const c of target) await choice(c).click();
@@ -187,11 +207,15 @@ export class App {
     const before = (await this.progress())?.history.length ?? 0;
     await this.button("Next").click();
     await page.waitForFunction(
-      (n) => JSON.parse(localStorage.getItem("lit-progress"))?.history.length === n,
+      (n) =>
+        JSON.parse(localStorage.getItem("lit-progress"))?.history.length === n,
       before + 1,
     );
     const { skill, outcome } = (await this.progress()).history.at(-1);
-    expect({ skill, outcome }).toEqual({ skill: { kind, target }, outcome: OUTCOMES[how] });
+    expect({ skill, outcome }).toEqual({
+      skill: { kind, target },
+      outcome: OUTCOMES[how],
+    });
     return kind;
   }
 
@@ -199,7 +223,8 @@ export class App {
   async sitting(hows = ["right"], pen) {
     const kinds = [];
     await this.button("Play").click();
-    for (let i = 0; i < QUESTIONS; i++) kinds.push(await this.answer(hows[i % hows.length], pen));
+    for (let i = 0; i < QUESTIONS; i++)
+      kinds.push(await this.answer(hows[i % hows.length], pen));
     await this.button("Grown-ups").waitFor();
     return kinds;
   }
@@ -209,7 +234,10 @@ export class App {
     return this.page.evaluate(
       (paths) =>
         paths.map((d) => {
-          const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          const p = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "path",
+          );
           p.setAttribute("d", d);
           return Array.from({ length: 25 }, (_, i) =>
             p.getPointAtLength((p.getTotalLength() * i) / 24),
@@ -254,7 +282,10 @@ export class App {
       await touch("touchStart", line[0]);
       for (const [i, p] of line.entries()) {
         if (i > 8 && i < 14)
-          await touch(i === 9 ? "touchStart" : "touchMove", p, [hand[0], hand[1] + i / 4]);
+          await touch(i === 9 ? "touchStart" : "touchMove", p, [
+            hand[0],
+            hand[1] + i / 4,
+          ]);
         else if (i === 14) await touch("touchEnd", p);
         else await touch("touchMove", p);
       }

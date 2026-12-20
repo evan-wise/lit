@@ -122,11 +122,14 @@ const recordings = (page, add) =>
     (add) =>
       new Promise((done, fail) => {
         const opening = indexedDB.open("lit-voice", 1);
-        opening.onupgradeneeded = () => opening.result.createObjectStore("takes");
+        opening.onupgradeneeded = () =>
+          opening.result.createObjectStore("takes");
         opening.onerror = () => fail(opening.error);
         opening.onsuccess = () => {
           const db = opening.result;
-          const takes = db.transaction("takes", "readwrite").objectStore("takes");
+          const takes = db
+            .transaction("takes", "readwrite")
+            .objectStore("takes");
           if (add) takes.put(new Blob(["sound"], { type: "audio/wav" }), add);
           const keys = takes.getAllKeys();
           keys.onsuccess = () => {

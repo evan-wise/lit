@@ -21,7 +21,11 @@ function trim(audio, rate) {
   const frame = Math.round(rate * 0.01);
   const level = [];
   for (let i = 0; i + frame <= audio.length; i += frame)
-    level.push(Math.sqrt(audio.slice(i, i + frame).reduce((t, x) => t + x * x, 0) / frame));
+    level.push(
+      Math.sqrt(
+        audio.slice(i, i + frame).reduce((t, x) => t + x * x, 0) / frame,
+      ),
+    );
   const sorted = level.toSorted((a, b) => a - b);
   const floor = sorted[Math.floor(sorted.length * 0.1)] ?? 0;
   const top = sorted.at(-1) ?? 0;
@@ -41,7 +45,9 @@ export function save(name, audio, rate) {
   mkdirSync(OUT, { recursive: true });
   writeFileSync(
     new URL(`${name}.mp3`, OUT),
-    Buffer.concat([enc.encodeBuffer(pcm), enc.flush()].map((b) => Buffer.from(b))),
+    Buffer.concat(
+      [enc.encodeBuffer(pcm), enc.flush()].map((b) => Buffer.from(b)),
+    ),
   );
   return +(cut.length / rate).toFixed(2);
 }
@@ -56,6 +62,7 @@ export function saveMaster(name, wav) {
 export function readWav(bytes) {
   const v = new DataView(Uint8Array.from(bytes).buffer);
   const audio = new Float32Array((v.byteLength - 44) >> 1);
-  for (let i = 0; i < audio.length; i++) audio[i] = v.getInt16(44 + i * 2, true) / 32768;
+  for (let i = 0; i < audio.length; i++)
+    audio[i] = v.getInt16(44 + i * 2, true) / 32768;
   return { audio, sampling_rate: v.getUint32(24, true) };
 }

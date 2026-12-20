@@ -2,7 +2,10 @@ import { PIN, expect, test } from "./app.mjs";
 
 test.beforeEach(({ app }) => app.setUp());
 
-test("the grown-ups' page stays shut without the PIN", async ({ app, page }) => {
+test("the grown-ups' page stays shut without the PIN", async ({
+  app,
+  page,
+}) => {
   const books = page.locator("details");
   const typed = (n) => page.getByRole("status", { name: `${n} of 4 numbers` });
   await app.button("Grown-ups").click();
@@ -24,7 +27,9 @@ test("a sum replaces a forgotten PIN", async ({ app, page }) => {
   await app.button("Grown-ups").click();
   await app.button("Forgot your PIN?").click();
   await app.shot("Gate-forgotten");
-  const sum = await page.getByRole("img", { name: /^What is/ }).getAttribute("aria-label");
+  const sum = await page
+    .getByRole("img", { name: /^What is/ })
+    .getAttribute("aria-label");
   const [a, b] = sum.match(/\d+/g);
   await page.keyboard.type(String(a * b));
   await page.getByText("numbers that open the grown-ups' page").waitFor();
@@ -47,7 +52,10 @@ test("the PIN can be changed", async ({ app }) => {
   expect((await app.family()).pin).toBe("1470");
 });
 
-test("the child's name can be changed, or left alone", async ({ app, page }) => {
+test("the child's name can be changed, or left alone", async ({
+  app,
+  page,
+}) => {
   await app.grownUps(
     () => app.open("Your family"),
     () => app.button("Change Zara's name or picture").click(),

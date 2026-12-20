@@ -16,20 +16,33 @@ const APP = "app.lit.reading";
 
 /** Opens a way to the web view inside the app. Returns the port it is on. */
 function reachPhone() {
-  const sdk = join(process.env.ANDROID_HOME ?? join(homedir(), "Android/Sdk"), "platform-tools/adb");
-  const adb = (...args) => execFileSync(existsSync(sdk) ? sdk : "adb", args, { encoding: "utf8" }).trim();
+  const sdk = join(
+    process.env.ANDROID_HOME ?? join(homedir(), "Android/Sdk"),
+    "platform-tools/adb",
+  );
+  const adb = (...args) =>
+    execFileSync(existsSync(sdk) ? sdk : "adb", args, {
+      encoding: "utf8",
+    }).trim();
   let pid;
   try {
     pid = adb("shell", "pidof", APP);
   } catch {
-    throw new Error("Lit isn't running. Plug in one phone, allow USB debugging, and open Lit on it.");
+    throw new Error(
+      "Lit isn't running. Plug in one phone, allow USB debugging, and open Lit on it.",
+    );
   }
-  const port = adb("forward", "tcp:0", `localabstract:webview_devtools_remote_${pid}`);
+  const port = adb(
+    "forward",
+    "tcp:0",
+    `localabstract:webview_devtools_remote_${pid}`,
+  );
   process.on("exit", () => adb("forward", "--remove", `tcp:${port}`));
   return port;
 }
 
-const port = process.argv.find((a) => a.startsWith("--port="))?.slice(7) ?? reachPhone();
+const port =
+  process.argv.find((a) => a.startsWith("--port="))?.slice(7) ?? reachPhone();
 const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
 const page = pages.find((p) => p.type === "page");
 if (!page) throw new Error("No open page was found.");
@@ -50,7 +63,9 @@ function run(act, ...args) {
       if (reply.id !== id) return;
       socket.removeEventListener("message", hear);
       const wrong = reply.error ?? reply.result.exceptionDetails;
-      wrong ? fail(new Error(JSON.stringify(wrong))) : done(reply.result.result.value);
+      wrong
+        ? fail(new Error(JSON.stringify(wrong)))
+        : done(reply.result.result.value);
     };
     socket.addEventListener("message", hear);
     const params = { expression, awaitPromise: true, returnByValue: true };
@@ -61,7 +76,10 @@ function run(act, ...args) {
 const names = await run(() => window.litVoice?.recorded() ?? []);
 const known = new Set(clips.map((c) => c.name));
 for (const name of names.filter((n) => known.has(n))) {
-  const wav = Buffer.from(await run((n) => window.litVoice.copy(n), name), "base64");
+  const wav = Buffer.from(
+    await run((n) => window.litVoice.copy(n), name),
+    "base64",
+  );
   const { audio, sampling_rate } = readWav(wav);
   saveMaster(name, wav);
   console.log(name, save(name, audio, sampling_rate), "seconds");
