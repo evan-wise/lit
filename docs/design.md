@@ -25,6 +25,9 @@ The app is the place to judge and change the look. This page says what it means.
   name, and the grown-ups' portrait leads to their page. Every choice of skin,
   hair, beard, headwear and glasses is open to anyone
   (`crates/lit-app/assets/people.svg`).
+- **Brothers and sisters stand there too**, always in sight. The one whose turn
+  it is stands in front, bigger and named, and the street wears their colour.
+  Pressing another child makes it their turn, with no PIN and nothing to read.
 - **The grown-ups' page is a stack of books lying flat**, one for each subject.
   It has the same paints and outlines as the rest, with words.
 - **An open book appears** on the house Wiz stands on once a story can be read.

@@ -51,6 +51,9 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - A new story needs a scene for every page in `scenes.rs`, and clips: in
   `scripts/voice`, `npm run generate -- --stories`. Story words must be ones a
   child can sound out. Tests check the scenes and the words.
+- Each child's progress and colour are saved under their number: `lit-progress`
+  for the first child, then `lit-progress-1` and so on. A `Player` keeps them
+  together with that number; save through it. Numbers are never used again.
 - Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
   add to the end of those lists.
 - `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.
