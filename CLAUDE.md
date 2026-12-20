@@ -7,8 +7,11 @@ Reading app for children aged about 3 to 6. The owner's brief is
 
 - `scripts/check.sh`: formatting, lints, tests. Run before every commit.
 - `scripts/check.sh --browser`: also plays the built app in a browser.
-- `git ls-files '*.md' | xargs biome check --write`: format Markdown with Biome
-  2.6. Rust uses rustfmt and clippy.
+- `npm test -- stories`: plays only the browser tests in `e2e/stories.spec.mjs`,
+  on the app as last built. Page and console errors fail a test.
+- `npm install` sets up a pre-commit hook that formats staged Rust (rustfmt) and
+  Markdown (Biome). In a worktree use `HUSKY=0 npm install`: the hook setting is
+  shared by every checkout.
 - `cd crates/lit-app && dx serve`: run the app. `dx` must be the same version as
   the `dioxus` library (0.7.10).
 - `scripts/android.sh`: build `target/lit.apk`. Our manifest, activity and icon

@@ -44,12 +44,17 @@ shows the app's console. Android System WebView must be version 105 or newer.
 
 ## Check your work
 
-`scripts/check.sh` needs [Biome](https://biomejs.dev) 2.6 as well as Rust.
-`scripts/check.sh --browser` also plays the built app, and needs Node and, once:
+You need Node as well as Rust. Once:
 
 ```sh
-cd scripts/e2e && npm install && npx playwright install chromium
+npm install                      # also formats what you commit, from then on
+npx playwright install chromium  # for the browser tests
 ```
+
+`scripts/check.sh` checks formatting and lints, and runs the Rust tests. With
+`--browser` it also builds the app and plays it in a browser. To run only some
+browser tests on the app as last built: `npm test -- stories`. Set `SHOTS` to a
+folder to save screenshots of every screen.
 
 ## Find your way around
 
@@ -60,7 +65,7 @@ cd scripts/e2e && npm install && npx playwright install chromium
 | `docs/design.md`     | The look, Book Street, and what each part of it means                                     |
 | `crates/lit-core/`   | Teaching logic: letters, scheduling, exercises, drawing recognition, stories              |
 | `crates/lit-app/`    | The app                                                                                   |
+| `e2e/`               | Plays the app in a real browser                                                           |
 | `scripts/android.sh` | Builds the Android app                                                                    |
 | `scripts/check.sh`   | Run before committing: formatting, lints and tests                                        |
-| `scripts/e2e/`       | Plays the app in a real browser                                                           |
 | `scripts/voice/`     | Records the app's voice, and makes the placeholder clips                                  |

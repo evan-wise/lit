@@ -208,7 +208,7 @@ fn Main(
                 div {
                     key: "{progress.read().history().len()}",
                     height: "100%",
-                    // For the browser test in `scripts/e2e`.
+                    // For the browser test in `e2e`.
                     "data-kind": "{exercise.skill.kind:?}",
                     "data-target": "{exercise.skill.target}",
                     exercise::Play {
