@@ -192,7 +192,7 @@ button.block:active { filter: brightness(.92); }
 .several .child-tag { flex: none; max-width: none; position: relative; z-index: 1; }
 .several .child-tag .person { width: 23vmin; }
 .several .child-tag .lettering { position: absolute; left: 1vmin; top: 100%; margin: -.1em 0 0; width: max-content; max-width: 60vw; }
-.several .waiting { flex: 0 1 15vmin; min-width: 0; margin-left: -1vmin; }
+.several .waiting { flex: 0 1 18vmin; min-width: 0; margin-left: -1vmin; }
 .corner.grown-ups { right: calc(1vmin + var(--cut-right)); bottom: 0; }
 .corner.grown-ups .person { width: 18vmin; }
 .hop { animation: jump .5s cubic-bezier(.3, 1.4, .6, 1); }
