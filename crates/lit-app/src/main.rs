@@ -8,6 +8,7 @@ mod letter_shape;
 mod people;
 mod platform;
 mod reader;
+mod recording;
 mod scenes;
 mod setup;
 mod street;
@@ -30,6 +31,7 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+    use_hook(platform::prepare_voice);
     let saved = use_resource(platform::load);
     use_hook(platform::keep_offline);
     rsx! {
@@ -58,6 +60,8 @@ enum Screen {
     /// The PIN, on the way to the grown-ups' page.
     Gate,
     GrownUps,
+    /// Recording the app's voice.
+    Voice,
 }
 
 /// Dresses the grown-ups' first screens, before the child has picked a colour.
@@ -232,10 +236,17 @@ fn Main(
                 clock: clock(),
                 onhome: move |()| screen.set(child_start()),
                 onchange: move |steps| screen.set(Screen::Setup(steps)),
+                onrecord: move |()| screen.set(Screen::Voice),
             }
         },
+        Screen::Voice => rsx! {
+            recording::Recorder { onback: move |()| screen.set(Screen::GrownUps) }
+        },
     };
-    let adults = matches!(screen(), Screen::Setup(_) | Screen::Gate | Screen::GrownUps);
+    let adults = matches!(
+        screen(),
+        Screen::Setup(_) | Screen::Gate | Screen::GrownUps | Screen::Voice
+    );
     let favourite = colour().or_else(|| adults.then(|| NO_FAVOURITE_YET.to_owned()));
     rsx! {
         // `cover` lets the page draw behind a phone's camera; see --cut-top in lit.css.

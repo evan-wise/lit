@@ -3,74 +3,20 @@
 //! All of it goes through the web view, which every Dioxus target has, so the
 //! rest of the app does not know which platform it is on.
 
+mod voice;
+
+pub use voice::*;
+
 use dioxus::prelude::*;
 use lit_core::{
     family::Family,
-    letters::LETTERS,
     progress::{Clock, Progress},
-    stories,
-    words::WORDS,
 };
 use web_time::{SystemTime, UNIX_EPOCH};
 
-const VOICE: Asset = asset!("/assets/voice", AssetOptions::folder());
-/// Every spoken prompt, so that all of them are stored for offline use.
-const PROMPTS: [&str; 22] = [
-    "say_hello",
-    "say_colour",
-    "say_find",
-    "say_find_sound",
-    "say_draw",
-    "say_name_it",
-    "say_say_sound",
-    "say_starts_with",
-    "say_blend",
-    "say_read",
-    "say_read_aloud",
-    "say_spell",
-    "say_this_is",
-    "say_it_says",
-    "say_yes",
-    "say_great",
-    "say_try_again",
-    "say_look",
-    "say_story",
-    "say_the_end",
-    "say_rest",
-    "say_done",
-];
 const SAVE_KEY: &str = "lit-progress";
 const COLOUR_KEY: &str = "lit-colour";
 const FAMILY_KEY: &str = "lit-family";
-
-/// Plays clips one after another, stopping anything already playing.
-pub fn say<S: AsRef<str>>(clips: impl IntoIterator<Item = S>) {
-    let urls: Vec<String> = clips
-        .into_iter()
-        .map(|c| format!("{VOICE}/{}.mp3", c.as_ref()))
-        .collect();
-    let urls = serde_json::to_string(&urls).unwrap_or_default();
-    document::eval(&format!(
-        r"
-        window.litVoice?.pause();
-        const turn = (window.litTurn = (window.litTurn ?? 0) + 1);
-        for (const url of {urls}) {{
-            if (window.litTurn !== turn) break;
-            // Fetched whole, because browsers ask for audio in pieces and an
-            // offline copy can only answer with all of it.
-            const sound = await fetch(url).then((r) => r.blob()).catch(() => null);
-            if (!sound || window.litTurn !== turn) continue;
-            const clip = (window.litVoice = new Audio(URL.createObjectURL(sound)));
-            await new Promise((next) => {{
-                clip.onended = clip.onerror = clip.onpause = next;
-                clip.play().catch(next);
-            }});
-            // Not at once: a clip stopped early may still be loading.
-            setTimeout(() => URL.revokeObjectURL(clip.src), 10000);
-        }}
-        "
-    ));
-}
 
 /// Lets something be seen before moving on.
 pub async fn wait(ms: u32) {
@@ -84,24 +30,7 @@ pub fn keep_offline() {
     if !cfg!(feature = "web") {
         return;
     }
-    let letters = LETTERS.iter().flat_map(|l| {
-        [
-            format!("name_{}", l.ch),
-            format!("sound_{}", l.ch),
-            format!("word_{}", l.keyword),
-        ]
-    });
-    let words = WORDS
-        .iter()
-        .flat_map(|w| [format!("word_{}", w.text), format!("slow_{}", w.text)]);
-    let prompts = PROMPTS.iter().map(|p| (*p).to_owned());
-    let clips: Vec<String> = letters
-        .chain(words)
-        .chain(prompts)
-        .chain(stories::clips())
-        .map(|c| format!("{VOICE}/{c}.mp3"))
-        .collect();
-    let clips = serde_json::to_string(&clips).unwrap_or_default();
+    let clips = serde_json::to_string(&voice::built_in_clips()).unwrap_or_default();
     document::eval(&format!(
         r"
         if (!('serviceWorker' in navigator)) return;

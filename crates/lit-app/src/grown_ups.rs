@@ -12,7 +12,7 @@ use crate::{
     art::Icon,
     letter_shape::Lettering,
     people::{GrownUpPeople, Person},
-    platform,
+    platform, recording,
     setup::{self, Step},
 };
 
@@ -27,7 +27,7 @@ fn title(stage: Stage) -> &'static str {
 
 /// One book in the stack. Pressing its spine opens it and closes the others.
 #[component]
-fn Volume(
+pub fn Volume(
     title: &'static str,
     paint: &'static str,
     #[props(default)] open: bool,
@@ -50,6 +50,7 @@ pub fn GrownUps(
     onhome: EventHandler<()>,
     /// Goes back to some of the setting-up steps.
     onchange: EventHandler<&'static [Step]>,
+    onrecord: EventHandler<()>,
 ) -> Element {
     let mut change = move |edit: &dyn Fn(&mut Progress)| {
         edit(&mut progress.write());
@@ -119,6 +120,9 @@ pub fn GrownUps(
                         "Leave these questions out"
                     }
                 }
+            }
+            Volume { title: "Wiz's voice", paint: "p3",
+                recording::About { onrecord }
             }
             Volume { title: "Your family", paint: "p2",
                 div { class: "choices",
