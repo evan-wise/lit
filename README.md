@@ -14,7 +14,6 @@ You need Rust, the `wasm32-unknown-unknown` target, and the
 [Dioxus command-line tool](https://dioxuslabs.com/learn/0.7/) version 0.7.10.
 
 ```sh
-node scripts/ear/build.mjs  # once: makes the speech model from a 43 MB download
 cd crates/lit-app
 dx serve
 ```
@@ -63,6 +62,5 @@ cd scripts/e2e && npm install && npx playwright install chromium
 | `crates/lit-app/`    | The app                                                                                   |
 | `scripts/android.sh` | Builds the Android app                                                                    |
 | `scripts/check.sh`   | Run before committing: formatting, lints and tests                                        |
-| `scripts/ear/`       | Makes the speech model that lets Wiz recognize letter names                               |
 | `scripts/e2e/`       | Plays the app in a real browser                                                           |
 | `scripts/voice/`     | Records the app's voice, and makes the placeholder clips                                  |

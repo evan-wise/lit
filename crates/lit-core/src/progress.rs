@@ -65,14 +65,14 @@ struct Today {
     rest_until: i64,
 }
 
-/// Who listens when the answer is spoken.
+/// Who judges when the answer is spoken.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Listener {
-    /// A grown-up is there to judge.
+    /// A grown-up is there. Wiz used to be able to listen instead, and may still
+    /// be in saved progress.
     #[default]
+    #[serde(alias = "Wiz")]
     GrownUp,
-    /// The device listens. It can hear a right answer, but never a wrong one.
-    Wiz,
     /// Nobody, so spoken questions are left out.
     Nobody,
 }

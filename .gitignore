@@ -5,5 +5,3 @@
 CLAUDE.local.md
 node_modules/
 scripts/voice/recordings/
-# Made by scripts/ear/build.mjs.
-crates/lit-app/assets/ear/

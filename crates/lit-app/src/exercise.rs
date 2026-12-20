@@ -9,7 +9,6 @@ use dioxus::prelude::*;
 use lit_core::{
     exercise::Exercise,
     letters,
-    progress::Listener,
     schedule::Outcome,
     skill::{Kind, Skill},
 };
@@ -68,7 +67,6 @@ fn pictured(target: &str) -> String {
 #[component]
 pub fn Play(
     exercise: Exercise,
-    listener: Listener,
     /// Answers ever given, for a little variety.
     turn: usize,
     /// Answers given in this sitting. Wiz unfolds a little further with each.
@@ -102,9 +100,6 @@ pub fn Play(
                 Outcome::Unaided => "say_great",
                 Outcome::Helped => "say_yes",
                 Outcome::Missed => "say_look",
-                // Nobody knows whether it was right, so just say what it is.
-                Outcome::Tried if skill.kind != Kind::NameLetter => "say_it_says",
-                Outcome::Tried => "say_this_is",
             };
             say([opening.to_owned()].into_iter().chain(answer(&skill)));
             let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);
@@ -137,7 +132,7 @@ pub fn Play(
                 choose::Choose { skill, choices, ondone: finish }
             },
             Kind::NameLetter | Kind::SaySound | Kind::SayWord => rsx! {
-                speak::Speak { skill, listener, mood, ondone: finish }
+                speak::Speak { skill, ondone: finish }
             },
             Kind::DrawLetter => rsx! {
                 draw::Draw { skill, trace: exercise.trace, ondone: finish }

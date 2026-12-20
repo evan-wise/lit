@@ -32,8 +32,6 @@ fn main() {
 fn App() -> Element {
     let saved = use_resource(platform::load);
     use_hook(platform::keep_offline);
-    // Starting Wiz's own speech model takes a while on a phone.
-    use_hook(platform::expect_speech);
     rsx! {
         style { {include_str!("../assets/lit.css")} }
         art::Drawings {}
@@ -215,7 +213,6 @@ fn Main(
                     "data-target": "{exercise.skill.target}",
                     exercise::Play {
                         exercise: exercise.clone(),
-                        listener: progress.read().listener,
                         turn: progress.read().history().len(),
                         done: match progress.read().availability(clock()) {
                             Availability::Ready { done } => done,

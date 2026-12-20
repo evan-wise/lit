@@ -40,10 +40,7 @@ fn play(days: i64, accuracy: f32, listener: Listener) -> Report {
                     if skill.kind == Kind::ReadWord {
                         first_word_day.get_or_insert(day + 1);
                     }
-                    let spoken = skill.kind.spoken();
                     let outcome = match rng.f32() {
-                        // At worst, the device never makes out a single answer.
-                        _ if spoken && listener == Listener::Wiz => Outcome::Tried,
                         r if r < accuracy => Outcome::Unaided,
                         r if r < f32::midpoint(accuracy, 1.0) => Outcome::Helped,
                         _ => Outcome::Missed,
@@ -95,14 +92,6 @@ fn a_child_alone_is_never_asked_to_speak() {
 }
 
 #[test]
-fn answers_nobody_could_judge_do_not_slow_the_path() {
-    let day = |l| play(60, 0.85, l).first_word_day.unwrap();
-    let (judged, unjudged) = (day(Listener::GrownUp), day(Listener::Wiz));
-    println!("first word: day {judged} judged, day {unjudged} unjudged");
-    assert!(unjudged <= judged + 2);
-}
-
-#[test]
 fn questions_never_repeat_back_to_back() {
     for accuracy in [1.0, 0.8, 0.5] {
         assert_eq!(play(30, accuracy, Listener::GrownUp).back_to_back, 0);
@@ -113,6 +102,19 @@ fn questions_never_repeat_back_to_back() {
 fn progress_survives_saving() {
     let before = play(5, 0.8, Listener::GrownUp).progress;
     let saved = serde_json::to_string(&before).unwrap();
+    let after: Progress = serde_json::from_str(&saved).unwrap();
+    assert_eq!(before, after);
+}
+
+/// Wiz could once listen, and a save from then must still load.
+#[test]
+fn progress_from_when_wiz_listened_still_loads() {
+    let before = play(5, 0.8, Listener::GrownUp).progress;
+    let saved = serde_json::to_string(&before)
+        .unwrap()
+        .replace(r#""listener":"GrownUp""#, r#""listener":"Wiz""#)
+        .replacen(r#""Helped""#, r#""Tried""#, 2);
+    assert!(saved.contains("Wiz") && saved.contains("Tried"));
     let after: Progress = serde_json::from_str(&saved).unwrap();
     assert_eq!(before, after);
 }

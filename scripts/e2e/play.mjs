@@ -30,7 +30,7 @@ const WIDE = { width: 1024, height: 768 };
 const TALL = { width: 390, height: 844 };
 // The pretend microphone beeps, which counts as a voice.
 const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
-const page = await browser.newPage({ viewport: WIDE, permissions: ["microphone"] });
+const page = await browser.newPage({ viewport: WIDE,  });
 const problems = [];
 const clips = new Set();
 page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
@@ -341,115 +341,6 @@ await page.reload();
 await button("Play").click();
 for (let i = 0; (await answer("right")) !== "DrawLetter"; i++) assert.ok(i < 9, "no letter to draw from memory");
 
-// Wiz listens. Whatever he hears, no answer is ever marked wrong.
-async function spoken(expected, recogniser, choice = "Wiz listens, with", word = false) {
-  await page.evaluate((r) => {
-    localStorage.removeItem("lit-progress");
-    r ? localStorage.setItem("lit-recogniser", r) : localStorage.removeItem("lit-recogniser");
-  }, recogniser);
-  await page.reload();
-  await grownUps(
-    () => startAt(word ? 3 : expected === "Unaided" ? 0 : 1),
-    () => open("Saying it aloud"),
-    () => page.getByLabel(choice).check(),
-    () => page.getByText(/^(Ready|The microphone)/).waitFor({ timeout: 60000 }),
-  );
-  await button("Play").click();
-  for (let i = 0; i < 30; i++) {
-    if (await button("Choose a colour").count()) {
-      await grownUps(skipBreak);
-      await button("Play").click();
-    }
-    await page.locator("[data-kind]").waitFor();
-    const kind = await page.locator("[data-kind]").getAttribute("data-kind");
-    const wanted = word ? kind === "SayWord" : expected !== "Unaided" || kind === "NameLetter";
-    if (SPOKEN.includes(kind) && !wanted) {
-      await button("Talk to Wiz").click(); // Sounds are never matched, only names and words.
-      await button("Next").click({ timeout: 12000 });
-      continue;
-    }
-    if (SPOKEN.includes(kind)) {
-      await shot(`Listening-${expected}${word ? "-word" : ""}`);
-      if (expected === "Missed") {
-        await page.evaluate(() => (navigator.mediaDevices.getUserMedia = async () => { throw new Error("blocked"); }));
-        await button("Talk to Wiz").click();
-        await button("Not yet").click(); // The microphone is blocked, so a grown-up judges.
-      } else await button("Talk to Wiz").click();
-      if (expected === "Tried") {
-        await page.locator(".mic.on").waitFor();
-        await shot("Listening-now");
-      }
-      await button("Next").waitFor({ timeout: 12000 });
-      await button("Next").click();
-      await page.waitForFunction((o) => JSON.parse(localStorage.getItem("lit-progress")).history.at(-1).outcome === o, expected);
-      return;
-    }
-    await answer("right");
-  }
-  assert.fail("no spoken question");
-}
-// This browser crashes if asked about recognition. The app must remember that.
-await spoken("Tried", "asking");
-await spoken("Missed", "asking");
-// A stand-in for a browser that recognises speech on the device.
-await page.addInitScript(() => {
-  if (!sessionStorage.getItem("recognise")) return;
-  window.SpeechRecognition = class {
-    static available = async () => "available";
-    get processLocally() { return this.local; }
-    set processLocally(v) { this.local = v; }
-    start() {
-      if (!this.local) throw new Error("must stay on the device");
-      const target = document.querySelector("[data-target]").dataset.target;
-      setTimeout(() => this.onresult({ results: [[{ transcript: `${target.toUpperCase()}.` }]] }), 300);
-    }
-    abort() {}
-  };
-});
-await page.evaluate(() => sessionStorage.setItem("recognise", "1"));
-await spoken("Unaided");
-assert.equal(await page.evaluate(() => localStorage.getItem("lit-recogniser")), "yes");
-
-// Wiz's own speech model, with the microphone hearing one of the app's clips.
-await page.evaluate(() => sessionStorage.removeItem("recognise"));
-await page.addInitScript(() => {
-  navigator.mediaDevices.getUserMedia = async () => {
-    const voice = performance.getEntriesByType("resource").find((r) => r.name.endsWith(".mp3"));
-    const target = document.querySelector("[data-target]")?.dataset.target ?? "a";
-    const other = target.length > 1 ? (target === "web" ? "cup" : "web") : target === "o" ? "s" : "o";
-    const said = { right: target, wrong: other }[sessionStorage.getItem("say")];
-    const ctx = new AudioContext();
-    const out = ctx.createMediaStreamDestination();
-    if (voice && said) {
-      const clip = ctx.createBufferSource();
-      const file = await fetch(voice.name.replace(/[^/]+$/, `${said.length > 1 ? "word" : "name"}_${said}.mp3`));
-      clip.buffer = await ctx.decodeAudioData(await file.arrayBuffer());
-      clip.connect(out);
-      clip.start(ctx.currentTime + 0.6);
-    }
-    return out.stream;
-  };
-});
-const says = (what) => page.evaluate((w) => sessionStorage.setItem("say", w), what);
-const OWN = "knows letter names and short words";
-await says("right");
-await spoken("Unaided", null, OWN);
-await says("wrong");
-await spoken("Tried", null, OWN);
-await spoken("Tried", null, OWN, true);
-await says("right");
-await spoken("Unaided", null, OWN, true);
-// A grown-up can hear for themselves what Wiz makes of a voice. With no question
-// on screen, the pretend microphone says "a".
-await button("Home").click();
-await grownUps(
-  () => open("Saying it aloud"),
-  () => button("Test Wiz’s listening").click(),
-  () => page.getByText(/^Wiz heard “a”, in [\d.]+ seconds\. Getting ready took him/).waitFor({ timeout: 20000 }),
-  () => shot("GrownUps-listening-test"),
-);
-assert.equal(await page.evaluate(() => localStorage.getItem("lit-model")), "yes");
-
 // Stories appear once they can be read, or once a grown-up opens them.
 await page.reload();
 await grownUps(skipBreak, erase);
@@ -488,8 +379,6 @@ await button("Play").click();
 const offline = await page.evaluate(() => fetch("/assets/voice/word_web.mp3").then((r) => r.ok && r.blob()).then((b) => b.size));
 assert.ok(offline > 1000, "clips must be available offline");
 await answer("right");
-await says("right");
-await spoken("Unaided", null, OWN); // Wiz's own model was kept too.
 
 await browser.close();
 console.log("kinds seen:", [...seen].join(", "));

@@ -49,39 +49,6 @@ pub fn find(ch: char) -> Option<&'static Letter> {
     LETTERS.iter().find(|l| l.ch == ch)
 }
 
-/// How a speech recogniser may write down a child saying the letter's name.
-pub fn heard_as(ch: char) -> &'static [&'static str] {
-    match ch {
-        'a' => &["a", "hey", "eh"],
-        'b' => &["b", "be", "bee"],
-        'c' => &["c", "see", "sea"],
-        'd' => &["d", "dee"],
-        'e' => &["e", "he"],
-        'f' => &["f", "ef", "eff"],
-        'g' => &["g", "gee"],
-        'h' => &["h", "age", "aitch"],
-        'i' => &["i", "eye", "hi"],
-        'j' => &["j", "jay"],
-        'k' => &["k", "kay", "okay", "ok"],
-        'l' => &["l", "el", "ell"],
-        'm' => &["m", "em", "um"],
-        'n' => &["n", "en", "and", "in"],
-        'o' => &["o", "oh"],
-        'p' => &["p", "pee", "pea"],
-        'q' => &["q", "cue", "queue"],
-        'r' => &["r", "are", "our"],
-        's' => &["s", "es", "ess", "yes"],
-        't' => &["t", "tea", "tee"],
-        'u' => &["u", "you"],
-        'v' => &["v", "vee", "we"],
-        'w' => &["w", "double u", "double you"],
-        'x' => &["x", "ex", "eggs"],
-        'y' => &["y", "why"],
-        'z' => &["z", "zee", "zed", "said"],
-        _ => &[],
-    }
-}
-
 /// Letters that are easily mistaken for one another by shape or by sound.
 /// They are never offered as alternatives while a letter is still new.
 pub fn confusable(a: char, b: char) -> bool {
@@ -98,17 +65,6 @@ mod tests {
         let mut all: Vec<char> = LETTERS.iter().map(|l| l.ch).collect();
         all.sort_unstable();
         assert_eq!(all, ('a'..='z').collect::<Vec<_>>());
-    }
-
-    #[test]
-    fn nothing_heard_could_be_two_letters() {
-        for a in LETTERS {
-            for b in LETTERS.iter().filter(|b| b.ch != a.ch) {
-                for w in heard_as(a.ch) {
-                    assert!(!heard_as(b.ch).contains(w), "{w}");
-                }
-            }
-        }
     }
 
     #[test]

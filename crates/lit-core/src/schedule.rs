@@ -10,10 +10,9 @@ use serde::{Deserialize, Serialize};
 pub enum Outcome {
     /// Right on the first try.
     Unaided,
-    /// Spoken aloud, then compared with the answer. Nobody judged it, so it counts
-    /// as practice and never against the child.
-    Tried,
-    /// Right after one wrong try.
+    /// Right after one wrong try. Saved progress may also have `Tried`, from when
+    /// Wiz could listen without being sure.
+    #[serde(alias = "Tried")]
     Helped,
     /// Not right, so the answer was shown.
     Missed,
@@ -44,7 +43,7 @@ impl Card {
     /// The card after a first ever attempt.
     pub fn first(outcome: Outcome, now: Now) -> Self {
         Self {
-            level: u8::from(matches!(outcome, Outcome::Unaided | Outcome::Tried)),
+            level: u8::from(outcome == Outcome::Unaided),
             last_trial: now.trial,
             last_day: now.day,
         }
@@ -75,10 +74,10 @@ impl Card {
     pub fn record(&mut self, outcome: Outcome, now: Now) {
         self.level = match outcome {
             // A settled skill only moves up once enough days have passed.
-            Outcome::Unaided | Outcome::Tried if self.unsettled() || self.is_due(now) => {
+            Outcome::Unaided if self.unsettled() || self.is_due(now) => {
                 (self.level + 1).min(TOP_BOX)
             }
-            Outcome::Unaided | Outcome::Tried | Outcome::Helped => self.level,
+            Outcome::Unaided | Outcome::Helped => self.level,
             Outcome::Missed => self.level.saturating_sub(2),
         };
         self.last_trial = now.trial;
