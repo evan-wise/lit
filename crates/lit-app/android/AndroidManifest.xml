@@ -3,7 +3,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- The app makes no requests. Dioxus itself needs this to reach its own page. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Asked for only if a grown-up chooses to let Wiz listen. -->
+    <!-- Asked for only when a grown-up starts to record the app's voice. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />

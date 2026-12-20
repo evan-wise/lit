@@ -46,8 +46,8 @@ Reading app for children aged about 3 to 6. The owner's brief is
   paint in a screen.
 - A new letter keyword or word needs a drawing in `pictures.svg` and voice
   clips.
-- A new spoken prompt must be added in both `scripts/voice/clips.mjs` and
-  `PROMPTS` in `platform.rs`, or it will be missing offline.
+- Every voice clip is listed in `lit-core/src/voice.rs`; the app and the scripts
+  read it there. A test checks that each has a file.
 - A new story needs a scene for every page in `scenes.rs`, and clips: in
   `scripts/voice`, `npm run generate -- --stories`. Story words must be ones a
   child can sound out. Tests check the scenes and the words.

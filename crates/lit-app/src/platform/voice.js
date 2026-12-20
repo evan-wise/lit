@@ -105,6 +105,8 @@
   let mic = null;
   let pieces = null;
   let take = null;
+  // How loud it has just been, for the meter.
+  let loud = 0;
   // Counts up whenever the microphone is let go, to notice that while it opens.
   let visit = 0;
 
@@ -141,12 +143,11 @@
       return;
     }
     const tape = new AudioWorkletNode(ctx, "tape", { numberOfOutputs: 0 });
-    let shown = 0;
     tape.port.onmessage = ({ data }) => {
       if (!pieces) return;
       if (pieces.length * data.length < LONGEST) pieces.push(data);
-      shown = Math.max(data.reduce((m, x) => Math.max(m, Math.abs(x)), 0), shown * 0.99);
-      document.querySelector(".level")?.style.setProperty("--loud", Math.min(1, shown * 1.4));
+      loud = Math.max(data.reduce((m, x) => Math.max(m, Math.abs(x)), 0), loud * 0.99);
+      document.querySelector(".level")?.style.setProperty("--loud", Math.min(1, loud * 1.4));
     };
     ctx.createMediaStreamSource(stream).connect(tape);
     mic = { stream, ctx };
@@ -167,6 +168,7 @@
       } catch {
         return false;
       }
+      loud = 0;
       if (mic) pieces = [];
       return true;
     },

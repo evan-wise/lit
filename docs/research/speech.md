@@ -38,10 +38,12 @@ material, and generated ones are least reliable exactly there. A single studio
 day with a speaker coached by a phonics teacher should cover it. Record sounds
 without an added "uh": "t", not "tuh".
 
-**Evan will record the voice.**
-`cd scripts/voice && npm install && npm run record` opens a page that goes
-through all 220 clips, with how to say each one. Clips go straight into the app,
-and generated ones never replace them. Before release, have a phonics teacher
+**Evan will record the voice, in the app itself.** "Wiz's voice" on the
+grown-ups' page goes through all 220 clips, with how to say each one, and Wiz
+uses each recording from then on. Any parent can do the same. Recordings stay in
+the device's own database. `cd scripts/voice && npm install && npm run pull`
+fetches them from a plugged-in phone and makes them the built-in voice, and
+generated clips never replace them. Before release, have a phonics teacher
 listen to the 26 sounds and the stretched words.
 
 ## Why not automatic marking

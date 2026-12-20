@@ -68,4 +68,4 @@ folder to save screenshots of every screen.
 | `e2e/`               | Plays the app in a real browser                                                           |
 | `scripts/android.sh` | Builds the Android app                                                                    |
 | `scripts/check.sh`   | Run before committing: formatting, lints and tests                                        |
-| `scripts/voice/`     | Records the app's voice, and makes the placeholder clips                                  |
+| `scripts/voice/`     | Makes the placeholder voice clips, and fetches ones recorded in the app                   |

@@ -200,7 +200,12 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
                     Track { done: mine.read().len(), all: last + 1 }
                     button { class: "plain", disabled: busy, onclick: move |_| choosing.set(true), "All clips" }
                 }
-                h1 { class: if clip.text.len() > 12 { "words long" } else { "words" },
+                h1 {
+                    class: match clip.text.len() {
+                        ..=3 => "words short",
+                        4..=12 => "words",
+                        _ => "words long",
+                    },
                     Lettering { text: clip.text.clone() }
                 }
                 p { strong { "{clip.group}. " } "{clip.hint}" }
@@ -262,7 +267,7 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
                         span { class: "level" }
                     }
                     Icon { name: icon }
-                    "{label}"
+                    span { "{label}" }
                 }
             }
         }

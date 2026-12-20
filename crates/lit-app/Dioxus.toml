@@ -10,4 +10,4 @@ title = "Lit"
 identifier = "app.lit.reading"
 
 [permissions]
-microphone = { description = "Wiz listens when your child answers out loud. Sound stays on this device." }
+microphone = { description = "Records your own voice for Wiz to use, if you want to. Recordings stay on this device." }
