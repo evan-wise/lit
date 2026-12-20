@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use lit_core::{family::Family, letters::LETTERS, progress::Availability};
 
 use crate::{
-    art::{Icon, Mood, Wiz},
+    art::{Icon, Mood, Sign, Wiz},
     letter_shape::LetterShape,
     people::{GrownUpPeople, Person},
     platform::say_goodbye,
@@ -46,6 +46,7 @@ const fn house(
     }
 }
 
+#[derive(PartialEq)]
 struct Plan {
     class: &'static str,
     size: (f32, f32),
@@ -57,7 +58,7 @@ struct Plan {
 }
 
 /// Each plan has 26 windows, one for each letter. The second house has the door.
-const PLANS: [Plan; 2] = [
+static PLANS: [Plan; 2] = [
     Plan {
         class: "wide",
         size: (1150.0, 862.0),
@@ -140,7 +141,7 @@ pub fn Street(
     rsx! {
         div { class: if night { "child night" } else { "child" },
             button { class: "corner palette", aria_label: "Choose a colour", onclick: move |_| oncolours(()),
-                Icon { name: "palette" }
+                Icon { sign: Sign::Palette }
             }
             div {
                 class: if entering() { "street entering" } else { "street" },
@@ -161,7 +162,7 @@ pub fn Street(
                         rect { x: -3000, y: plan.ground, width: 8000, height: 900, fill: "#ff5a36" }
                         rect { x: -3000, y: plan.ground, width: 8000, height: 30, fill: "#ff8a5c" }
                         Houses {
-                            plan_index: usize::from(plan.class == "tall"),
+                            plan,
                             known: known.clone(),
                             open,
                             night,
@@ -229,7 +230,7 @@ fn Stars(width: f32) -> Element {
 
 #[component]
 fn Houses(
-    plan_index: usize,
+    plan: &'static Plan,
     known: Vec<char>,
     open: bool,
     night: bool,
@@ -238,7 +239,6 @@ fn Houses(
     /// Missing while no story can be read.
     onstories: Option<EventHandler<()>>,
 ) -> Element {
-    let plan = &PLANS[plan_index];
     let gap = 26.0;
     let total: f32 = plan.houses.iter().map(|h| h.width + gap).sum::<f32>() - gap + DEPTH;
     let mut x = (plan.size.0 - total) / 2.0;

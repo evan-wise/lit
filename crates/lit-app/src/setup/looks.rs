@@ -7,7 +7,11 @@ use lit_core::{
 };
 
 use super::Ways;
-use crate::{art::Icon, letter_shape::Lettering, people::Person};
+use crate::{
+    art::{Icon, Sign},
+    letter_shape::Lettering,
+    people::Person,
+};
 
 #[component]
 pub fn GrownUpLooks(family: Signal<Family>, onback: Option<Callback>, onnext: Callback) -> Element {
@@ -100,7 +104,7 @@ fn Wardrobe(look: Look, #[props(default)] child: bool, onchange: EventHandler<Lo
                         aria_label: label,
                         aria_pressed: hair == look.hair,
                         onclick: move |_| change(&|l| l.hair = hair),
-                        Person { look: look.wearing(hair, false, false), child }
+                        Person { look: look.wearing(hair), child }
                     }
                 }
             }
@@ -135,7 +139,7 @@ fn Wardrobe(look: Look, #[props(default)] child: bool, onchange: EventHandler<Lo
                     aria_label: "Glasses",
                     aria_pressed: look.glasses,
                     onclick: move |_| change(&|l| l.glasses = !l.glasses),
-                    Person { look: look.wearing(look.hair, true, false), child }
+                    Person { look: look.wearing(look.hair).with_glasses(), child }
                 }
                 if !child {
                     button {
@@ -143,7 +147,7 @@ fn Wardrobe(look: Look, #[props(default)] child: bool, onchange: EventHandler<Lo
                         aria_label: "Beard",
                         aria_pressed: look.beard,
                         onclick: move |_| change(&|l| l.beard = !l.beard),
-                        Person { look: look.wearing(look.hair, false, true) }
+                        Person { look: look.wearing(look.hair).with_beard() }
                     }
                 }
             }
@@ -161,7 +165,7 @@ fn Swatch(colour: &'static str, label: String, chosen: bool, onpick: EventHandle
             aria_pressed: chosen,
             onclick: move |_| onpick(()),
             if chosen {
-                Icon { name: "tick" }
+                Icon { sign: Sign::Tick }
             }
         }
     }

@@ -6,7 +6,10 @@ use lit_core::{
     strokes::{self, Point, Stroke},
 };
 
-use crate::{art::Icon, platform::say};
+use crate::{
+    art::{Icon, Sign},
+    platform::say,
+};
 
 fn point(e: &PointerEvent) -> Point {
     let p = e.element_coordinates();
@@ -102,8 +105,8 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
             }
         }
         div { class: "bar",
-            button { class: "block p1", aria_label: "Rub out", onclick: move |_| rub_out(), Icon { name: "rubber" } }
-            button { class: "block p2", aria_label: "Done", onclick: check, Icon { name: "tick" } }
+            button { class: "block p1", aria_label: "Rub out", onclick: move |_| rub_out(), Icon { sign: Sign::Rubber } }
+            button { class: "block p2", aria_label: "Done", onclick: check, Icon { sign: Sign::Tick } }
         }
     }
 }

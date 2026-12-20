@@ -77,12 +77,17 @@ fn sound_hint(ch: char) -> String {
     format!("The sound, as {place} {keyword}. {how}")
 }
 
-fn clip(group: &'static str, name: String, text: &str, hint: &str) -> Clip {
+fn clip(
+    group: &'static str,
+    name: String,
+    text: impl Into<String>,
+    hint: impl Into<String>,
+) -> Clip {
     Clip {
         name,
         group,
-        text: text.to_owned(),
-        hint: hint.to_owned(),
+        text: text.into(),
+        hint: hint.into(),
     }
 }
 
@@ -100,8 +105,8 @@ fn stretched(group: &'static str, word: &str) -> Clip {
     clip(
         group,
         format!("slow_{word}"),
-        &parts.join(" - "),
-        &format!("Say “{word}” in slow motion. Run the sounds together if you can."),
+        parts.join(" - "),
+        format!("Say “{word}” in slow motion. Run the sounds together if you can."),
     )
 }
 
@@ -115,7 +120,7 @@ pub fn clips() -> Vec<Clip> {
         } else {
             "A letter or word follows this, so keep your voice up at the end."
         };
-        clip("Instructions", format!("say_{name}"), text, hint)
+        clip("Instructions", format!("say_{name}"), *text, hint)
     });
 
     let taught: BTreeSet<&str> = WORDS
@@ -140,7 +145,7 @@ pub fn clips() -> Vec<Clip> {
             clip(
                 "Stories",
                 name,
-                text,
+                *text,
                 "Read it to a child: slow and full of fun.",
             )
         });
@@ -168,18 +173,11 @@ pub fn clips() -> Vec<Clip> {
             clip(
                 "Letter names",
                 format!("name_{c}"),
-                &c.to_ascii_uppercase().to_string(),
+                c.to_ascii_uppercase(),
                 "The letter's name, as in the alphabet song.",
             )
         }))
-        .chain(alphabet().map(|c| {
-            clip(
-                "Letter sounds",
-                format!("sound_{c}"),
-                &c.to_string(),
-                &sound_hint(c),
-            )
-        }))
+        .chain(alphabet().map(|c| clip("Letter sounds", format!("sound_{c}"), c, sound_hint(c))))
         .collect()
 }
 

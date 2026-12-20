@@ -27,17 +27,29 @@ pub struct Exercise {
 const CHOICES: usize = 3;
 const SPARE_TILES: usize = 2;
 
+/// What the wrong answers are like.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Others {
+    /// Easy to tell from the right one.
+    Distinct,
+    /// As close to the right one as there are.
+    Alike,
+}
+
 impl Exercise {
     pub fn build(skill: Skill, progress: &Progress, rng: &mut Rng) -> Self {
         let card = progress.card(&skill);
         // Look-alikes are kept back until the child is sure of the basics.
-        let tricky = card.is_some_and(Card::mastered);
+        let others = if card.is_some_and(Card::mastered) {
+            Others::Alike
+        } else {
+            Others::Distinct
+        };
         let mut choices = match skill.kind {
             Kind::FindLetter | Kind::FindSound | Kind::FirstSound => {
-                let by_sound = skill.kind != Kind::FindLetter;
-                letter_choices(skill.letter(), by_sound, tricky, rng)
+                letter_choices(&skill, others, rng)
             }
-            Kind::BlendWord | Kind::ReadWord => word_choices(&skill.target, tricky, rng),
+            Kind::BlendWord | Kind::ReadWord => word_choices(&skill.target, others, rng),
             Kind::SpellWord => tiles(&skill.target, rng),
             Kind::NameLetter | Kind::DrawLetter | Kind::SaySound | Kind::SayWord => Vec::new(),
         };
@@ -56,15 +68,18 @@ fn same_sound(a: char, b: char) -> bool {
     "ckq".contains(a) && "ckq".contains(b)
 }
 
-fn letter_choices(target: char, by_sound: bool, tricky: bool, rng: &mut Rng) -> Vec<String> {
+fn letter_choices(skill: &Skill, like: Others, rng: &mut Rng) -> Vec<String> {
+    let target = skill.letter();
+    let by_sound = skill.kind != Kind::FindLetter;
+    let alike = like == Others::Alike;
     let mut others: Vec<char> = LETTERS
         .iter()
         .map(|l| l.ch)
-        .filter(|&c| c != target && (tricky || !confusable(c, target)))
+        .filter(|&c| c != target && (alike || !confusable(c, target)))
         .filter(|&c| !by_sound || (c != 'x' && !same_sound(c, target)))
         .collect();
     rng.shuffle(&mut others);
-    if tricky {
+    if alike {
         others.sort_by_key(|&c| !confusable(c, target));
     }
     std::iter::once(target)
@@ -73,7 +88,7 @@ fn letter_choices(target: char, by_sound: bool, tricky: bool, rng: &mut Rng) -> 
         .collect()
 }
 
-fn word_choices(target: &str, tricky: bool, rng: &mut Rng) -> Vec<String> {
+fn word_choices(target: &str, like: Others, rng: &mut Rng) -> Vec<String> {
     let shared = |w: &str| {
         w.bytes()
             .zip(target.bytes())
@@ -88,9 +103,9 @@ fn word_choices(target: &str, tricky: bool, rng: &mut Rng) -> Vec<String> {
     rng.shuffle(&mut others);
     // Early on, the first letter alone gives it away. Later, near misses such as
     // "cat" and "hat" mean the whole word has to be read.
-    others.sort_by_key(|w| {
-        let alike = shared(w);
-        if tricky { 3 - alike } else { alike }
+    others.sort_by_key(|w| match like {
+        Others::Distinct => shared(w),
+        Others::Alike => 3 - shared(w),
     });
     std::iter::once(target)
         .chain(others.into_iter().take(CHOICES - 1))
@@ -149,9 +164,10 @@ mod tests {
     #[test]
     fn two_right_answers_are_never_offered() {
         let mut rng = Rng::with_seed(1);
-        for tricky in [false, true] {
+        let c_sound = Skill::new(Kind::FindSound, "c");
+        for like in [Others::Distinct, Others::Alike] {
             for _ in 0..200 {
-                let c = letter_choices('c', true, tricky, &mut rng);
+                let c = letter_choices(&c_sound, like, &mut rng);
                 assert!(!c.contains(&"k".into()) && !c.contains(&"q".into()));
             }
         }
@@ -159,13 +175,15 @@ mod tests {
 
     #[test]
     fn look_alikes_only_appear_once_mastered() {
+        let b = Skill::new(Kind::FindLetter, "b");
         let mut rng = Rng::with_seed(1);
         for _ in 0..200 {
-            assert!(!letter_choices('b', false, false, &mut rng).contains(&"d".into()));
+            let easy = letter_choices(&b, Others::Distinct, &mut rng);
+            assert!(!easy.contains(&"d".into()));
         }
-        let hard = letter_choices('b', false, true, &mut rng);
+        let hard = letter_choices(&b, Others::Alike, &mut rng);
         assert!(hard.iter().all(|c| "bdpq".contains(c.as_str())), "{hard:?}");
-        assert!(word_choices("cat", true, &mut rng).contains(&"hat".into()));
+        assert!(word_choices("cat", Others::Alike, &mut rng).contains(&"hat".into()));
     }
 
     #[test]

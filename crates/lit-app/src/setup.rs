@@ -8,7 +8,7 @@ use dioxus::prelude::*;
 use lit_core::family::{Child, Family, GrownUp, HOUSEHOLDS, MAX_NAME, household, lives_in};
 
 use crate::{
-    art::Icon,
+    art::{Icon, Sign},
     letter_shape::Lettering,
     people::{GrownUpPeople, Person},
 };
@@ -156,10 +156,10 @@ fn Ways(onback: Option<Callback>, onnext: Option<Callback>) -> Element {
         if onback.is_some() || onnext.is_some() {
             div { class: "ways",
                 if let Some(back) = onback {
-                    button { class: "block back", onclick: move |_| back(()), Icon { name: "back" } "Back" }
+                    button { class: "block back", onclick: move |_| back(()), Icon { sign: Sign::Back } "Back" }
                 }
                 if let Some(next) = onnext {
-                    button { class: "block p2", onclick: move |_| next(()), "Next" Icon { name: "go" } }
+                    button { class: "block p2", onclick: move |_| next(()), "Next" Icon { sign: Sign::Go } }
                 }
             }
         }

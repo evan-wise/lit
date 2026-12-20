@@ -28,11 +28,43 @@ pub fn Picture(word: String, #[props(default)] class: String) -> Element {
     }
 }
 
+/// The signs on buttons, drawn in `icons.svg`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sign {
+    Back,
+    Ear,
+    Go,
+    Home,
+    Later,
+    Mic,
+    Palette,
+    Rubber,
+    Stop,
+    Tick,
+}
+
+impl Sign {
+    fn id(self) -> &'static str {
+        match self {
+            Self::Back => "icon-back",
+            Self::Ear => "icon-ear",
+            Self::Go => "icon-go",
+            Self::Home => "icon-home",
+            Self::Later => "icon-later",
+            Self::Mic => "icon-mic",
+            Self::Palette => "icon-palette",
+            Self::Rubber => "icon-rubber",
+            Self::Stop => "icon-stop",
+            Self::Tick => "icon-tick",
+        }
+    }
+}
+
 #[component]
-pub fn Icon(name: &'static str) -> Element {
+pub fn Icon(sign: Sign) -> Element {
     rsx! {
         svg { class: "icon", "aria-hidden": "true", pointer_events: "none",
-            r#use { href: "#icon-{name}" }
+            r#use { href: "#{sign.id()}" }
         }
     }
 }
@@ -40,7 +72,7 @@ pub fn Icon(name: &'static str) -> Element {
 #[component]
 pub fn HomeButton(class: &'static str, onpress: EventHandler<()>) -> Element {
     rsx! {
-        button { class, aria_label: "Home", onclick: move |_| onpress(()), Icon { name: "home" } }
+        button { class, aria_label: "Home", onclick: move |_| onpress(()), Icon { sign: Sign::Home } }
     }
 }
 
@@ -208,5 +240,19 @@ fn Face(mood: Mood) -> Element {
             }
         }
         path { d: mouth, fill: if open_mouth { "var(--ink)" } else { "none" } }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_sign_is_drawn() {
+        use Sign::*;
+        let drawn = include_str!("../assets/icons.svg");
+        for sign in [Back, Ear, Go, Home, Later, Mic, Palette, Rubber, Stop, Tick] {
+            assert!(drawn.contains(&format!("\"{}\"", sign.id())), "{sign:?}");
+        }
     }
 }

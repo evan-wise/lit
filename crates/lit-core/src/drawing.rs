@@ -112,9 +112,10 @@ impl Reading {
 /// them may be a real dot, so also tries keeping each in turn.
 fn without_marks(drawing: &[Stroke]) -> Vec<Shape> {
     let ink = total_length(drawing);
-    let (marks, lines): (Vec<_>, Vec<_>) = drawing.iter().cloned().partition(|s| is_tiny(s, ink));
+    let (marks, lines): (Vec<&Stroke>, Vec<&Stroke>) =
+        drawing.iter().partition(|s| is_tiny(s, ink));
     let keeping = |mark: Option<&Stroke>| {
-        let kept: Vec<Stroke> = lines.iter().chain(mark).cloned().collect();
+        let kept: Vec<Stroke> = lines.iter().copied().chain(mark).cloned().collect();
         Shape::new(&kept)
     };
     match marks.as_slice() {
@@ -123,7 +124,7 @@ fn without_marks(drawing: &[Stroke]) -> Vec<Shape> {
         _ => marks
             .iter()
             .take(MOST_MARKS)
-            .map(Some)
+            .map(|mark| Some(*mark))
             .chain([None])
             .filter_map(keeping)
             .collect(),

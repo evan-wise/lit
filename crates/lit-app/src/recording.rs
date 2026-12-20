@@ -7,7 +7,7 @@ use dioxus::prelude::*;
 use lit_core::voice::{Clip, clips, next_missing};
 
 use crate::{
-    art::{Icon, Track},
+    art::{Icon, Sign, Track},
     grown_ups::{Sure, Volume},
     letter_shape::Lettering,
     platform::{self, Take, say},
@@ -157,8 +157,8 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
     if choosing() {
         return rsx! {
             Contents {
-                clips: clips(),
-                mine: mine(),
+                clips,
+                mine,
                 at: at(),
                 onchoose: go,
                 onback: move |()| choosing.set(false),
@@ -169,10 +169,10 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
     let clip = clips.read()[at()].clone();
     let own = mine.read().contains(&clip.name);
     let busy = !matches!(stage(), Stage::Ready | Stage::Taken);
-    let (class, icon, label) = match stage() {
-        Stage::Ready | Stage::Busy => ("block p3 main-way", "mic", "Record"),
-        Stage::Recording => ("block p0 main-way", "stop", "Stop"),
-        Stage::Taken => ("block p2 main-way", "tick", "Keep"),
+    let (class, sign, label) = match stage() {
+        Stage::Ready | Stage::Busy => ("block p3 main-way", Sign::Mic, "Record"),
+        Stage::Recording => ("block p0 main-way", Sign::Stop, "Stop"),
+        Stage::Taken => ("block p2 main-way", Sign::Tick, "Keep"),
     };
     rsx! {
         div {
@@ -185,7 +185,7 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
             div { class: "script",
                 header {
                     button { class: "home", aria_label: "Back to the grown-ups' page", onclick: move |_| onback(()),
-                        Icon { name: "home" }
+                        Icon { sign: Sign::Home }
                     }
                     div { class: "meter", Track { done: mine.read().len(), all: last + 1, what: "recorded" } }
                     button { class: "plain", disabled: busy, onclick: move |_| choosing.set(true), "All clips" }
@@ -224,7 +224,7 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
             }
             div { class: "controls",
                 button { class: "block white", disabled: busy || at() == 0, onclick: move |_| go(at() - 1),
-                    Icon { name: "back" }
+                    Icon { sign: Sign::Back }
                     "Back"
                 }
                 button {
@@ -234,15 +234,15 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
                         let name = clip.name.clone();
                         move |_| if stage() == Stage::Taken { platform::hear_take() } else { say([&name]) }
                     },
-                    Icon { name: "ear" }
+                    Icon { sign: Sign::Ear }
                     "Hear it"
                 }
                 button { class: "block white", disabled: busy || at() == last, onclick: move |_| go(at() + 1),
                     "Skip"
-                    Icon { name: "go" }
+                    Icon { sign: Sign::Go }
                 }
                 if stage() == Stage::Taken {
-                    button { class: "block p1 again", onclick: move |_| record(), Icon { name: "later" } "Again" }
+                    button { class: "block p1 again", onclick: move |_| record(), Icon { sign: Sign::Later } "Again" }
                 }
                 // Always the same button, so that it keeps the keyboard's attention.
                 button {
@@ -256,7 +256,7 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
                     if stage() == Stage::Recording {
                         span { class: "level" }
                     }
-                    Icon { name: icon }
+                    Icon { sign }
                     span { "{label}" }
                 }
             }
@@ -267,36 +267,32 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
 /// Every clip, to jump straight to one.
 #[component]
 fn Contents(
-    clips: Vec<Clip>,
-    mine: HashSet<String>,
+    clips: ReadSignal<Vec<Clip>>,
+    mine: ReadSignal<HashSet<String>>,
     at: usize,
     onchoose: EventHandler<usize>,
     onback: EventHandler<()>,
 ) -> Element {
+    let (clips, mine) = (clips.read(), mine.read());
     let here = clips[at].group;
-    let mut groups: Vec<(&'static str, Vec<(usize, Clip)>)> = Vec::new();
-    for (i, clip) in clips.into_iter().enumerate() {
-        match groups.last_mut() {
-            Some((group, of)) if *group == clip.group => of.push((i, clip)),
-            _ => groups.push((clip.group, vec![(i, clip)])),
-        }
-    }
+    let numbered: Vec<(usize, &Clip)> = clips.iter().enumerate().collect();
+    let groups = numbered.chunk_by(|(_, a), (_, b)| a.group == b.group);
     rsx! {
         div { class: "adult office contents",
             header {
-                button { class: "home", aria_label: "Back to recording", onclick: move |_| onback(()), Icon { name: "back" } }
+                button { class: "home", aria_label: "Back to recording", onclick: move |_| onback(()), Icon { sign: Sign::Back } }
             }
-            for (n , (group , of)) in groups.into_iter().enumerate() {
-                Volume { title: group, paint: ["p0", "p1", "p2", "p3"][n % 4], open: group == here,
+            for (n , of) in groups.enumerate() {
+                Volume { title: of[0].1.group, paint: ["p0", "p1", "p2", "p3"][n % 4], open: of[0].1.group == here,
                     p { "{of.iter().filter(|(_, c)| mine.contains(&c.name)).count()} of {of.len()} recorded" }
                     div { class: "clips",
-                        for (i , clip) in of {
+                        for (i , clip) in of.iter().copied() {
                             button {
                                 "aria-current": i == at,
                                 onclick: move |_| onchoose(i),
                                 "{clip.text}"
                                 if mine.contains(&clip.name) {
-                                    span { role: "img", aria_label: "recorded", Icon { name: "tick" } }
+                                    span { role: "img", aria_label: "recorded", Icon { sign: Sign::Tick } }
                                 }
                             }
                         }

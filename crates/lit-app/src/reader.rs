@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use lit_core::stories::{Story, plain, saying, sentences};
 
 use crate::{
-    art::{HomeButton, Icon, Mood, Scraps},
+    art::{HomeButton, Icon, Mood, Scraps, Sign},
     exercise::Onward,
     letter_shape::{LetterShape, Lettering},
     platform::say,
@@ -106,7 +106,7 @@ pub fn Reader(
                                     pressed.set(None);
                                     page -= 1;
                                 },
-                                Icon { name: "back" }
+                                Icon { sign: Sign::Back }
                             }
                         }
                         button {
@@ -119,7 +119,7 @@ pub fn Reader(
                                     say(["say_the_end"]);
                                 }
                             },
-                            Icon { name: "go" }
+                            Icon { sign: Sign::Go }
                         }
                     }
                 }

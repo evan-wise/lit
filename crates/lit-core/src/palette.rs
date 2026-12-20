@@ -30,7 +30,7 @@ pub struct Paint {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Palette {
-    pub sky: String,
+    pub sky: &'static str,
     /// Behind a celebration: neither the sky nor common in pictures.
     pub stage: &'static str,
     /// The favourite first, then three that stand well apart from it.
@@ -53,28 +53,30 @@ impl Palette {
         } else {
             (YELLOW_SKY, BLUE_SKY)
         };
-        let mut chosen = vec![fav];
+        let mut chosen = [fav; 4];
         let mut pool: Vec<Lch> = COMPANIONS
             .iter()
             .filter(|c| **c != sky)
             .filter_map(|c| Lch::parse(c))
             .collect();
-        while chosen.len() < 4 {
-            let apart = |c: &Lch| chosen.iter().map(|o| c.hue_gap(*o)).fold(360.0, f32::min);
+        for n in 1..chosen.len() {
+            let apart = |c: &Lch| {
+                chosen[..n]
+                    .iter()
+                    .map(|o| c.hue_gap(*o))
+                    .fold(360.0, f32::min)
+            };
             let best = (0..pool.len()).max_by(|&a, &b| apart(&pool[a]).total_cmp(&apart(&pool[b])));
-            chosen.push(pool.swap_remove(best?));
+            chosen[n] = pool.swap_remove(best?);
         }
-        let paints: Vec<Paint> = chosen
-            .iter()
-            .map(|c| Paint {
-                front: c.hex(),
-                back: c.shade().hex(),
-            })
-            .collect();
+        let paints = chosen.map(|c| Paint {
+            front: c.hex(),
+            back: c.shade().hex(),
+        });
         Some(Self {
-            sky: sky.to_owned(),
+            sky,
             stage,
-            paints: paints.try_into().ok()?,
+            paints,
             pale: Lch {
                 l: 0.93,
                 c: fav.c.min(0.09),
@@ -203,7 +205,7 @@ mod tests {
                     assert!(a.hue_gap(*b) > 50.0, "{fav}: {:?}", p.paints);
                 }
             }
-            let sky = Lch::parse(&p.sky).unwrap();
+            let sky = Lch::parse(p.sky).unwrap();
             assert!(seen[0].hue_gap(sky) > 25.0, "{fav} is lost against the sky");
         }
     }

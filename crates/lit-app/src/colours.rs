@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use lit_core::palette::FAVOURITES;
 
 use crate::{
-    art::{HomeButton, Icon, Mood},
+    art::{HomeButton, Icon, Mood, Sign},
     platform::say,
     strip::Strip,
 };
@@ -30,13 +30,13 @@ pub fn Colours(
     } else {
         Mood::Happy
     };
-    let onward = if first { "go" } else { "home" };
+    let onward = if first { Sign::Go } else { Sign::Home };
     rsx! {
         div { class: "child desk",
             Strip { folds: 4, mood, onhear: move |()| ask(),
                 if chosen.is_some() {
                     button { class: "small big", aria_label: "Done", onclick: move |_| ondone(()),
-                        Icon { name: onward }
+                        Icon { sign: onward }
                     }
                 } else if let Some(leave) = onleave {
                     HomeButton { class: "small", onpress: leave }
@@ -53,7 +53,7 @@ pub fn Colours(
                             aria_pressed: chosen.as_deref() == Some(hex),
                             onclick: move |_| onpick(hex.to_owned()),
                             if chosen.as_deref() == Some(hex) {
-                                Icon { name: "tick" }
+                                Icon { sign: Sign::Tick }
                             }
                         }
                     }

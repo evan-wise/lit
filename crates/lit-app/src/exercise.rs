@@ -15,18 +15,18 @@ use lit_core::{
 };
 
 use crate::{
-    art::{HomeButton, Icon, Mood, Picture, Scraps},
+    art::{HomeButton, Icon, Mood, Picture, Scraps, Sign},
     letter_shape::LetterShape,
     platform::say,
     strip::Strip,
 };
 
 /// The word that pictures this letter or word.
-fn pictured(target: &str) -> String {
+fn pictured(target: &str) -> &str {
     let mut chars = target.chars();
     match (chars.next(), chars.next()) {
-        (Some(ch), None) => letters::keyword(ch).to_owned(),
-        _ => target.to_owned(),
+        (Some(ch), None) => letters::keyword(ch),
+        _ => target,
     }
 }
 
@@ -136,7 +136,7 @@ fn Introduce(skill: Skill, onready: EventHandler<()>) -> Element {
 pub fn Onward(onpress: EventHandler<()>) -> Element {
     rsx! {
         div { class: "bar",
-            button { class: "block p2", aria_label: "Next", onclick: move |_| onpress(()), Icon { name: "go" } }
+            button { class: "block p2", aria_label: "Next", onclick: move |_| onpress(()), Icon { sign: Sign::Go } }
         }
     }
 }
@@ -144,7 +144,7 @@ pub fn Onward(onpress: EventHandler<()>) -> Element {
 /// The answer, filling the screen. A party if the child found it, calm if not.
 #[component]
 fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -> Element {
-    let word = pictured(&skill.target);
+    let word = pictured(&skill.target).to_owned();
     let mut pokes = use_signal(|| 0_u32);
     let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);
     let movement = if pokes() > 0 {

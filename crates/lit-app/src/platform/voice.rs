@@ -22,8 +22,8 @@ pub fn built_in_clips() -> Vec<String> {
 /// Plays clips one after another, stopping anything already playing. Uses the
 /// grown-up's own recording of a clip if there is one.
 pub fn say<S: AsRef<str>>(clips: impl IntoIterator<Item = S>) {
-    let names: Vec<String> = clips.into_iter().map(|c| c.as_ref().to_owned()).collect();
-    let names = serde_json::to_string(&names).unwrap_or_default();
+    let clips: Vec<S> = clips.into_iter().collect();
+    let names = super::json(&clips.iter().map(AsRef::as_ref).collect::<Vec<&str>>());
     document::eval(&format!("window.litVoice.say({names});"));
 }
 

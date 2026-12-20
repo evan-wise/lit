@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use lit_core::family::{Family, PIN_LENGTH, forgotten_pin_sum};
 
 use crate::{
-    art::{HomeButton, Icon},
+    art::{HomeButton, Icon, Sign},
     letter_shape::{LetterShape, Lettering},
     people::GrownUpPeople,
 };
@@ -163,7 +163,7 @@ fn Keypad(
                 onclick: move |_| {
                     typed.write().pop();
                 },
-                Icon { name: "rubber" }
+                Icon { sign: Sign::Rubber }
             }
         }
     }

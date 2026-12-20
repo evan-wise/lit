@@ -84,27 +84,41 @@ fn index(i: u8, len: usize) -> usize {
 }
 
 impl Look {
-    const fn new(hair: Hair, hair_colour: u8, clothes: u8, beard: bool) -> Self {
+    const fn new(hair: Hair, hair_colour: u8, clothes: u8) -> Self {
         Self {
             skin: 2,
             hair,
             hair_colour,
             clothes,
             glasses: false,
-            beard,
+            beard: false,
         }
     }
 
     pub const fn child() -> Self {
-        Self::new(Hair::Cropped, 1, 2, false)
+        Self::new(Hair::Cropped, 1, 2)
     }
 
-    /// The same person trying something on.
-    pub fn wearing(self, hair: Hair, glasses: bool, beard: bool) -> Self {
+    /// The same person trying on a hairstyle, with nothing else in the way.
+    pub fn wearing(self, hair: Hair) -> Self {
         Self {
             hair,
-            glasses,
-            beard,
+            glasses: false,
+            beard: false,
+            ..self
+        }
+    }
+
+    pub fn with_glasses(self) -> Self {
+        Self {
+            glasses: true,
+            ..self
+        }
+    }
+
+    pub fn with_beard(self) -> Self {
+        Self {
+            beard: true,
             ..self
         }
     }
@@ -152,10 +166,10 @@ impl GrownUp {
     /// `second` keeps two moms or two dads from starting out as twins.
     fn new(role: Role, second: bool) -> Self {
         let look = match (role, second) {
-            (Role::Mom, false) => Look::new(Hair::Long, 2, 0, false),
-            (Role::Mom, true) => Look::new(Hair::Bob, 0, 6, false),
-            (Role::Dad, false) => Look::new(Hair::Parted, 1, 5, true),
-            (Role::Dad, true) => Look::new(Hair::Curly, 0, 3, false),
+            (Role::Mom, false) => Look::new(Hair::Long, 2, 0),
+            (Role::Mom, true) => Look::new(Hair::Bob, 0, 6),
+            (Role::Dad, false) => Look::new(Hair::Parted, 1, 5).with_beard(),
+            (Role::Dad, true) => Look::new(Hair::Curly, 0, 3),
         };
         Self { role, look }
     }

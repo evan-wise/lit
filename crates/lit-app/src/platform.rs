@@ -27,7 +27,7 @@ pub fn keep_offline() {
     if !cfg!(feature = "web") {
         return;
     }
-    let clips = serde_json::to_string(&voice::built_in_clips()).unwrap_or_default();
+    let clips = json(&voice::built_in_clips());
     document::eval(&format!(
         r"
         if (!('serviceWorker' in navigator)) return;
@@ -106,8 +106,9 @@ pub fn forget_child(family: &Family, child: u32) {
     ]);
 }
 
+/// Never falls back to an empty text, which would be saved over what is there.
 fn json(value: &impl serde::Serialize) -> String {
-    serde_json::to_string(value).unwrap_or_default()
+    serde_json::to_string(value).expect("everything saved or said is plain data")
 }
 
 /// Saves or forgets several things in one go, so that closing the app cannot come

@@ -5,7 +5,11 @@ use lit_core::{
     voice,
 };
 
-use crate::{art::Icon, letter_shape::LetterShape, platform::say};
+use crate::{
+    art::{Icon, Sign},
+    letter_shape::LetterShape,
+    platform::say,
+};
 
 /// Say the letter's name or sound, or read the word, out loud to a grown-up.
 #[component]
@@ -29,10 +33,10 @@ pub fn Speak(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
                     tries.write().help();
                     say(clips.clone());
                 },
-                Icon { name: "ear" }
+                Icon { sign: Sign::Ear }
             }
-            button { class: "block p1", aria_label: "Not yet", onclick: move |_| ondone(Outcome::Missed), Icon { name: "later" } }
-            button { class: "block p2", aria_label: "Yes", onclick: move |_| ondone(tries().right()), Icon { name: "tick" } }
+            button { class: "block p1", aria_label: "Not yet", onclick: move |_| ondone(Outcome::Missed), Icon { sign: Sign::Later } }
+            button { class: "block p2", aria_label: "Yes", onclick: move |_| ondone(tries().right()), Icon { sign: Sign::Tick } }
         }
     }
 }
