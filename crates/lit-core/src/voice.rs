@@ -279,6 +279,29 @@ mod tests {
         }
     }
 
+    /// Clips that the screens ask for by name, such as "say_rest".
+    #[test]
+    fn the_app_only_says_prompts_there_are() {
+        fn source(folder: &std::path::Path) -> String {
+            std::fs::read_dir(folder)
+                .unwrap()
+                .map(|f| f.unwrap().path())
+                .map(|p| match p.is_dir() {
+                    true => source(&p),
+                    false => std::fs::read_to_string(p).unwrap(),
+                })
+                .collect()
+        }
+        let app = source(concat!(env!("CARGO_MANIFEST_DIR"), "/../lit-app/src").as_ref());
+        let mut said = 0;
+        for part in app.split("\"say_").skip(1) {
+            let name = part.split('"').next().unwrap();
+            assert!(PROMPTS.iter().any(|(n, _)| *n == name), "say_{name}");
+            said += 1;
+        }
+        assert!(said > 8, "the app no longer names its prompts this way");
+    }
+
     #[test]
     fn groups_are_not_split_up() {
         let mut groups: Vec<_> = clips().iter().map(|c| c.group).collect();

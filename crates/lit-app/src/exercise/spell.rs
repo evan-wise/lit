@@ -1,5 +1,8 @@
 use dioxus::prelude::*;
-use lit_core::{schedule::Outcome, skill::Skill};
+use lit_core::{
+    schedule::{Outcome, Tries},
+    skill::Skill,
+};
 
 use super::pictured;
 use crate::{art::Picture, letter_shape::LetterShape, platform::say};
@@ -8,7 +11,7 @@ use crate::{art::Picture, letter_shape::LetterShape, platform::say};
 #[component]
 pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) -> Element {
     let mut built = use_signal(String::new);
-    let mut slips = use_signal(|| 0);
+    let mut tries = use_signal(Tries::default);
     let mut wrong = use_signal(String::new);
 
     let mut place = move |tile: &str, target: &str| {
@@ -17,17 +20,13 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
             say([format!("sound_{tile}")]);
             built.write().push_str(tile);
             if *built.read() == target {
-                ondone(if slips() == 0 {
-                    Outcome::Unaided
-                } else {
-                    Outcome::Helped
-                });
+                ondone(tries().right());
             }
         } else {
-            slips += 1;
             wrong.set(tile.to_owned());
-            if slips() > 1 {
-                ondone(Outcome::Missed);
+            let over = tries.write().slip();
+            if let Some(outcome) = over {
+                ondone(outcome);
             } else {
                 say(["say_try_again".to_owned(), format!("slow_{target}")]);
             }

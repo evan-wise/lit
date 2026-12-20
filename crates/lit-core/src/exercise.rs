@@ -19,7 +19,8 @@ pub struct Exercise {
     /// Show and name the letter before asking about it.
     pub introduce: bool,
     /// Draw over the letter, rather than from memory. Until a letter has been
-    /// drawn well a couple of times, and again after a miss.
+    /// drawn well a couple of times, and again if a miss
+    /// shows that it has not settled.
     pub trace: bool,
 }
 

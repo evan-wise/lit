@@ -1,6 +1,6 @@
 use dioxus::prelude::*;
 use lit_core::{
-    schedule::Outcome,
+    schedule::{Outcome, Tries},
     skill::{Kind, Skill},
 };
 
@@ -15,7 +15,8 @@ use crate::{
 /// on a picture if it is right, on an empty page if not.
 #[component]
 pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>) -> Element {
-    let mut wrong = use_signal(Vec::<String>::new);
+    let mut wrong = use_signal(String::new);
+    let mut tries = use_signal(Tries::default);
     let mut found = use_signal(|| false);
     let pictures = !matches!(skill.kind, Kind::FindLetter | Kind::FindSound);
 
@@ -24,21 +25,19 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
             return;
         }
         if choice == target {
-            let first_try = wrong.read().is_empty();
             found.set(true);
             spawn(async move {
                 wait(450).await;
-                ondone(if first_try {
-                    Outcome::Unaided
-                } else {
-                    Outcome::Helped
-                });
+                ondone(tries().right());
             });
-        } else if wrong.read().is_empty() {
-            wrong.write().push(choice);
-            say(["say_try_again"]);
         } else {
-            ondone(Outcome::Missed);
+            let over = tries.write().slip();
+            if let Some(outcome) = over {
+                ondone(outcome);
+            } else {
+                wrong.set(choice);
+                say(["say_try_again"]);
+            }
         }
     };
 
@@ -50,7 +49,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
         div { class: "blocks",
             for (i , choice) in choices.into_iter().enumerate() {
                 {
-                    let (missed, right) = (wrong.read().contains(&choice), choice == skill.target);
+                    let (missed, right) = (*wrong.read() == choice, choice == skill.target);
                     let open = if missed || (right && found()) { "open" } else { "" };
                     rsx! {
                         button {

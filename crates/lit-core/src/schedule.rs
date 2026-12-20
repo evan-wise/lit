@@ -18,6 +18,38 @@ pub enum Outcome {
     Missed,
 }
 
+/// How one question is going. One slip is forgiven; a second ends it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Tries {
+    helped: bool,
+}
+
+impl Tries {
+    /// The child was given a hint.
+    pub fn help(&mut self) {
+        self.helped = true;
+    }
+
+    /// Whether there has been a hint or a slip.
+    pub fn helped(self) -> bool {
+        self.helped
+    }
+
+    /// A wrong answer. Returns how the question went if that was the last try.
+    pub fn slip(&mut self) -> Option<Outcome> {
+        std::mem::replace(&mut self.helped, true).then_some(Outcome::Missed)
+    }
+
+    /// How the question went, now that the answer is right.
+    pub fn right(self) -> Outcome {
+        if self.helped {
+            Outcome::Helped
+        } else {
+            Outcome::Unaided
+        }
+    }
+}
+
 /// A moment, counted both ways the scheduler needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Now {
@@ -92,6 +124,18 @@ mod tests {
 
     fn at(trial: u32, day: i32) -> Now {
         Now { trial, day }
+    }
+
+    #[test]
+    fn one_slip_is_forgiven() {
+        let mut tries = Tries::default();
+        assert_eq!(tries.right(), Outcome::Unaided);
+        assert_eq!(tries.slip(), None);
+        assert_eq!(tries.right(), Outcome::Helped);
+        assert_eq!(tries.slip(), Some(Outcome::Missed));
+        let mut tries = Tries::default();
+        tries.help();
+        assert_eq!(tries.right(), Outcome::Helped);
     }
 
     #[test]

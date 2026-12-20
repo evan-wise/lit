@@ -1,7 +1,7 @@
 use dioxus::prelude::*;
 use lit_core::{
     drawing::Reading,
-    schedule::Outcome,
+    schedule::{Outcome, Tries},
     skill::Skill,
     strokes::{self, Point, Stroke},
 };
@@ -30,7 +30,7 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
     // Which stroke each finger is drawing. A hand resting on the screen makes a
     // stroke of its own instead of dragging the letter about.
     let mut fingers = use_signal(Vec::<(i32, usize)>::new);
-    let mut helped = use_signal(|| false);
+    let mut tries = use_signal(Tries::default);
     let letter = skill.letter();
 
     let mut rub_out = move || {
@@ -42,12 +42,13 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
         let Some(reading) = Reading::new(&ink.read()) else {
             return;
         };
-        match (reading.passes_as(letter), helped()) {
-            (true, false) => ondone(Outcome::Unaided),
-            (true, true) => ondone(Outcome::Helped),
-            (false, true) => ondone(Outcome::Missed),
-            (false, false) => {
-                helped.set(true);
+        if reading.passes_as(letter) {
+            ondone(tries().right());
+        } else {
+            let over = tries.write().slip();
+            if let Some(outcome) = over {
+                ondone(outcome);
+            } else {
                 rub_out();
                 say(["say_try_again".to_owned(), format!("name_{letter}")]);
             }
@@ -82,7 +83,7 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
                     path { class: "top", d: "M-3000 0H3000M-3000 40H3000" }
                     path { d: "M-3000 100H3000" }
                 }
-                if trace || helped() {
+                if trace || tries().helped() {
                     g { class: "guide",
                         for d in strokes::paths(letter) {
                             path { d }
