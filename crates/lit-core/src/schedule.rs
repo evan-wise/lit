@@ -63,7 +63,8 @@ impl Card {
         let days = now.day - self.last_day;
         match TRIAL_LAGS.get(usize::from(self.level)) {
             Some(&lag) => days > 0 || self.trials_since(now) > lag,
-            None => days >= DAY_GAPS[usize::from(self.level) - TRIAL_LAGS.len()],
+            // A damaged save may hold a box that does not exist.
+            None => days >= DAY_GAPS[usize::from(self.level.min(TOP_BOX)) - TRIAL_LAGS.len()],
         }
     }
 
@@ -124,6 +125,16 @@ mod tests {
         assert_eq!(c.level, 3);
         c.record(Outcome::Unaided, at(2, 4));
         assert_eq!(c.level, 4);
+    }
+
+    #[test]
+    fn a_damaged_card_still_comes_back() {
+        let c = Card {
+            level: 200,
+            last_trial: 0,
+            last_day: 0,
+        };
+        assert!(c.is_due(at(1, 14)));
     }
 
     #[test]
