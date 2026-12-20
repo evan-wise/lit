@@ -72,14 +72,15 @@ async function choose(app, colour) {
   await app.button("Done").click();
   await app.button("Play").waitFor();
 }
-/** Answers questions that need only a press, until there are `count` more answers. */
+/** Answers the first question, which is always a new letter, and goes home. `key` is
+ *  where the answer should be saved. */
 async function answer(app, key) {
   const { page } = app;
   const before = (await answers(page, key)) ?? 0;
   await app.button("Play").click();
   const play = page.locator("[data-kind]");
   await play.waitFor();
-  await app.button("Next").click(); // The first question is always a new letter.
+  await app.button("Next").click();
   await play
     .locator(`[data-choice="${await play.getAttribute("data-target")}"]`)
     .click();
@@ -91,11 +92,13 @@ async function answer(app, key) {
  *  one playing is the biggest, and named. */
 async function everyoneIsThere(app, playing, waiting, door) {
   const { page } = app;
-  for (const size of [
-    { width: 360, height: 740 },
-    { width: 740, height: 360 },
+  for (const [width, height] of [
+    [360, 740],
+    [740, 360],
+    [768, 1024],
+    [1024, 768],
   ]) {
-    await page.setViewportSize(size);
+    await page.setViewportSize({ width, height });
     await expect(turn(page)).toHaveAccessibleName(playing);
     await expect(
       turn(page).getByRole("img", { name: playing, exact: true }),
