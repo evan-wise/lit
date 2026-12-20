@@ -37,11 +37,44 @@ pub fn Icon(name: &'static str) -> Element {
     }
 }
 
+#[component]
+pub fn HomeButton(class: &'static str, onpress: EventHandler<()>) -> Element {
+    rsx! {
+        button { class, aria_label: "Home", onclick: move |_| onpress(()), Icon { name: "home" } }
+    }
+}
+
+/// How much is done of something. Says it in words too, as "3 of 9" and `what`.
+#[component]
+pub fn Track(done: usize, all: usize, what: &'static str) -> Element {
+    rsx! {
+        div { class: "track", "aria-hidden": "true",
+            span { width: "{done * 100 / all.max(1)}%" }
+        }
+        p { "{done} of {all} {what}" }
+    }
+}
+
+/// Scraps of paper falling over a celebration.
+#[component]
+pub fn Scraps() -> Element {
+    rsx! {
+        for i in 0..16_u8 {
+            span {
+                class: "scrap p{i % 4}",
+                left: "{(f32::from(i) * 61.8) % 100.0}%",
+                animation_delay: "{f32::from(i % 7) * 0.11}s",
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mood {
     Happy,
     Joy,
-    Listening,
+    /// Leaning in to hear a story or a friend.
+    Leaning,
     Asleep,
 }
 
@@ -82,7 +115,7 @@ pub fn Wiz(
     let class = match mood {
         Mood::Happy => "",
         Mood::Joy => "joy",
-        Mood::Listening => "listening",
+        Mood::Leaning => "leaning",
         Mood::Asleep => "asleep",
     };
     rsx! {
@@ -126,7 +159,7 @@ fn Face(mood: Mood) -> Element {
             0.52 * r
         ),
         Mood::Asleep => format!("M{} {}h{}", -0.1 * r, 0.6 * r, 0.2 * r),
-        Mood::Listening => format!("M{} {}a9 9 0 1 0 0.1 0Z", 0.0, 0.52 * r),
+        Mood::Leaning => format!("M{} {}a9 9 0 1 0 0.1 0Z", 0.0, 0.52 * r),
         Mood::Joy => format!(
             "M{} {}H{}Q{} {} 0 {}Q{} {} {} {}Z",
             -0.34 * r,
@@ -141,7 +174,7 @@ fn Face(mood: Mood) -> Element {
             0.46 * r
         ),
     };
-    let open_mouth = matches!(mood, Mood::Joy | Mood::Listening);
+    let open_mouth = matches!(mood, Mood::Joy | Mood::Leaning);
     let head = format!(
         "M{0} {1}H{2}L{3} {4}V{2}Q{3} {5} {6} {5}H{7}Q{0} {5} {0} {2}Z",
         -r,

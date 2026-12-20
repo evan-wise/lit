@@ -7,7 +7,7 @@ use crate::{
     art::{Icon, Mood, Wiz},
     letter_shape::LetterShape,
     people::{GrownUpPeople, Person},
-    platform::say,
+    platform::say_goodbye,
     setup::ChildTag,
 };
 
@@ -134,7 +134,7 @@ pub fn Street(
         if open {
             entering.set(true);
         } else {
-            say([if night { "say_done" } else { "say_rest" }]);
+            say_goodbye(night);
         }
     };
     rsx! {

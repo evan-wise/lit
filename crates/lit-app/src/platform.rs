@@ -62,6 +62,11 @@ pub async fn load() -> Saved {
     }
 }
 
+/// Says that a sitting is over, or the whole day's.
+pub fn say_goodbye(day_over: bool) {
+    say([if day_over { "say_done" } else { "say_rest" }]);
+}
+
 pub fn save_colour(player: &Player) {
     store(vec![(
         Player::colour_key(player.child),

@@ -15,7 +15,7 @@ enum Thing {
     /// Standing on his spot, with this many folds.
     Wiz(u8, Mood),
 }
-use Mood::{Asleep, Happy, Joy, Listening};
+use Mood::{Asleep, Happy, Joy, Leaning};
 use Thing::{Body, Pic, Prop, Wiz as Worm};
 
 /// A thing, where it is, how large, and how far it leans in degrees.
@@ -42,7 +42,7 @@ const MUG: [(Place, &[Placed]); 6] = [
     (
         Place::Indoors,
         &[
-            (Worm(3, Listening), 390, 330, 1.0, 0),
+            (Worm(3, Leaning), 390, 330, 1.0, 0),
             (Prop("mug"), 390, 450, 1.1, 0),
             (Prop("steam"), 170, 250, 1.0, 0),
             (Prop("steam"), 650, 220, 1.0, 0),
@@ -158,7 +158,7 @@ const NAP: [(Place, &[Placed]); 6] = [
             (Prop("bubble"), 520, 150, 1.25, 0),
             (Pic("bat"), 520, 125, 0.95, 0),
             (Prop("bed-back"), 400, 450, 1.1, 0),
-            (Worm(2, Listening), 220, 350, 0.9, 0),
+            (Worm(2, Leaning), 220, 350, 0.9, 0),
             (Prop("bed-front"), 400, 450, 1.1, 0),
             (Prop("noise"), 90, 130, 0.9, 20),
         ],
@@ -167,7 +167,7 @@ const NAP: [(Place, &[Placed]); 6] = [
         Place::Night,
         &[
             (Prop("tap"), 640, 300, 1.2, 0),
-            (Worm(3, Listening), 370, 330, 1.1, 0),
+            (Worm(3, Leaning), 370, 330, 1.1, 0),
             (Prop("tub"), 400, 460, 1.35, 0),
         ],
     ),
@@ -176,7 +176,7 @@ const NAP: [(Place, &[Placed]); 6] = [
         &[
             (Prop("door"), 480, 430, 1.15, 0),
             (Prop("eyes"), 480, 190, 1.2, 0),
-            (Worm(2, Listening), 180, 440, 0.9, 0),
+            (Worm(2, Leaning), 180, 440, 0.9, 0),
         ],
     ),
     (

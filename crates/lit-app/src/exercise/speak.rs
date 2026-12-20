@@ -2,9 +2,9 @@ use dioxus::prelude::*;
 use lit_core::{
     schedule::Outcome,
     skill::{Kind, Skill},
+    voice,
 };
 
-use super::answer;
 use crate::{art::Icon, letter_shape::LetterShape, platform::say};
 
 /// Say the letter's name or sound, or read the word, out loud to a grown-up.
@@ -16,7 +16,7 @@ pub fn Speak(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
         let sounds = vec![format!("slow_{}", skill.target)];
         ("did they read it?", "Hear the sounds", sounds)
     } else {
-        ("did they say it?", "Hear the answer", answer(&skill))
+        ("did they say it?", "Hear the answer", voice::answer(&skill))
     };
     let right = move |_| {
         ondone(if helped() {

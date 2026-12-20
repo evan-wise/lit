@@ -9,7 +9,7 @@ use lit_core::{
 };
 
 use crate::{
-    art::Icon,
+    art::{HomeButton, Track},
     letter_shape::Lettering,
     people::{GrownUpPeople, Person},
     platform,
@@ -71,7 +71,7 @@ pub fn GrownUps(
     rsx! {
         div { class: "adult office",
             header {
-                button { class: "home", aria_label: "Home", onclick: move |_| onhome(()), Icon { name: "home" } }
+                HomeButton { class: "home", onpress: onhome }
                 GrownUpPeople { people: family.grown_ups().to_vec() }
                 if !several {
                     Person { look, child: true }
@@ -217,7 +217,7 @@ pub fn GrownUps(
 
 /// A button that asks again before doing something that cannot be undone.
 #[component]
-fn Sure(
+pub fn Sure(
     what: String,
     yes: String,
     no: String,
@@ -248,10 +248,7 @@ fn Meter(title: &'static str, score: (usize, usize), children: Element) -> Eleme
     rsx! {
         div { class: "meter",
             h2 { "{title}" }
-            div { class: "track", "aria-hidden": "true",
-                span { width: "{done * 100 / all.max(1)}%" }
-            }
-            p { "{done} of {all} going well" }
+            Track { done, all, what: "going well" }
             {children}
         }
     }

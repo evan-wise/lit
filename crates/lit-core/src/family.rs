@@ -287,6 +287,11 @@ impl Default for Family {
     }
 }
 
+/// Whether these are the people of this household.
+pub fn lives_in(people: &[GrownUp], roles: &[Role]) -> bool {
+    people.iter().map(|g| g.role).eq(roles.iter().copied())
+}
+
 /// The people a household starts out as.
 pub fn household(roles: &[Role]) -> Vec<GrownUp> {
     let seen = |i: usize| roles[..i].contains(&roles[i]);
@@ -352,13 +357,6 @@ impl Family {
         self.grown_ups.get_mut(grown_up).map(|g| &mut g.look)
     }
 
-    pub fn is_household(&self, roles: &[Role]) -> bool {
-        self.grown_ups
-            .iter()
-            .map(|g| g.role)
-            .eq(roles.iter().copied())
-    }
-
     /// Changes who is at home. Anyone who stays keeps the look they were given.
     pub fn set_household(&mut self, roles: &[Role]) {
         let mut before = std::mem::take(&mut self.grown_ups);
@@ -402,7 +400,7 @@ mod tests {
         assert_ne!(f.grown_ups()[1], dad);
         f.set_household(&[Role::Mom]);
         assert_eq!(f.grown_ups().len(), 1);
-        assert!(f.is_household(&[Role::Mom]));
+        assert!(lives_in(f.grown_ups(), &[Role::Mom]));
     }
 
     #[test]

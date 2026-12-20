@@ -42,8 +42,6 @@
   <circle cx="-180" cy="-40" r="14" fill="#fff"/>
   <circle cx="120" cy="-40" r="44" fill="#b9c0dc"/>
   <circle cx="120" cy="-40" r="14" fill="#fff"/></g>
-<g id="prop-pane">
-  <rect x="-46" y="-48" width="92" height="96" rx="12" fill="none"/></g>
 <g id="prop-hut">
   <rect x="-100" y="-150" width="200" height="150" rx="0" fill="#ffc48a"/>
   <path d="M-136-140L0-262L136-140Z" fill="#ffd21f"/>

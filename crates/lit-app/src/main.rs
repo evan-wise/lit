@@ -82,15 +82,9 @@ fn colours(favourite: Option<&str>) -> String {
         .enumerate()
         .map(|(i, c)| format!("--p{i}: {}; --b{i}: {}; ", c.front, c.back))
         .collect();
-    // Celebrations need a colour that is neither the sky nor common in pictures.
-    let stage = if p.sky == "#ffd21f" {
-        "#2cc4f2"
-    } else {
-        "#b9a2ff"
-    };
     format!(
-        "{paints}--sky: {}; --stage: {stage}; --pale: {}",
-        p.sky, p.pale
+        "{paints}--sky: {}; --stage: {}; --pale: {}",
+        p.sky, p.stage, p.pale
     )
 }
 
@@ -135,7 +129,7 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
     };
     let rest = use_callback(move |()| {
         let over = player.read().progress.availability(clock()) == Availability::DoneForToday;
-        platform::say([if over { "say_done" } else { "say_rest" }]);
+        platform::say_goodbye(over);
         screen.set(Screen::Street);
     });
     let stories = move || {

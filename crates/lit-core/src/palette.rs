@@ -31,6 +31,8 @@ pub struct Paint {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Palette {
     pub sky: String,
+    /// Behind a celebration: neither the sky nor common in pictures.
+    pub stage: &'static str,
     /// The favourite first, then three that stand well apart from it.
     pub paints: [Paint; 4],
     /// The favourite, pale: for a turned-down corner.
@@ -46,10 +48,10 @@ impl Palette {
             l: given.l.clamp(0.5, 0.9),
             ..given
         };
-        let sky = if fav.hue_gap(Lch::parse(YELLOW_SKY)?) < 45.0 {
-            BLUE_SKY
+        let (sky, stage) = if fav.hue_gap(Lch::parse(YELLOW_SKY)?) < 45.0 {
+            (BLUE_SKY, "#b9a2ff")
         } else {
-            YELLOW_SKY
+            (YELLOW_SKY, BLUE_SKY)
         };
         let mut chosen = vec![fav];
         let mut pool: Vec<Lch> = COMPANIONS
@@ -71,6 +73,7 @@ impl Palette {
             .collect();
         Some(Self {
             sky: sky.to_owned(),
+            stage,
             paints: paints.try_into().ok()?,
             pale: Lch {
                 l: 0.93,

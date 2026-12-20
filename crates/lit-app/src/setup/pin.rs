@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use lit_core::family::{Family, PIN_LENGTH, forgotten_pin_sum};
 
 use crate::{
-    art::Icon,
+    art::{HomeButton, Icon},
     letter_shape::{LetterShape, Lettering},
     people::GrownUpPeople,
 };
@@ -70,7 +70,7 @@ pub fn Gate(
     rsx! {
         div { class: "adult split",
             div { class: "aside",
-                button { class: "home", aria_label: "Home", onclick: move |_| onhome(()), Icon { name: "home" } }
+                HomeButton { class: "home", onpress: onhome }
                 GrownUpPeople { people: family.grown_ups().to_vec() }
                 if let Some((a, b)) = sum() {
                     h1 { Lettering { text: "What is {a} × {b}?" } }

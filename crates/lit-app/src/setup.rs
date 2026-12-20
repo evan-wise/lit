@@ -5,7 +5,7 @@ mod looks;
 pub mod pin;
 
 use dioxus::prelude::*;
-use lit_core::family::{Child, Family, GrownUp, HOUSEHOLDS, MAX_NAME, household};
+use lit_core::family::{Child, Family, GrownUp, HOUSEHOLDS, MAX_NAME, household, lives_in};
 
 use crate::{
     art::Icon,
@@ -176,7 +176,7 @@ fn Households(chosen: Vec<GrownUp>, onpick: EventHandler<usize>) -> Element {
                     aria_label: label,
                     onclick: move |_| onpick(i),
                     GrownUpPeople {
-                        people: if chosen.iter().map(|g| g.role).eq(roles.iter().copied()) {
+                        people: if lives_in(&chosen, roles) {
                             chosen.clone()
                         } else {
                             household(roles)

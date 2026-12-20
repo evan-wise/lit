@@ -5,7 +5,7 @@ use dioxus::prelude::*;
 use lit_core::palette::FAVOURITES;
 
 use crate::{
-    art::{Icon, Mood},
+    art::{HomeButton, Icon, Mood},
     platform::say,
     strip::Strip,
 };
@@ -39,7 +39,7 @@ pub fn Colours(
                         Icon { name: onward }
                     }
                 } else if let Some(leave) = onleave {
-                    button { class: "small", aria_label: "Home", onclick: move |_| leave(()), Icon { name: "home" } }
+                    HomeButton { class: "small", onpress: leave }
                 }
             }
             div { class: "main",

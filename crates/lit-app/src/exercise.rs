@@ -11,55 +11,21 @@ use lit_core::{
     letters,
     schedule::Outcome,
     skill::{Kind, Skill},
+    voice,
 };
 
 use crate::{
-    art::{Icon, Mood, Picture},
+    art::{HomeButton, Icon, Mood, Picture, Scraps},
     letter_shape::LetterShape,
     platform::say,
     strip::Strip,
 };
 
-/// What to say when asking.
-fn prompt(skill: &Skill) -> Vec<String> {
-    let t = &skill.target;
-    let clips: &[&str] = match skill.kind {
-        Kind::FindLetter => &["say_find", &format!("name_{t}")],
-        Kind::NameLetter => &["say_name_it"],
-        Kind::DrawLetter => &["say_draw", &format!("name_{t}")],
-        Kind::FindSound => &["say_find_sound", &format!("sound_{t}")],
-        Kind::SaySound => &["say_say_sound"],
-        Kind::FirstSound => &["say_starts_with", &format!("sound_{t}")],
-        Kind::BlendWord => &["say_blend", &format!("slow_{t}")],
-        Kind::ReadWord => &["say_read"],
-        Kind::SayWord => &["say_read_aloud"],
-        Kind::SpellWord => &["say_spell", &format!("word_{t}")],
-    };
-    clips.iter().map(|&c| c.to_owned()).collect()
-}
-
-/// What to say once the answer is known, right or wrong.
-fn answer(skill: &Skill) -> Vec<String> {
-    let t = &skill.target;
-    match skill.kind {
-        Kind::FindLetter | Kind::NameLetter | Kind::DrawLetter => vec![format!("name_{t}")],
-        Kind::FindSound | Kind::SaySound => vec![format!("sound_{t}")],
-        Kind::FirstSound => vec![format!("sound_{t}"), format!("word_{}", keyword(skill))],
-        Kind::BlendWord | Kind::ReadWord | Kind::SayWord | Kind::SpellWord => {
-            vec![format!("slow_{t}"), format!("word_{t}")]
-        }
-    }
-}
-
-fn keyword(skill: &Skill) -> &'static str {
-    letters::find(skill.letter()).map_or("", |l| l.keyword)
-}
-
 /// The word that pictures this letter or word.
 fn pictured(target: &str) -> String {
     let mut chars = target.chars();
     match (chars.next(), chars.next()) {
-        (Some(ch), None) => letters::find(ch).map_or("", |l| l.keyword).to_owned(),
+        (Some(ch), None) => letters::keyword(ch).to_owned(),
         _ => target.to_owned(),
     }
 }
@@ -83,11 +49,11 @@ pub fn Play(
         let skill = skill.clone();
         move |()| {
             if result().is_some() {
-                say(answer(&skill));
+                say(voice::answer(&skill));
             } else if introducing() {
-                say(introduction(&skill));
+                say(voice::introduction(&skill));
             } else {
-                say(prompt(&skill));
+                say(voice::prompt(&skill));
             }
         }
     });
@@ -101,7 +67,9 @@ pub fn Play(
                 Outcome::Helped => "say_yes",
                 Outcome::Missed => "say_look",
             };
-            say([opening.to_owned()].into_iter().chain(answer(&skill)));
+            say([opening.to_owned()]
+                .into_iter()
+                .chain(voice::answer(&skill)));
             let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);
             mood.set(if cheer { Mood::Joy } else { Mood::Happy });
             result.set(Some(outcome));
@@ -145,22 +113,11 @@ pub fn Play(
     rsx! {
         div { class: "child desk",
             Strip { folds: 2 + done, mood: mood(), onhear: ask,
-                button { class: "small", aria_label: "Home", onclick: move |_| onhome(()), Icon { name: "home" } }
+                HomeButton { class: "small", onpress: onhome }
             }
             div { class: "main", {stage} }
         }
     }
-}
-
-fn introduction(skill: &Skill) -> Vec<String> {
-    let t = &skill.target;
-    vec![
-        "say_this_is".to_owned(),
-        format!("name_{t}"),
-        "say_it_says".to_owned(),
-        format!("sound_{t}"),
-        format!("word_{}", keyword(skill)),
-    ]
 }
 
 /// Shows a new letter with its name, sound and picture before any question.
@@ -214,13 +171,7 @@ fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -
                 }
             }
             if outcome == Outcome::Unaided {
-                for i in 0..16_u8 {
-                    span {
-                        class: "scrap p{i % 4}",
-                        left: "{(f32::from(i) * 61.8) % 100.0}%",
-                        animation_delay: "{f32::from(i % 7) * 0.11}s",
-                    }
-                }
+                Scraps {}
             }
         }
         Onward { onpress: onnext }

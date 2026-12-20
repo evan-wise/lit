@@ -49,6 +49,11 @@ pub fn find(ch: char) -> Option<&'static Letter> {
     LETTERS.iter().find(|l| l.ch == ch)
 }
 
+/// The word that pictures a letter.
+pub fn keyword(ch: char) -> &'static str {
+    find(ch).map_or("", |l| l.keyword)
+}
+
 /// Letters that are easily mistaken for one another by shape or by sound.
 /// They are never offered as alternatives while a letter is still new.
 pub fn confusable(a: char, b: char) -> bool {

@@ -3,6 +3,7 @@
 :root {
   --ink: #1a1150;
   --page: #fff;
+  --gold: #ffd21f;
   --line: max(5px, 1.35vmin);
   --strip: 30vmin;
   /* Room for a phone's camera. Backgrounds run behind it. */
@@ -51,7 +52,7 @@ button {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-:where(.child button) {
+:where(button) {
   border: 0;
   padding: 0;
   background: none;
@@ -154,7 +155,7 @@ button {
 .wiz.joy .face {
   animation: hop 0.38s ease-in-out infinite alternate;
 }
-.wiz.listening .face {
+.wiz.leaning .face {
   animation: lean 1s ease-in-out infinite alternate;
 }
 @keyframes breathe {
@@ -410,7 +411,7 @@ button.block:active {
   width: 9cqmin;
   height: 9cqmin;
   border-radius: 50%;
-  background: #ffd21f;
+  background: var(--gold);
   border: calc(var(--line) * 0.8) solid var(--ink);
 }
 .open .leaf {
@@ -494,8 +495,6 @@ button.block:active {
   height: 84%;
   max-width: 88%;
   animation: pop 0.3s;
-}
-.slot .letters {
   stroke-width: 17;
 }
 @media (orientation: portrait) {
@@ -903,13 +902,6 @@ button.block:active {
   font-weight: 600;
   line-height: 1.4;
 }
-:where(.adult button) {
-  border: 0;
-  padding: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-}
 .adult :focus {
   outline: none;
 }
@@ -1140,7 +1132,7 @@ button.block:active {
   background: #cfe6ff;
 }
 .styles .block[aria-pressed="true"] {
-  background: #ffd21f;
+  background: var(--gold);
   box-shadow: none;
 }
 .styles .person {
@@ -1228,7 +1220,7 @@ button.block:active {
 }
 .adult .whose .block[aria-pressed="true"],
 .whose .block[aria-pressed="true"] strong {
-  background: #ffd21f;
+  background: var(--gold);
   box-shadow: none;
 }
 /* Their own page: a stack of books lying flat */
@@ -1341,7 +1333,7 @@ button.block:active {
   cursor: pointer;
 }
 .choices label:has(:checked) {
-  background: #ffd21f;
+  background: var(--gold);
 }
 .choices input[type="radio"] {
   appearance: none;
@@ -1520,7 +1512,7 @@ button.block:active {
   height: 1.4em;
 }
 .clips [aria-current="true"] {
-  background: #ffd21f;
+  background: var(--gold);
 }
 .contents header {
   height: max(84px, 17vmin);

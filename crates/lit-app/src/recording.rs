@@ -7,8 +7,8 @@ use dioxus::prelude::*;
 use lit_core::voice::{Clip, clips, next_missing};
 
 use crate::{
-    art::Icon,
-    grown_ups::Volume,
+    art::{Icon, Track},
+    grown_ups::{Sure, Volume},
     letter_shape::Lettering,
     platform::{self, Take, say},
 };
@@ -26,39 +26,29 @@ pub fn About(onrecord: EventHandler<()>) -> Element {
             "like, in any order, and stop whenever you like. He uses his own for the rest."
         }
         if done > 0 {
-            Track { done, all }
+            div { class: "meter", Track { done, all, what: "recorded" } }
         }
         div { class: "choices",
             button { onclick: move |_| onrecord(()),
                 if done > 0 { "Go on recording your voice" } else { "Record your voice" }
             }
-            if removing() {
-                button {
-                    onclick: move |_| async move {
-                        platform::forget_recording(None).await;
-                        removing.set(false);
-                        mine.restart();
+            if done > 0 {
+                Sure {
+                    what: "Go back to the built-in voice",
+                    yes: "Yes, delete all {done} recordings",
+                    no: "No, keep them",
+                    asking: removing(),
+                    onask: move |ask| removing.set(ask),
+                    onyes: move |()| {
+                        spawn(async move {
+                            platform::forget_recording(None).await;
+                            mine.restart();
+                        });
                     },
-                    "Yes, delete all {done} recordings"
                 }
-                button { onclick: move |_| removing.set(false), "No, keep them" }
-            } else if done > 0 {
-                button { onclick: move |_| removing.set(true), "Go back to the built-in voice" }
             }
         }
         p { "Recordings stay on this device. They are never sent anywhere, so deleting the app deletes them too." }
-    }
-}
-
-#[component]
-fn Track(done: usize, all: usize) -> Element {
-    rsx! {
-        div { class: "meter",
-            div { class: "track", "aria-hidden": "true",
-                span { width: "{done * 100 / all.max(1)}%" }
-            }
-            p { "{done} of {all} recorded" }
-        }
     }
 }
 
@@ -197,7 +187,7 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
                     button { class: "home", aria_label: "Back to the grown-ups' page", onclick: move |_| onback(()),
                         Icon { name: "home" }
                     }
-                    Track { done: mine.read().len(), all: last + 1 }
+                    div { class: "meter", Track { done: mine.read().len(), all: last + 1, what: "recorded" } }
                     button { class: "plain", disabled: busy, onclick: move |_| choosing.set(true), "All clips" }
                 }
                 h1 {
