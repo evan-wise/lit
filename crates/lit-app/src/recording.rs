@@ -46,7 +46,7 @@ pub fn About(onrecord: EventHandler<()>) -> Element {
                 button { onclick: move |_| removing.set(true), "Go back to the built-in voice" }
             }
         }
-        p { "Recordings stay on this device. They are never sent anywhere." }
+        p { "Recordings stay on this device. They are never sent anywhere, so deleting the app deletes them too." }
     }
 }
 
