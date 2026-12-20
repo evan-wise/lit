@@ -88,7 +88,6 @@ fn clip(group: &'static str, name: String, text: &str, hint: &str) -> Clip {
 fn whole(group: &'static str, word: &str) -> Clip {
     let hint = match word {
         "a" => "As in “a cat”, not the letter's name.",
-        "i" => "As in “I am”.",
         "the" => "As in “the cat”.",
         _ => "Clear and natural, a little slow.",
     };
