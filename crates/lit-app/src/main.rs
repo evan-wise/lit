@@ -269,14 +269,14 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
             // A list of one, so that the key resets the exercise's state each time.
             for exercise in [exercise] {
                 div {
-                    key: "{player.read().progress.history().len()}",
+                    key: "{player.read().progress.answers()}",
                     height: "100%",
                     // For the browser test in `e2e`.
                     "data-kind": "{exercise.skill.kind:?}",
                     "data-target": "{exercise.skill.target}",
                     exercise::Play {
                         exercise: exercise.clone(),
-                        turn: player.read().progress.history().len(),
+                        turn: player.read().progress.answers(),
                         done: match player.read().progress.availability(clock()) {
                             Availability::Ready { done } => done,
                             _ => 0,

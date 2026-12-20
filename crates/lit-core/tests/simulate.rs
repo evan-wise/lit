@@ -120,6 +120,15 @@ fn progress_from_when_wiz_listened_still_loads() {
 }
 
 #[test]
+fn only_the_latest_answers_are_kept() {
+    let progress = play(100, 0.8, Listener::GrownUp).progress;
+    assert_eq!(progress.answers(), 3000);
+    assert_eq!(progress.history().len(), 2000);
+    let last_day = progress.history().last().unwrap().unix_secs / 86_400;
+    assert_eq!(last_day, 99);
+}
+
+#[test]
 fn every_kind_of_exercise_appears_in_the_first_two_weeks() {
     for accuracy in [1.0, 0.8] {
         let history = play(14, accuracy, Listener::GrownUp)

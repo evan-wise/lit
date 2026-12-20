@@ -68,7 +68,7 @@ fn pictured(target: &str) -> String {
 pub fn Play(
     exercise: Exercise,
     /// Answers ever given, for a little variety.
-    turn: usize,
+    turn: u32,
     /// Answers given in this sitting. Wiz unfolds a little further with each.
     done: u8,
     onanswer: EventHandler<(Exercise, Outcome)>,
@@ -186,7 +186,7 @@ pub fn Onward(onpress: EventHandler<()>) -> Element {
 
 /// The answer, filling the screen. A party if the child found it, calm if not.
 #[component]
-fn Answer(skill: Skill, outcome: Outcome, turn: usize, onnext: EventHandler<()>) -> Element {
+fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -> Element {
     let word = pictured(&skill.target);
     let mut pokes = use_signal(|| 0_u32);
     let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);

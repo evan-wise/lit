@@ -18,6 +18,10 @@ pub const BREAK_SECS: i64 = 60 * 60;
 /// Words a child must read reliably before stories open.
 const WORDS_BEFORE_STORIES: usize = 3;
 
+/// How many past answers to keep. Devices give all children together a few
+/// megabytes, and each answer takes about a hundred bytes.
+const ANSWERS_KEPT: usize = 2000;
+
 /// New things on the go at once. Four leaves three others between repeats.
 const MAX_UNSETTLED: usize = 4;
 const SAVE_VERSION: u32 = 1;
@@ -113,8 +117,14 @@ impl Progress {
         self.cards.iter().find(|(s, _)| s == skill).map(|(_, c)| c)
     }
 
+    /// The latest answers.
     pub fn history(&self) -> &[Attempt] {
         &self.history
+    }
+
+    /// How many questions have ever been answered.
+    pub fn answers(&self) -> u32 {
+        self.trial
     }
 
     /// The child has found this letter reliably within a sitting.
@@ -209,6 +219,8 @@ impl Progress {
             outcome,
             unix_secs: clock.unix_secs,
         });
+        let too_many = self.history.len().saturating_sub(ANSWERS_KEPT);
+        self.history.drain(..too_many);
         self.trial += 1;
 
         self.begin_day(now.day);

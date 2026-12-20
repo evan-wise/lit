@@ -102,7 +102,7 @@ pub fn GrownUps(
                     }
                 }
                 p {
-                    "{p.history().len()} answers so far. If {name} already knows the earlier steps, "
+                    "{p.answers()} answers so far. If {name} already knows the earlier steps, "
                     "press “Start here” beside the right one."
                 }
             }
