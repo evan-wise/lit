@@ -1,0 +1,20 @@
+{
+  "name": "lit",
+  "private": true,
+  "type": "module",
+  "description": "Tools for working on Lit: browser tests and formatting. Not part of the app.",
+  "scripts": {
+    "prepare": "husky",
+    "test": "playwright test"
+  },
+  "lint-staged": {
+    "*.rs": "scripts/rustfmt-files.sh",
+    "*.md": "biome format --write --no-errors-on-unmatched"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "^1.66.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0"
+  }
+}

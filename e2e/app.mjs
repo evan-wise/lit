@@ -1,0 +1,265 @@
+// What a family does with the app, for the tests to share.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test as base, expect } from "@playwright/test";
+
+export { expect };
+export const WIDE = { width: 1024, height: 768 };
+export const TALL = { width: 390, height: 844 };
+export const PIN = "2580";
+export const QUESTIONS = 10;
+
+/** Where "Start here" is found for each stage on the Progress page. */
+export const STAGES = { letters: 0, sounds: 1, blending: 2, words: 3 };
+
+const SPOKEN = ["NameLetter", "SaySound", "SayWord"];
+const OUTCOMES = { right: "Unaided", helped: "Helped", missed: "Missed" };
+
+const strokes = Object.fromEntries(
+  readFileSync(new URL("../crates/lit-core/src/letter-strokes.txt", import.meta.url), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => [l[0], l.slice(1).split("|").map((s) => s.trim())]),
+);
+
+/** `app` fails its test if the page reports any error. It starts with nothing saved. */
+export const test = base.extend({
+  app: async ({ page }, use) => {
+    const problems = watch(page);
+    await use(new App(page));
+    expect(problems).toEqual([]);
+  },
+});
+
+function watch(page) {
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+  page.on("response", (r) => {
+    if (r.status() >= 400 && !r.url().endsWith("favicon.ico"))
+      problems.push(`${r.status()} ${r.url()}`);
+  });
+  return problems;
+}
+
+export class App {
+  /** Whether the letter to trace was showing, for each drawing question. */
+  traced = [];
+
+  constructor(page) {
+    this.page = page;
+  }
+
+  button(name) {
+    return this.page.getByRole("button", { name, exact: true });
+  }
+
+  stored(key) {
+    return this.page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+  }
+  progress() {
+    return this.stored("lit-progress");
+  }
+  family() {
+    return this.stored("lit-family");
+  }
+
+  /** Saves the screen both ways round, if SHOTS is set. */
+  async shot(name) {
+    if (!process.env.SHOTS) return;
+    const before = this.page.viewportSize();
+    for (const [way, size] of [
+      ["tall", TALL],
+      ["wide", WIDE],
+    ]) {
+      await this.page.setViewportSize(size);
+      await this.page.waitForTimeout(900); // For anything moving to settle.
+      await this.page.screenshot({ path: join(process.env.SHOTS, `${name}-${way}.png`) });
+    }
+    await this.page.setViewportSize(before);
+  }
+
+  /** The quickest way through setup, to the street. */
+  async setUp(name = "Zara") {
+    await this.page.goto("/");
+    await this.button("Mom and Dad").click();
+    await this.button("Next").click();
+    await this.type(PIN);
+    await this.type(PIN);
+    await this.page.getByLabel("First name").fill(name);
+    await this.button("Next").click();
+    await this.button("Next").click();
+    await this.button("blue").click();
+    await this.button("Done").click();
+    await this.button("Play").waitFor();
+  }
+
+  async type(pin) {
+    for (const digit of pin) await this.button(digit).click();
+  }
+
+  /** Goes to the grown-ups' page, does `what`, and comes back to the street. */
+  async grownUps(...what) {
+    await this.button("Grown-ups").click();
+    await this.type(PIN);
+    for (const act of what) await act();
+    await this.button("Home").click();
+  }
+
+  /** Opens one of the books on the grown-ups' page. */
+  async open(title) {
+    const book = this.page.locator("details", {
+      has: this.page.getByRole("img", { name: title, exact: true }),
+    });
+    await book.waitFor();
+    if (!(await book.evaluate((b) => b.open))) await book.locator("summary").click();
+  }
+
+  // Things to do in `grownUps`.
+  skipBreak = async () => {
+    await this.open("Time limits");
+    await this.button("Start a sitting now").click();
+  };
+  erase = async () => {
+    await this.open("Time limits");
+    await this.button("Erase all progress").click();
+    await this.page.getByText("Yes, erase everything").click();
+  };
+  startAt = (stage) => async () => {
+    await this.open("Progress");
+    await this.button("Start here").nth(STAGES[stage]).click();
+  };
+
+  /** What is being asked now. */
+  async question() {
+    const play = this.page.locator("[data-kind]");
+    return {
+      kind: await play.getAttribute("data-kind"),
+      target: await play.getAttribute("data-target"),
+    };
+  }
+
+  /** Answers one question "right", "helped" or "missed". Returns its kind. */
+  async answer(how, pen = this.draw) {
+    const { page } = this;
+    const { kind, target } = await this.question();
+    const choices = page.locator("[data-kind] [data-choice]");
+    const choice = (text) => page.locator(`[data-kind] [data-choice="${text}"]`);
+    // A new letter is shown before it is asked about.
+    const asked = choices.or(page.locator("#draw")).or(this.button("Yes"));
+    await asked.or(this.button("Next")).first().waitFor();
+    if (!(await asked.count())) {
+      await this.shot("Introduce");
+      await this.button("Next").click();
+    }
+    await this.shot(kind);
+
+    const slips = { right: 0, helped: 1, missed: 2 }[how];
+    if (SPOKEN.includes(kind)) {
+      if (how === "helped")
+        await this.button(kind === "SayWord" ? "Hear the sounds" : "Hear the answer").click();
+      await this.button(how === "missed" ? "Not yet" : "Yes").click();
+    } else if (kind === "DrawLetter") {
+      this.traced.push((await page.locator("#draw .guide").count()) > 0);
+      for (let i = 0; i < slips; i++) {
+        await this.draw(target === "l" ? "o" : "l");
+        await this.button("Done").click();
+      }
+      if (how !== "missed") {
+        await pen.call(this, target);
+        await this.button("Done").click();
+      }
+    } else if (kind === "SpellWord") {
+      const tiles = await choices.evaluateAll((els) => els.map((e) => e.dataset.choice));
+      const bad = tiles.find((c) => !target.includes(c));
+      for (let i = 0; i < slips; i++) await choice(bad).click();
+      if (how !== "missed") for (const c of target) await choice(c).click();
+    } else {
+      const wrong = page.locator(
+        `[data-kind] [data-choice]:not([disabled]):not([data-choice="${target}"])`,
+      );
+      for (let i = 0; i < slips; i++) await wrong.first().click();
+      if (how !== "missed") await choice(target).click();
+    }
+
+    await this.button("Next").waitFor();
+    await this.shot(`Feedback-${how}`);
+    const before = (await this.progress())?.history.length ?? 0;
+    await this.button("Next").click();
+    await page.waitForFunction(
+      (n) => JSON.parse(localStorage.getItem("lit-progress"))?.history.length === n,
+      before + 1,
+    );
+    const { skill, outcome } = (await this.progress()).history.at(-1);
+    expect({ skill, outcome }).toEqual({ skill: { kind, target }, outcome: OUTCOMES[how] });
+    return kind;
+  }
+
+  /** Plays one sitting to its end, taking turns with `hows`. Returns the kinds asked. */
+  async sitting(hows = ["right"], pen) {
+    const kinds = [];
+    await this.button("Play").click();
+    for (let i = 0; i < QUESTIONS; i++) kinds.push(await this.answer(hows[i % hows.length], pen));
+    await this.button("Grown-ups").waitFor();
+    return kinds;
+  }
+
+  /** Points along each stroke of a letter, in the units of letter-strokes.txt. */
+  async #points(letter) {
+    return this.page.evaluate(
+      (paths) =>
+        paths.map((d) => {
+          const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          p.setAttribute("d", d);
+          return Array.from({ length: 25 }, (_, i) =>
+            p.getPointAtLength((p.getTotalLength() * i) / 24),
+          ).map((q) => [q.x, q.y]);
+        }),
+      strokes[letter],
+    );
+  }
+
+  /** Draws a letter neatly with the mouse. */
+  async draw(letter) {
+    const { mouse } = this.page;
+    const box = await this.page.locator("#draw").boundingBox();
+    const at = ([x, y]) => [box.x + 60 + x * 1.6, box.y + 40 + y * 1.6];
+    for (const line of await this.#points(letter)) {
+      await mouse.move(...at(line[0]));
+      await mouse.down();
+      for (const p of line) await mouse.move(...at(p));
+      await mouse.up();
+    }
+  }
+
+  /**
+   * Draws a letter by touch as a small child might: in a corner, small, squashed,
+   * leaning and shaky, with the other hand touching the screen half way.
+   */
+  async drawWonky(letter) {
+    const box = await this.page.locator("#draw").boundingBox();
+    const cdp = await this.page.context().newCDPSession(this.page);
+    const touch = (type, ...points) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+      });
+    const hand = [box.x + box.width - 25, box.y + box.height - 25];
+    const at = ([x, y], i) => [
+      box.x + 12 + (x + (140 - y) * 0.15) * 0.95 + 4 * Math.sin(i / 3),
+      box.y + 10 + y * 0.7 + 3 * Math.cos(i / 4),
+    ];
+    for (const points of await this.#points(letter)) {
+      const line = points.map(at);
+      await touch("touchStart", line[0]);
+      for (const [i, p] of line.entries()) {
+        if (i > 8 && i < 14)
+          await touch(i === 9 ? "touchStart" : "touchMove", p, [hand[0], hand[1] + i / 4]);
+        else if (i === 14) await touch("touchEnd", p);
+        else await touch("touchMove", p);
+      }
+      await touch("touchEnd");
+    }
+    await cdp.detach();
+  }
+}

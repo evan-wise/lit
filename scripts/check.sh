@@ -4,13 +4,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 cargo fmt --all --check
-git ls-files -z '*.md' | xargs -0 biome check
+git ls-files -z '*.md' | xargs -0 npx --no biome check
 cargo clippy -q -p lit-core --all-targets -- -D warnings
 cargo clippy -q -p lit-app --target wasm32-unknown-unknown -- -D warnings
 cargo test -q
 
 if [[ "${1:-}" == "--browser" ]]; then
   (cd crates/lit-app && dx build --platform web --release)
-  (cd scripts/e2e && npm test)
+  npm test
 fi
 echo "All checks passed."

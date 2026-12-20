@@ -1,0 +1,24 @@
+import { expect, test } from "./app.mjs";
+
+test("a day is three sittings with breaks, unless a grown-up allows more", async ({
+  app,
+  page,
+}) => {
+  await app.setUp();
+  await app.sitting(["right", "helped", "right", "missed"]);
+  const first = (await app.progress()).history[0].skill.target;
+  expect(first, "their own letter comes first").toBe("z");
+  await expect(page.getByText("Resting")).toBeVisible();
+  await app.shot("Resting");
+  await page.reload();
+  await expect(page.getByText("Resting"), "closing the app is no way round it").toBeVisible();
+
+  for (let i = 0; i < 2; i++) {
+    await app.grownUps(app.skipBreak);
+    await app.sitting();
+  }
+  await expect(page.getByText("All done for today")).toBeVisible();
+  await app.shot("DoneForToday");
+  await app.grownUps(app.skipBreak);
+  await expect(app.button("Play")).toBeVisible();
+});
