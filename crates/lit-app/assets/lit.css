@@ -1600,6 +1600,7 @@ g:nth-child(even) > .cloud {
   border-right: var(--line) solid var(--ink);
   padding: var(--rule) 1rem calc(var(--rule) * 2) calc(var(--margin) + 0.7rem);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--rule);
   transform-origin: left;
@@ -1755,6 +1756,7 @@ g:nth-child(even) > .cloud {
 }
 div.photo {
   width: auto;
+  max-width: 100%;
   flex-direction: row;
   align-items: flex-end;
   background:
@@ -1764,10 +1766,12 @@ div.photo {
 }
 div.photo .people {
   height: 100%;
+  min-width: 0;
 }
 div.photo .person {
-  flex: none;
+  flex: 0 1 4rem;
   width: 4rem;
+  min-width: 0;
   height: 100%;
   background: none;
 }
@@ -1810,6 +1814,12 @@ div.photo .person {
   }
   .meter button {
     grid-row: 2;
+  }
+}
+@media (max-width: 359px) {
+  .meter button {
+    grid-area: auto / 1 / auto / -1;
+    justify-self: start;
   }
 }
 .track {

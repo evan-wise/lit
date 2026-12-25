@@ -124,6 +124,18 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
         None => Screen::Setup(setup::EVERYTHING),
     });
     let clock = move || platform::clock(offset_mins);
+    // Breaks and days end while the app stays open, so the street looks again.
+    let mut now = use_signal(clock);
+    use_future(move || async move {
+        loop {
+            platform::wait(10_000).await;
+            now.set(clock());
+        }
+    });
+    let availability = use_memo(move || {
+        now();
+        player.read().progress.availability(clock())
+    });
 
     let next_exercise = move || {
         let p = &player.read().progress;
@@ -230,7 +242,7 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
         },
         Screen::Street => rsx! {
             street::Street {
-                availability: player.read().progress.availability(clock()),
+                availability: availability(),
                 known: LETTERS.iter().map(|l| l.ch).filter(|&c| player.read().progress.knows(c)).collect::<Vec<_>>(),
                 family: people,
                 onplayas: move |child| {
