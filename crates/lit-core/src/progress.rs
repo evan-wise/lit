@@ -353,3 +353,288 @@ impl Progress {
         initial.or_else(|| Skill::all().filter(open).min_by_key(|s| seen(s.kind)))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DAY: i64 = 86_400;
+    /// Nine in the morning of the tenth day.
+    const NOW: Clock = Clock {
+        unix_secs: 10 * DAY + 9 * 3_600,
+        offset_mins: 0,
+    };
+    const READY: Availability = Availability::Ready { done: 0 };
+
+    fn after(secs: i64) -> Clock {
+        Clock {
+            unix_secs: NOW.unix_secs + secs,
+            ..NOW
+        }
+    }
+
+    fn skill(kind: Kind, target: &str) -> Skill {
+        Skill::new(kind, target)
+    }
+
+    /// Answers right first time until this is settled.
+    fn settle(p: &mut Progress, s: &Skill) {
+        for _ in 0..2 {
+            p.record(s, Outcome::Unaided, NOW);
+        }
+        p.skip_break();
+    }
+
+    /// Someone who reads this many words and knows every sound.
+    fn reader(words: usize) -> Progress {
+        let mut p = Progress::default();
+        p.start_at(Stage::Words, NOW);
+        for w in ["cat", "dog", "sun", "hat", "bus", "pig", "bed", "fox"]
+            .iter()
+            .take(words)
+        {
+            settle(&mut p, &skill(Kind::ReadWord, w));
+        }
+        p
+    }
+
+    fn sitting(p: &mut Progress, clock: Clock) {
+        for n in 1..=SESSION_LENGTH {
+            let finished = p.record(&p.next_skill(clock), Outcome::Unaided, clock);
+            assert_eq!(finished, n == SESSION_LENGTH, "answer {n}");
+        }
+    }
+
+    #[test]
+    fn days_turn_at_midnight_where_the_family_lives() {
+        let day = |unix_secs, offset_mins| {
+            Clock {
+                unix_secs,
+                offset_mins,
+            }
+            .day()
+        };
+        assert_eq!((day(DAY - 1, 0), day(DAY, 0)), (0, 1));
+        assert_eq!(day(DAY - 1, 60), 1, "already tomorrow in the east");
+        assert_eq!(day(DAY, -60), 0, "still yesterday in the west");
+        assert_eq!(day(-1, 0), -1);
+    }
+
+    #[test]
+    fn a_sitting_is_followed_by_a_break_that_counts_down() {
+        let mut p = Progress::default();
+        assert_eq!(p.availability(NOW), READY);
+        p.record(&p.next_skill(NOW), Outcome::Missed, NOW);
+        assert_eq!(p.availability(NOW), Availability::Ready { done: 1 });
+        p = Progress::default();
+        sitting(&mut p, NOW);
+        for (secs, mins_left) in [(0, 60), (1, 60), (60, 59), (BREAK_SECS - 1, 1)] {
+            let resting = Availability::Resting { mins_left };
+            assert_eq!(p.availability(after(secs)), resting, "{secs} seconds in");
+        }
+        assert_eq!(p.availability(after(BREAK_SECS)), READY);
+    }
+
+    #[test]
+    fn the_day_ends_after_three_sittings_and_starts_again_tomorrow() {
+        let mut p = Progress::default();
+        for n in 0..SESSIONS_PER_DAY {
+            assert_ne!(p.availability(NOW), Availability::DoneForToday, "{n}");
+            sitting(&mut p, NOW);
+        }
+        let evening = after(12 * 3_600);
+        assert_eq!(p.availability(evening), Availability::DoneForToday);
+        assert_eq!(p.availability(after(DAY)), READY);
+        // Tomorrow is a full day again.
+        sitting(&mut p, after(DAY));
+        assert!(matches!(
+            p.availability(after(DAY)),
+            Availability::Resting { .. }
+        ));
+    }
+
+    #[test]
+    fn a_grown_up_allows_one_sitting_at_a_time() {
+        let mut p = Progress::default();
+        sitting(&mut p, NOW);
+        p.skip_break();
+        assert_eq!(p.availability(NOW), READY);
+        for _ in 0..4 {
+            sitting(&mut p, NOW);
+            p.skip_break();
+        }
+        assert_eq!(p.availability(NOW), READY);
+        sitting(&mut p, NOW);
+        assert_eq!(p.availability(NOW), Availability::DoneForToday);
+    }
+
+    #[test]
+    fn half_a_sitting_left_from_yesterday_is_forgotten() {
+        let mut p = Progress::default();
+        p.record(&p.next_skill(NOW), Outcome::Unaided, NOW);
+        assert_eq!(p.availability(after(DAY)), READY);
+        p.record(&p.next_skill(NOW), Outcome::Unaided, after(DAY));
+        let done = Availability::Ready { done: 1 };
+        assert_eq!(p.availability(after(DAY)), done);
+    }
+
+    #[test]
+    fn a_letter_is_known_after_two_right_answers() {
+        let mut p = Progress::default();
+        let m = skill(Kind::FindLetter, "m");
+        assert!(!p.knows('m'));
+        p.record(&m, Outcome::Unaided, NOW);
+        assert!(!p.knows('m'));
+        p.record(&m, Outcome::Unaided, NOW);
+        assert!(p.knows('m') && !p.knows('s'));
+        p.record(&m, Outcome::Missed, NOW);
+        assert!(!p.knows('m'), "until it slips");
+    }
+
+    #[test]
+    fn a_story_needs_its_sounds_and_three_words() {
+        let [mug, ..] = &stories::STORIES;
+        assert!(!reader(2).can_read(mug));
+        assert!(reader(3).can_read(mug));
+        let mut p = reader(3);
+        p.record(&skill(Kind::FindSound, "m"), Outcome::Missed, NOW);
+        assert!(!p.can_read(mug), "a sound has slipped");
+        p.all_stories = true;
+        assert!(p.can_read(mug), "a grown-up decides");
+    }
+
+    #[test]
+    fn stories_with_teams_wait_for_the_teams() {
+        let ship = stories::STORIES.iter().find(|s| s.id == "ship").unwrap();
+        let mut p = reader(3);
+        assert!(!p.can_read(ship));
+        settle(&mut p, &skill(Kind::FindSound, "sh"));
+        assert!(p.can_read(ship));
+    }
+
+    #[test]
+    fn little_words_and_teams_wait_for_reading() {
+        for (words, little, teams) in [
+            (0, false, false),
+            (2, false, false),
+            (3, true, false),
+            (7, true, false),
+            (8, true, true),
+        ] {
+            let p = reader(words);
+            assert_eq!(p.ready_for(Stage::LittleWords), little, "{words} words");
+            assert_eq!(p.ready_for(Stage::Teams), teams, "{words} words");
+            assert!(p.ready_for(Stage::Words));
+        }
+        let next = |words| {
+            let mut p = reader(words);
+            for kind in [Kind::SpellWord, Kind::SayWord] {
+                settle(&mut p, &skill(kind, "cat"));
+            }
+            p.new_skill().unwrap().kind
+        };
+        assert_ne!(next(2), Kind::FindWord);
+        assert_eq!(next(3), Kind::FindWord, "nothing has been seen less");
+    }
+
+    #[test]
+    fn starting_later_takes_the_earlier_stages_as_known() {
+        let mut p = Progress::default();
+        p.record(&skill(Kind::FindLetter, "m"), Outcome::Missed, NOW);
+        p.start_at(Stage::Sounds, NOW);
+        assert!(p.knows('s'));
+        assert!(!p.knows('m'), "what has been answered is not touched");
+        let (letters, all) = p.mastered(Stage::Letters);
+        assert_eq!((letters, all), (77, 78));
+        assert_eq!(p.mastered(Stage::Sounds).0, 0);
+        assert_eq!(p.answers(), 1, "nothing was asked");
+        let next = p.next_skill(NOW);
+        assert_ne!(next.stage(), Stage::Letters);
+    }
+
+    #[test]
+    fn erasing_forgets_what_was_learned_but_not_the_settings() {
+        let mut p = reader(3);
+        p.initial = Some('z');
+        p.calm = true;
+        p.all_stories = true;
+        p.listener = Listener::Nobody;
+        p.erase();
+        let fresh = Progress {
+            initial: Some('z'),
+            calm: true,
+            all_stories: true,
+            listener: Listener::Nobody,
+            ..Progress::default()
+        };
+        assert_eq!(p, fresh);
+    }
+
+    #[test]
+    fn the_childs_own_initial_comes_first() {
+        let mut p = Progress::default();
+        assert_eq!(p.next_skill(NOW), skill(Kind::FindLetter, "m"));
+        p.initial = Some('z');
+        assert_eq!(p.next_skill(NOW), skill(Kind::FindLetter, "z"));
+        p.record(&skill(Kind::FindLetter, "z"), Outcome::Unaided, NOW);
+        assert_eq!(p.next_skill(NOW), skill(Kind::FindLetter, "m"));
+    }
+
+    #[test]
+    fn only_four_new_things_are_on_the_go_at_once() {
+        let mut p = Progress::default();
+        for (n, letter) in ["m", "s", "a", "t"].iter().enumerate() {
+            assert!(p.new_skill().is_some(), "{n} on the go");
+            p.record(&skill(Kind::FindLetter, letter), Outcome::Missed, NOW);
+        }
+        assert_eq!(p.new_skill(), None);
+        // What cannot be asked now does not hold up the rest.
+        p.record(&skill(Kind::FindLetter, "m"), Outcome::Unaided, NOW);
+        p.record(&skill(Kind::FindLetter, "m"), Outcome::Unaided, NOW);
+        p.record(&skill(Kind::NameLetter, "m"), Outcome::Missed, NOW);
+        assert_eq!(p.new_skill(), None);
+        p.listener = Listener::Nobody;
+        assert!(p.new_skill().is_some());
+    }
+
+    /// Learning, reviewing and new things take turns, whichever there is most of.
+    #[test]
+    fn learning_reviews_and_new_things_take_turns() {
+        let mut p = Progress::default();
+        p.start_at(Stage::Sounds, NOW);
+        let later = after(30 * DAY);
+        p.record(&skill(Kind::FindSound, "m"), Outcome::Missed, NOW);
+        p.record(&skill(Kind::FindSound, "s"), Outcome::Missed, NOW);
+        let kinds: Vec<&str> = (0..3)
+            .map(|turn| {
+                p.trial = 30 + turn;
+                match p.card(&p.next_skill(later)) {
+                    None => "new",
+                    Some(c) if c.unsettled() => "learning",
+                    Some(_) => "review",
+                }
+            })
+            .collect();
+        assert_eq!(kinds, ["learning", "review", "new"]);
+    }
+
+    #[test]
+    fn with_nothing_due_the_most_rested_is_asked_again() {
+        let mut p = Progress::default();
+        for letter in ["m", "s", "a", "t"] {
+            p.record(&skill(Kind::FindLetter, letter), Outcome::Missed, NOW);
+        }
+        // Four on the go, so nothing new, and too soon for all but the first.
+        p.trial = 3;
+        assert_eq!(p.next_skill(NOW), skill(Kind::FindLetter, "m"));
+    }
+
+    #[test]
+    fn progress_from_before_a_setting_existed_still_loads() {
+        let old = r#"{"version":1,"initial":"a","cards":[],"history":[],"trial":3,
+            "today":{"day":0,"sessions":0,"done":0,"rest_until":0}}"#;
+        let p: Progress = serde_json::from_str(old).unwrap();
+        assert_eq!((p.answers(), p.initial), (3, Some('a')));
+        assert!(!p.calm && !p.all_stories && p.listener == Listener::GrownUp);
+    }
+}
