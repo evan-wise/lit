@@ -29,9 +29,13 @@ time by `scripts/voice`:
 - Single sounds and stretched words come from espeak-ng, which is robotic but
   exact. Kokoro failed here: asked for "s", it added a vowel on both sides.
 
-Speech recognition transcribed 41 of the 43 words correctly (it misheard "bear"
-and "igloo") and all the prompts. The single sounds were only checked on
-spectrograms. **Nobody has listened to any of these clips yet.**
+The clips added on 25 December 2026, for the letter teams, little words and four
+more stories, were checked the same way. Every sentence was understood, and
+every word but "chick" (heard as "check").
+
+Of the first clips, speech recognition transcribed 41 of the 43 words correctly
+(it misheard "bear" and "igloo") and all the prompts. The single sounds were
+only checked on spectrograms. **Nobody has listened to any of these clips yet.**
 
 **Before release, record a person.** Isolated sounds are the core teaching
 material, and generated ones are least reliable exactly there. A single studio
@@ -39,7 +43,7 @@ day with a speaker coached by a phonics teacher should cover it. Record sounds
 without an added "uh": "t", not "tuh".
 
 **Evan will record the voice, in the app itself.** "Wiz's voice" on the
-grown-ups' page goes through all 220 clips, with how to say each one, and Wiz
+grown-ups' page goes through all 315 clips, with how to say each one, and Wiz
 uses each recording from then on. Any parent can do the same. Recordings stay in
 the device's own database. `cd scripts/voice && npm install && npm run pull`
 fetches them from a plugged-in phone and makes them the built-in voice, and

@@ -32,6 +32,21 @@ The app is the place to judge and change the look. This page says what it means.
   It has the same paints and outlines as the rest, with words.
 - **An open book appears** on the house Wiz stands on once a story can be read.
   Story scenes are put together in `crates/lit-app/src/scenes.rs`.
+- **Things move the way they do in life.** In a celebration a bus drives in, a
+  fish swims and the moon rises (`movement` in `art.rs`), and the letters hop in
+  the order they are read. In story pictures steam rises and the sun turns.
+  Nothing in a story picture answers to being pressed.
+- **The street is quietly alive.** Clouds drift, the arrow in the door breathes,
+  windows light up one by one, and a lit window says its letter. Wiz looks where
+  the child touches.
+- **Sounds are small and soft**, made in `platform/sounds.js`, and quieter than
+  the voice. A wrong answer has no sound of its own, so that it is never the
+  more interesting one.
+- **Calm is a choice.** “Keep things calm” on the grown-ups' page stops the
+  sounds and anything that moves by itself.
+- **Small hands slip.** Nothing zooms, a long press opens nothing, and new
+  buttons wait a third of a second, so that a double tap on “Next” does not
+  answer the next question.
 - **Everyone can use it.** Motion is cut short when the device asks for reduced
   motion, and everything that can be pressed works with a keyboard.
 

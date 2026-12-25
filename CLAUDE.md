@@ -45,15 +45,21 @@ Reading app for children aged about 3 to 6. The owner's brief is
   child's favourite through `palette.rs`, as CSS variables; never hard-code a
   paint in a screen.
 - A new letter keyword or word needs a drawing in `pictures.svg` and voice
-  clips.
+  clips: in `scripts/voice`, `npm run generate -- --missing`. If its picture
+  looks like another's, add both to `LOOK_ALIKE` in `words.rs`.
+- `sh`, `ch`, `th` and `ck` are one sound and one spelling tile. Split words
+  with `words::sounds`, never by character.
 - Every voice clip is listed in `lit-core/src/voice.rs`; the app and the scripts
   read it there. A test checks that each has a file.
 - A new story needs a scene for every page in `scenes.rs`, and clips: in
-  `scripts/voice`, `npm run generate -- --stories`. Story words must be ones a
+  `scripts/voice`, `npm run generate -- --missing`. Story words must be ones a
   child can sound out. Tests check the scenes and the words.
 - Each child's progress and colour are saved under their number: `lit-progress`
   for the first child, then `lit-progress-1` and so on. A `Player` keeps them
   together with that number; save through it. Numbers are never used again.
+- New buttons in `.main` ignore presses for a moment (`settle` in `lit.css`), or
+  a double tap on "Next" would answer the next question. Nothing may zoom.
+- A wrong answer never gets a sound or a funny movement of its own.
 - Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
   add to the end of those lists.
 - `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.

@@ -133,18 +133,24 @@ unexpected.
 
 ## The level sequence
 
-| Level              | The child can                     | Exercises, in both directions                                                                          |
-| ------------------ | --------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 1. Letters         | Recognise and name letters        | Hear a name and find it; see it and say it; hear it and trace it, then draw it from memory             |
-| 2. Sounds          | Link letters to sounds            | Hear a sound and find the letter; see a letter and say its sound; find the picture that starts with it |
-| 3. Blending        | Push three sounds together        | Stretch the word and pick the picture                                                                  |
-| 4. Short words     | Read and build three-letter words | Read and pick a picture; read aloud; hear and spell                                                    |
-| 5. Wider spellings | sh, ch, th, ck, then clusters     | Later                                                                                                  |
-| 6. Words on sight  | Read common irregular words       | Later                                                                                                  |
-| 7. Stories         | Read decodable, then real stories | Read a decodable story alone, pressing a word for help. Real stories later                             |
+| Level              | The child can                     | Exercises, in both directions                                                                                     |
+| ------------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1. Letters         | Recognise and name letters        | Hear a name and find it; see it and say it; hear it and trace it, then draw it from memory                        |
+| 2. Sounds          | Link letters to sounds            | Hear a sound and find the letter; see a letter and say its sound; find the picture that starts with it            |
+| 3. Blending        | Push three sounds together        | Stretch the word and pick the picture                                                                             |
+| 4. Short words     | Read and build three-letter words | Read and pick a picture; read aloud; hear and spell                                                               |
+| 5. Wider spellings | sh, ch, th, ck, then clusters     | Hear the sound and find the pair of letters; then blend, read, say and spell words such as "ship". Clusters later |
+| 6. Words on sight  | Read common irregular words       | Hear a little word, such as "the" or "said", and find it among three                                              |
+| 7. Stories         | Read decodable, then real stories | Read a decodable story alone, pressing a word for help. Real stories later                                        |
 
 Levels overlap. Blending opens once a handful of sounds are known, not after all 26.
-The app covers levels 1 to 4 and has the first three decodable stories of level 7.
+The app covers levels 1 to 4, the pairs of letters in level 5, twelve words of
+level 6, and seven decodable stories of level 7.
+
+Little words open once three short words are read reliably, and pairs of letters
+after eight. Both numbers are judgements, not findings: learning words by sight
+too soon invites guessing, and a pair such as "sh" makes no sense until reading
+left to right is a habit.
 
 **Letter order:** `m s a t`, `i n f p`, `o d c g`, `l h u b`, `r e k j`,
 `v w x y z q`.
