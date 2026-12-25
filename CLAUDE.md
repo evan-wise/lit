@@ -54,9 +54,14 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - A new story needs a scene for every page in `scenes.rs`, and clips: in
   `scripts/voice`, `npm run generate -- --missing`. Story words must be ones a
   child can sound out. Tests check the scenes and the words.
+- Screens change progress, colours and the family through `Game` (`game.rs`),
+  which also saves. Whose turn it is lives in `Players`, without any UI.
+- What is said is a `voice::Line`, never a clip name typed by hand.
+- Browser tests start from what setup saves (`setUp` in `e2e/app.mjs`). A test
+  compares that with setup done by hand, so change both together.
 - Each child's progress and colour are saved under their number: `lit-progress`
   for the first child, then `lit-progress-1` and so on. A `Player` keeps them
-  together with that number; save through it. Numbers are never used again.
+  together with that number. Numbers are never used again.
 - New buttons in `.main` ignore presses for a moment (`settle` in
   `questions.css`), or a double tap on "Next" would answer the next question.
   Nothing may zoom.
