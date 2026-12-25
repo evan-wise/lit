@@ -4,14 +4,14 @@
 use std::collections::HashSet;
 
 use dioxus::prelude::*;
-use lit_core::voice::{Clip, clips, next_missing};
+use lit_core::clips::{Clip, clips, next_missing};
 
 use crate::{
     art::{Icon, Sign, Track},
     grown_ups::Sure,
     letter_shape::Lettering,
     notebook::{Notebook, Tab},
-    platform::{self, Take, say},
+    platform::{self, Take},
 };
 
 /// The book about the voice on the grown-ups' page.
@@ -233,7 +233,7 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
                     disabled: busy,
                     onclick: {
                         let name = clip.name.clone();
-                        move |_| if stage() == Stage::Taken { platform::hear_take() } else { say([&name]) }
+                        move |_| if stage() == Stage::Taken { platform::hear_take() } else { platform::play_clips(std::slice::from_ref(&name)) }
                     },
                     Icon { sign: Sign::Ear }
                     "Hear it"

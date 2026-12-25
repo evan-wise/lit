@@ -2,7 +2,7 @@
 //! come back to from the palette on the street.
 
 use dioxus::prelude::*;
-use lit_core::palette::FAVOURITES;
+use lit_core::{palette::FAVOURITES, voice::Prompt};
 
 use crate::{
     art::{HomeButton, Icon, Mood, Sign},
@@ -21,8 +21,8 @@ pub fn Colours(
     // Wiz is blank until he is given his first colour.
     let first = use_hook(|| chosen.is_none());
     let ask = move || {
-        let hello = first.then_some("say_hello");
-        say(hello.into_iter().chain(["say_colour"]));
+        let hello = first.then_some(Prompt::Hello);
+        say(hello.into_iter().chain([Prompt::Colour]));
     };
     use_hook(ask);
     let mood = if chosen.is_some() {

@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use lit_core::{
     schedule::{Outcome, Tries},
     skill::{Kind, Skill},
+    voice::Prompt,
 };
 
 use super::pictured;
@@ -42,7 +43,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
                 ondone(outcome);
             } else {
                 wrong.set(choice);
-                say(["say_try_again"]);
+                say([Prompt::TryAgain]);
             }
         }
     };

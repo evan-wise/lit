@@ -154,18 +154,6 @@ pub fn plain(word: &str) -> String {
         .collect()
 }
 
-/// How to say one word: stretched and then whole, or just whole if it cannot be
-/// sounded out.
-pub fn saying(word: &str) -> Vec<String> {
-    let word = plain(word);
-    let whole = format!("word_{word}");
-    if TAUGHT_WHOLE.contains(&word.as_str()) {
-        vec![whole]
-    } else {
-        vec![format!("slow_{word}"), whole]
-    }
-}
-
 /// The letters, and teams of letters, whose sounds a child needs before reading this
 /// alone.
 pub fn sounds(story: &Story) -> BTreeSet<String> {
@@ -232,9 +220,7 @@ mod tests {
     }
 
     #[test]
-    fn a_pressed_word_is_stretched_and_then_said() {
-        assert_eq!(saying("Mug."), ["slow_mug", "word_mug"]);
-        assert_eq!(saying("The"), ["word_the"], "not one to sound out");
+    fn words_lose_their_capitals_and_stops() {
         assert_eq!(plain("Hop,"), "hop");
     }
 }

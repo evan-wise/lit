@@ -71,20 +71,13 @@ pub fn is_team(text: &str) -> bool {
 /// The word that pictures a letter or a team of letters.
 pub fn pictured_by(target: &str) -> Option<&'static str> {
     let team = TEAMS.iter().find(|t| t.text == target);
-    team.map(|t| t.keyword).or_else(|| {
-        let mut chars = target.chars();
-        let only = chars.next().filter(|_| chars.next().is_none())?;
-        find(only).map(|l| l.keyword)
-    })
+    let letter = || LETTERS.iter().find(|l| target.chars().eq([l.ch]));
+    team.map(|t| t.keyword)
+        .or_else(|| letter().map(|l| l.keyword))
 }
 
 pub fn find(ch: char) -> Option<&'static Letter> {
     LETTERS.iter().find(|l| l.ch == ch)
-}
-
-/// The word that pictures a letter.
-pub fn keyword(ch: char) -> &'static str {
-    find(ch).map_or("", |l| l.keyword)
 }
 
 /// Letters that are easily mistaken for one another by shape or by sound.

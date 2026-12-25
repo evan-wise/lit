@@ -11,7 +11,7 @@ use lit_core::{
     letters,
     schedule::Outcome,
     skill::{Kind, Skill},
-    voice,
+    voice::{self, Line, Prompt},
 };
 
 use crate::{
@@ -64,13 +64,11 @@ pub fn Play(
         let skill = skill.clone();
         move |outcome: Outcome| {
             let opening = match outcome {
-                Outcome::Unaided => "say_great",
-                Outcome::Helped => "say_yes",
-                Outcome::Missed => "say_look",
+                Outcome::Unaided => Prompt::Great,
+                Outcome::Helped => Prompt::Yes,
+                Outcome::Missed => Prompt::Look,
             };
-            say([opening.to_owned()]
-                .into_iter()
-                .chain(voice::answer(&skill)));
+            say([opening.into()].into_iter().chain(voice::answer(&skill)));
             let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);
             mood.set(if cheer { Mood::Joy } else { Mood::Happy });
             result.set(Some(outcome));
@@ -165,7 +163,7 @@ fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -
                     aria_label: "{word}",
                     onclick: move |_| {
                         play(Sound::Hop);
-                        say([format!("word_{word}")]);
+                        say([Line::Word(word.clone())]);
                     },
                     Picture { word: picture, class: moves }
                 }

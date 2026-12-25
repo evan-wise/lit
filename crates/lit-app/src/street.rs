@@ -1,7 +1,7 @@
 //! Home: books standing on a shelf as a street of houses.
 
 use dioxus::prelude::*;
-use lit_core::{family::Family, letters::LETTERS, progress::Availability};
+use lit_core::{family::Family, letters::LETTERS, progress::Availability, voice::Line};
 
 use crate::{
     art::{Icon, Mood, Sign, Wiz},
@@ -382,7 +382,7 @@ fn Window(
                 Spot {
                     label: "Letter {letter}",
                     onpress: move |()| {
-                        say([format!("name_{letter}"), format!("sound_{letter}")]);
+                        say([Line::Name(letter.into()), Line::Sound(letter.into())]);
                     },
                     // Dark until its turn to light up.
                     path { stroke_width: "9", fill: "var(--ink)", d: "{shape}" }

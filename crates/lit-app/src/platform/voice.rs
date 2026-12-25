@@ -3,7 +3,10 @@
 use std::collections::HashSet;
 
 use dioxus::prelude::*;
-use lit_core::voice::clips;
+use lit_core::{
+    clips::clips,
+    voice::{Line, Prompt},
+};
 
 const VOICE: Asset = asset!("/assets/voice", AssetOptions::folder());
 
@@ -19,12 +22,21 @@ pub fn built_in_clips() -> Vec<String> {
     clips().into_iter().map(|c| url(c.name)).collect()
 }
 
-/// Plays clips one after another, stopping anything already playing. Uses the
-/// grown-up's own recording of a clip if there is one.
-pub fn say<S: AsRef<str>>(clips: impl IntoIterator<Item = S>) {
-    let clips: Vec<S> = clips.into_iter().collect();
-    let names = super::json(&clips.iter().map(AsRef::as_ref).collect::<Vec<&str>>());
+/// Says one thing after another, stopping anything already playing.
+pub fn say<L: Into<Line>>(lines: impl IntoIterator<Item = L>) {
+    let names = lines.into_iter().map(|l| l.into().to_string());
+    play_clips(&names.collect::<Vec<_>>());
+}
+
+/// Plays clips by name. Uses the grown-up's own recording of one if there is one.
+pub fn play_clips(names: &[String]) {
+    let names = super::json(&names);
     document::eval(&format!("window.litVoice.say({names});"));
+}
+
+/// Says that a sitting is over, or the whole day's.
+pub fn say_goodbye(day_over: bool) {
+    say([if day_over { Prompt::Done } else { Prompt::Rest }]);
 }
 
 /// How a recording turned out.

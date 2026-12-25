@@ -2,7 +2,7 @@ use dioxus::prelude::*;
 use lit_core::{
     schedule::{Outcome, Tries},
     skill::{Kind, Skill},
-    voice,
+    voice::{self, Line},
 };
 
 use crate::{
@@ -17,7 +17,7 @@ pub fn Speak(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
     let mut tries = use_signal(Tries::default);
     // A word is only sounded out, which leaves putting it together to the child.
     let (question, hint, clips) = if skill.kind == Kind::SayWord {
-        let sounds = vec![format!("slow_{}", skill.target)];
+        let sounds = vec![Line::Slow(skill.target.clone())];
         ("did they read it?", "Hear the sounds", sounds)
     } else {
         ("did they say it?", "Hear the answer", voice::answer(&skill))

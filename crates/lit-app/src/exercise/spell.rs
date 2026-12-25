@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use lit_core::{
     schedule::{Outcome, Tries},
     skill::Skill,
+    voice::{Line, Prompt},
     words,
 };
 
@@ -23,7 +24,7 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
         let placed = words::sounds(&built.read()).len();
         if words::sounds(target).get(placed) == Some(&tile) {
             play(Sound::Step(placed));
-            say([format!("sound_{tile}")]);
+            say([Line::Sound(tile.to_owned())]);
             built.write().push_str(tile);
             if *built.read() == target {
                 ondone(tries().right());
@@ -34,7 +35,7 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
             if let Some(outcome) = over {
                 ondone(outcome);
             } else {
-                say(["say_try_again".to_owned(), format!("slow_{target}")]);
+                say([Prompt::TryAgain.into(), Line::Slow(target.to_owned())]);
             }
         }
     };

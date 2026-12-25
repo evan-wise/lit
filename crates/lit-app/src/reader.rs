@@ -1,7 +1,10 @@
 //! Stories the child reads alone: a shelf to choose from, and the pages.
 
 use dioxus::prelude::*;
-use lit_core::stories::{Story, plain, saying, sentences};
+use lit_core::{
+    stories::{Story, plain, sentences},
+    voice::{Line, Prompt, saying},
+};
 
 use crate::{
     art::{HomeButton, Icon, Mood, Scraps, Sign},
@@ -23,7 +26,7 @@ pub fn Shelf(
     rsx! {
         div { class: "child desk",
             Strip { folds: 4, mood: Mood::Happy, onhear: {
-                let titles: Vec<String> = stories.iter().map(|s| format!("title_{}", s.id)).collect();
+                let titles: Vec<Line> = stories.iter().map(|s| Line::Title(s.id)).collect();
                 move |()| say(titles.clone())
             },
                 HomeButton { class: "small", onpress: onhome }
@@ -59,7 +62,7 @@ pub fn Reader(
     let mut page = use_signal(|| 0_usize);
     let mut pressed = use_signal(|| None::<(usize, usize)>);
     let over = page() >= story.pages.len();
-    use_hook(|| say([format!("title_{}", story.id), "say_story".to_owned()]));
+    use_hook(|| say([Line::Title(story.id), Prompt::Story.into()]));
     rsx! {
         div { class: "child desk reading", "data-page": page() + 1,
             Strip {
@@ -68,9 +71,9 @@ pub fn Reader(
                 // The child reads first. Wiz reads the page only if he is asked to.
                 onhear: move |()| {
                     if over {
-                        say(["say_the_end"]);
+                        say([Prompt::TheEnd]);
                     } else {
-                        say([format!("page_{}_{}", story.id, page() + 1)]);
+                        say([Line::Page(story.id, page() + 1)]);
                     }
                 },
                 HomeButton { class: "small", onpress: onhome }
@@ -126,7 +129,7 @@ pub fn Reader(
                                 let end = page() == story.pages.len();
                                 play(if end { Sound::End } else { Sound::Page });
                                 if end {
-                                    say(["say_the_end"]);
+                                    say([Prompt::TheEnd]);
                                 }
                             },
                             Icon { sign: Sign::Go }

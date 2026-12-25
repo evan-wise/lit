@@ -4,6 +4,7 @@ use lit_core::{
     schedule::{Outcome, Tries},
     skill::Skill,
     strokes::{self, Point, Stroke},
+    voice::{Line, Prompt},
 };
 
 use crate::{
@@ -54,7 +55,7 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
                 ondone(outcome);
             } else {
                 rub_out();
-                say(["say_try_again".to_owned(), format!("name_{letter}")]);
+                say([Prompt::TryAgain.into(), Line::Name(letter.into())]);
             }
         }
     };

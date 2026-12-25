@@ -49,7 +49,7 @@ Reading app for children aged about 3 to 6. The owner's brief is
   looks like another's, add both to `LOOK_ALIKE` in `words.rs`.
 - `sh`, `ch`, `th` and `ck` are one sound and one spelling tile. Split words
   with `words::sounds`, never by character.
-- Every voice clip is listed in `lit-core/src/voice.rs`; the app and the scripts
+- Every voice clip is listed in `lit-core/src/clips.rs`; the app and the scripts
   read it there. A test checks that each has a file.
 - A new story needs a scene for every page in `scenes.rs`, and clips: in
   `scripts/voice`, `npm run generate -- --missing`. Story words must be ones a
