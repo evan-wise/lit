@@ -1,0 +1,567 @@
+/* Wiz's strip beside the blocks */
+.desk {
+  display: grid;
+  height: 100%;
+  grid: 100% / var(--strip) minmax(0, 1fr);
+}
+.strip {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.strip .hear {
+  width: 100%;
+  height: 100%;
+}
+.strip .hear .tall {
+  overflow: visible;
+}
+.child .small {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--round) + var(--cut-bottom));
+  width: 14vmin;
+  height: 14vmin;
+  transform: translateX(-50%);
+}
+.child .small.big {
+  width: 22vmin;
+  height: 22vmin;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: var(--line) solid var(--ink);
+}
+.main > * {
+  min-height: 0;
+}
+/* "Next" is where the next question's buttons appear, so a double tap would answer
+   it unseen. New buttons wait a moment before they can be pressed. */
+.main > :not(#draw) {
+  animation: settle 0.35s;
+}
+@keyframes settle {
+  0%,
+  99% {
+    pointer-events: none;
+  }
+}
+@media (orientation: portrait) {
+  .desk {
+    grid: calc(var(--strip) * 1.15) minmax(0, 1fr) / 100%;
+  }
+  .main {
+    border-left: 0;
+    border-top: var(--line) solid var(--ink);
+  }
+  .child .small {
+    left: auto;
+    right: calc(var(--round) + var(--cut-right));
+    bottom: auto;
+    top: var(--round);
+    transform: none;
+  }
+}
+
+/* Blocks: a row on wide screens, a stack on tall ones */
+.blocks {
+  flex: 1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--line);
+  background: var(--ink);
+}
+.blocks.row {
+  grid-auto-flow: column;
+}
+@media (orientation: portrait) {
+  .blocks:not(.row) {
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 1fr);
+    grid-auto-columns: auto;
+    grid-template: none / minmax(0, 1fr);
+  }
+}
+.block {
+  container-type: size;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--front);
+  min-width: 0;
+  min-height: 0;
+}
+.block.white {
+  background: var(--page);
+}
+.block > .icon {
+  width: min(60cqw, 70cqh);
+  height: min(60cqw, 70cqh);
+}
+.adult button.block:active {
+  filter: brightness(0.94);
+}
+.block .letters {
+  height: min(88cqh, 138cqw);
+  max-width: 88cqw;
+}
+.block .picture {
+  width: min(84cqw, 88cqh);
+  height: min(84cqw, 88cqh);
+}
+
+/* A book cover that opens like a flap */
+.cover {
+  background: var(--page);
+  perspective: 260cqw;
+}
+.leaf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--front);
+  transform-origin: left;
+  transition:
+    transform 0.5s cubic-bezier(0.5, 0, 0.3, 1),
+    background 0.3s;
+}
+.leaf::before {
+  content: "";
+  position: absolute;
+  left: 5cqmin;
+  top: 4cqh;
+  bottom: 4cqh;
+  width: 3cqmin;
+  border-radius: 9px;
+  background: var(--back);
+}
+.leaf::after {
+  content: "";
+  position: absolute;
+  right: 4cqmin;
+  bottom: 4cqmin;
+  width: 9cqmin;
+  height: 9cqmin;
+  border-radius: 50%;
+  background: var(--gold);
+  border: calc(var(--line) * 0.8) solid var(--ink);
+}
+/* Books slide on to the shelf one by one, and open when pressed. */
+.cover > .leaf {
+  animation: shelve 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.cover:nth-child(2) > .leaf {
+  animation-delay: 0.06s;
+}
+.cover:nth-child(3) > .leaf {
+  animation-delay: 0.12s;
+}
+@keyframes shelve {
+  from {
+    transform: translateY(100%);
+  }
+}
+.open > .picture,
+.open > .letters {
+  animation: pop 0.4s;
+}
+.open .leaf {
+  transform: rotateY(80deg);
+  background: var(--back);
+  border-right: var(--line) solid var(--ink);
+}
+.open .leaf > *,
+.open .leaf::before,
+.open .leaf::after {
+  visibility: hidden;
+}
+.disc {
+  width: min(82cqw, 84cqh);
+  height: min(82cqw, 84cqh);
+  border-radius: 50%;
+  background: var(--page);
+  border: var(--line) solid var(--ink);
+  display: grid;
+  place-items: center;
+}
+.disc .picture {
+  width: 82%;
+  height: 82%;
+}
+.sign {
+  flex: 0 0 29%;
+  border-bottom: var(--line) solid var(--ink);
+}
+.bar {
+  flex: 0 0 22%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--line);
+  background: var(--ink);
+  border-top: var(--line) solid var(--ink);
+}
+@media (orientation: portrait) {
+  .sign {
+    flex-basis: 20%;
+  }
+  .bar {
+    flex-basis: 16%;
+  }
+}
+.main > .note {
+  padding: 0.5rem 1rem;
+  background: var(--page);
+  text-align: center;
+}
+
+/* Spelling */
+.slots {
+  flex: 1.25;
+  display: flex;
+  background: var(--page);
+  align-items: center;
+  justify-content: center;
+  gap: 3%;
+  padding: 2%;
+  container-type: size;
+}
+.slots > .picture {
+  width: min(34cqw, 84cqh);
+  height: min(34cqw, 84cqh);
+  flex: none;
+}
+.slot {
+  width: min(17cqw, 62cqh);
+  height: min(24cqw, 84cqh);
+  border: var(--line) solid var(--ink);
+  border-radius: 2vmin;
+  display: grid;
+  place-items: center;
+}
+.slot.next {
+  background: var(--pale);
+}
+.slot .letters {
+  height: 84%;
+  max-width: 88%;
+  animation: pop 0.3s;
+  stroke-width: 17;
+}
+@media (orientation: portrait) {
+  .slots {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 3cqh 4%;
+  }
+  .slots > .picture {
+    width: 96cqw;
+    height: 50cqh;
+  }
+  .slot {
+    width: 26cqw;
+    height: 38cqh;
+  }
+}
+.tiles {
+  flex: 1;
+}
+.block[disabled] {
+  background: var(--back);
+}
+.block[disabled] > .letters {
+  visibility: hidden;
+}
+.cover[disabled] {
+  background: var(--page);
+}
+.shake {
+  animation: shake 0.45s;
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-3%) rotate(-2deg);
+  }
+  75% {
+    transform: translateX(3%) rotate(2deg);
+  }
+}
+
+/* Drawing */
+#draw {
+  flex: 1;
+  width: 100%;
+  background: var(--page);
+  touch-action: none;
+  cursor: crosshair;
+  fill: none;
+}
+#draw .rules {
+  stroke: #9fc3ff;
+  stroke-width: 1.6;
+}
+#draw .rules .top {
+  stroke-dasharray: 5 6;
+}
+#draw .ink {
+  stroke: var(--ink);
+  stroke-width: max(16px, 4.5vmin);
+}
+#draw .guide {
+  stroke: var(--pale);
+  stroke-width: 20;
+}
+#draw .show {
+  stroke: var(--p0);
+  stroke-width: 9;
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.1;
+  animation: write 1s ease-in-out forwards;
+}
+#draw .begin {
+  fill: var(--p0);
+  stroke: none;
+}
+@keyframes write {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The answer */
+.answer {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  background: var(--page);
+}
+.answer.cheer {
+  background: var(--stage);
+  animation:
+    grow 0.45s cubic-bezier(0.3, 1.3, 0.6, 1),
+    settle 0.35s;
+}
+.answer > .half {
+  flex: 1;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.answer .letters {
+  height: min(74cqh, 120cqw);
+  max-width: 86cqw;
+}
+.answer .picture {
+  width: min(86cqw, 78cqh);
+  height: min(86cqw, 78cqh);
+}
+@media (orientation: portrait) {
+  .answer {
+    flex-direction: column;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scale(0.25);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+}
+/* The letters hop in, first to last, the way they are read. */
+.cheer .one {
+  animation: letter 0.55s calc(0.15s + var(--i) * 0.13s)
+    cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
+}
+@keyframes letter {
+  from {
+    transform: translateY(46px);
+  }
+  45% {
+    transform: translateY(-20px);
+  }
+}
+/* Things move the way they do in life (`movement` in art.rs). They come in once,
+   then settle. */
+.cheer .drive {
+  animation: drive 1.1s 0.2s cubic-bezier(0.2, 0.8, 0.4, 1) backwards;
+}
+@keyframes drive {
+  from {
+    transform: translateX(-160%);
+  }
+  80% {
+    transform: translateX(4%) rotate(2deg);
+  }
+}
+.cheer .fly {
+  animation:
+    fly 1.3s 0.2s ease-out backwards,
+    bob 1.4s 1.5s ease-in-out infinite alternate;
+}
+@keyframes fly {
+  from {
+    transform: translate(-120%, 60%) rotate(-24deg) scale(0.4);
+  }
+  60% {
+    transform: translate(8%, -16%) rotate(10deg);
+  }
+}
+.cheer .swim {
+  animation:
+    swim 1.3s 0.2s ease-out backwards,
+    rock 1.6s 1.5s ease-in-out infinite alternate;
+}
+@keyframes swim {
+  from {
+    transform: translateX(140%);
+  }
+  35% {
+    transform: translate(70%, -9%) rotate(7deg);
+  }
+  70% {
+    transform: translate(18%, 7%) rotate(-5deg);
+  }
+}
+@keyframes rock {
+  to {
+    transform: translateY(-3%) rotate(-5deg);
+  }
+}
+.cheer .rise {
+  animation: rise 1.4s 0.2s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+@keyframes rise {
+  from {
+    transform: translateY(130%) rotate(-50deg);
+  }
+}
+.cheer .leap {
+  animation: leap 1s 0.2s 2 ease-in-out backwards;
+}
+@keyframes leap {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.08, 0.88);
+  }
+  48% {
+    transform: translateY(-20%) scale(0.96, 1.06);
+  }
+  78% {
+    transform: scale(1.05, 0.93);
+  }
+}
+.cheer .scuttle {
+  animation: scuttle 1.2s 0.2s linear backwards;
+}
+@keyframes scuttle {
+  from {
+    transform: translateX(150%);
+  }
+  25% {
+    transform: translateX(100%) rotate(6deg);
+  }
+  50% {
+    transform: translateX(60%) rotate(-6deg);
+  }
+  75% {
+    transform: translateX(22%) rotate(6deg);
+  }
+}
+.cheer .whirl {
+  animation: spin 1.1s 0.2s cubic-bezier(0.1, 0.8, 0.3, 1) backwards;
+}
+.cheer .swing {
+  transform-origin: 50% 5%;
+  animation: swing 1.5s 0.2s ease-out backwards;
+}
+@keyframes swing {
+  from {
+    transform: rotate(38deg);
+  }
+  30% {
+    transform: rotate(-24deg);
+  }
+  55% {
+    transform: rotate(14deg);
+  }
+  78% {
+    transform: rotate(-6deg);
+  }
+}
+.cheer .trick0 {
+  animation:
+    pop 0.6s 0.2s backwards,
+    bob 1s 0.9s ease-in-out infinite alternate;
+}
+.cheer .trick1 {
+  animation: spin 0.9s 0.2s cubic-bezier(0.2, 1.2, 0.5, 1) backwards;
+}
+.cheer .drop,
+.cheer .trick2 {
+  animation: drop 0.9s 0.2s backwards;
+}
+.cheer .trick3 {
+  animation:
+    pop 0.6s 0.2s backwards,
+    shake 0.5s 0.9s 3;
+}
+@keyframes bob {
+  to {
+    transform: translateY(-6%) rotate(4deg);
+  }
+}
+@keyframes spin {
+  from {
+    transform: rotate(-400deg) scale(0);
+  }
+}
+@keyframes drop {
+  from {
+    transform: translateY(-120%);
+  }
+  55% {
+    transform: none;
+  }
+  72% {
+    transform: translateY(-14%);
+  }
+  86% {
+    transform: none;
+  }
+}
+.scrap {
+  position: absolute;
+  top: -8%;
+  width: 3.4vmin;
+  height: 5vmin;
+  background: var(--front);
+  border: calc(var(--line) * 0.6) solid var(--ink);
+  animation: fall 1.9s linear forwards;
+}
+.scrap.round {
+  height: 3.4vmin;
+  border-radius: 50%;
+}
+@keyframes fall {
+  to {
+    transform: translateY(130vh) rotate(620deg);
+  }
+}

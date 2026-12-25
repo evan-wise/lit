@@ -1,6 +1,6 @@
 // Keeps small hands from upsetting the page, and lets Wiz watch them.
 const touch = () => {
-  // Pinching is also turned off by `touch-action` in lit.css. These catch browsers
+  // Pinching is also turned off by `touch-action` in base.css. These catch browsers
   // that zoom regardless: Safari's own gesture, and a laptop's touchpad.
   const never = (e) => e.preventDefault();
   document.addEventListener("gesturestart", never, { passive: false });

@@ -19,11 +19,8 @@ mod strip;
 
 use dioxus::prelude::*;
 use lit_core::{
-    exercise::Exercise,
-    family::Family,
-    palette::Palette,
-    progress::{Availability, Progress},
-    stories::Story,
+    exercise::Exercise, family::Family, palette::Palette, progress::Progress,
+    sittings::Availability, stories::Story,
 };
 
 use game::use_game;
@@ -33,6 +30,18 @@ fn main() {
     dioxus::launch(App);
 }
 
+/// One stylesheet, in this order: later rules win.
+const STYLES: &str = concat!(
+    include_str!("../assets/css/base.css"),
+    include_str!("../assets/css/street.css"),
+    include_str!("../assets/css/questions.css"),
+    include_str!("../assets/css/stories.css"),
+    include_str!("../assets/css/people.css"),
+    include_str!("../assets/css/notebook.css"),
+    include_str!("../assets/css/recording.css"),
+    include_str!("../assets/css/calm.css"),
+);
+
 #[component]
 fn App() -> Element {
     use_hook(platform::prepare_voice);
@@ -41,7 +50,7 @@ fn App() -> Element {
     let saved = use_resource(platform::load);
     use_hook(platform::keep_offline);
     rsx! {
-        style { {include_str!("../assets/lit.css")} }
+        style { {STYLES} }
         art::Drawings {}
         if let Some((offset_mins, players)) = &*saved.read() {
             Main { offset_mins: *offset_mins, start: players.clone() }
@@ -251,7 +260,7 @@ fn Main(offset_mins: i32, start: Players) -> Element {
         .or_else(|| adults.then(|| NO_FAVOURITE_YET.to_owned()));
     let calm = !adults && game.progress(|p| p.calm);
     rsx! {
-        // `cover` lets the page draw behind a phone's camera; see --cut-top in lit.css.
+        // `cover` lets the page draw behind a phone's camera; see --cut-top in base.css.
         // Zooming is off because a child who zooms in by accident cannot get back out.
         document::Meta {
             name: "viewport",

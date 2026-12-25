@@ -464,7 +464,7 @@ pub fn Scene(story: &'static str, page: usize) -> Element {
                     // Kept as thick as the rest, however large the thing is.
                     stroke_width: 10.0 / size,
                     match thing {
-                        // The class lets a few things move a little; see lit.css.
+                        // The class lets a few things move a little; see stories.css.
                         Prop(name) => rsx! {
                             g { class: "is is-{name}", r#use { href: "#prop-{name}" } }
                         },

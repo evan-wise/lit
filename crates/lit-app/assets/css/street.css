@@ -1,0 +1,135 @@
+/* The street */
+.street {
+  padding: calc(9vmin + var(--cut-top)) 0 calc(var(--ledge) + 3vmin);
+}
+.street svg {
+  stroke-width: 11;
+  overflow: visible;
+}
+.street .fine {
+  stroke-width: 5;
+}
+.street .letters {
+  stroke-width: 20;
+}
+.street.entering {
+  animation: enter 0.65s ease-in forwards;
+  transform-origin: var(--door, 37% 80%);
+}
+@keyframes enter {
+  to {
+    transform: scale(9);
+  }
+}
+@media (orientation: portrait) {
+  .street {
+    --door: 70% 85%;
+  }
+}
+.tap {
+  cursor: pointer;
+}
+.cloud {
+  animation: drift 24s ease-in-out infinite alternate;
+}
+g:nth-child(even) > .cloud {
+  animation-duration: 33s;
+  animation-direction: alternate-reverse;
+}
+@keyframes drift {
+  from {
+    transform: translateX(-70px);
+  }
+  to {
+    transform: translateX(80px);
+  }
+}
+.arrow,
+.tap {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.peeper {
+  transform-origin: 0 104px;
+}
+/* Where a finger landed (`press.js`). */
+.ring {
+  position: fixed;
+  z-index: 9;
+  width: 20vmin;
+  height: 20vmin;
+  margin: -10vmin;
+  border: calc(var(--line) * 0.9) solid #fff;
+  outline: calc(var(--line) * 0.5) solid var(--ink);
+  border-radius: 50%;
+  pointer-events: none;
+}
+/* Windows light up one after another. */
+.lights {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+.lights {
+  animation: light 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+}
+@keyframes light {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+.star {
+  fill: #fff;
+  stroke: none;
+  animation: twinkle 2.4s ease-in-out infinite alternate;
+}
+.star:nth-child(odd) {
+  animation-delay: -1.3s;
+}
+@keyframes twinkle {
+  to {
+    opacity: 0.25;
+  }
+}
+.night {
+  --sky: #2417a3;
+}
+.night .note {
+  color: #fff;
+}
+.child .corner {
+  position: absolute;
+  z-index: 2;
+}
+.corner.palette {
+  top: calc(var(--round) + var(--cut-top));
+  left: calc(var(--round) + var(--cut-left));
+  width: 19vmin;
+  height: 19vmin;
+}
+/* Whose turn it is, clear of the camera and of the palette in the corner. */
+.whose-turn {
+  position: absolute;
+  z-index: 2;
+  top: calc(2vmin + var(--cut-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 54vmin);
+  font-size: 7vmin;
+  pointer-events: none;
+}
+.whose-turn .lettering {
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+.whose-turn .lettering > span {
+  min-width: 0;
+}
+.whose-turn .note {
+  font-weight: 700;
+  text-align: center;
+}
+.desk {
+  padding: var(--cut-top) 0 0 var(--cut-left);
+}

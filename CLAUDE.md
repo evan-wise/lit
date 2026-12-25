@@ -57,8 +57,9 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - Each child's progress and colour are saved under their number: `lit-progress`
   for the first child, then `lit-progress-1` and so on. A `Player` keeps them
   together with that number; save through it. Numbers are never used again.
-- New buttons in `.main` ignore presses for a moment (`settle` in `lit.css`), or
-  a double tap on "Next" would answer the next question. Nothing may zoom.
+- New buttons in `.main` ignore presses for a moment (`settle` in
+  `questions.css`), or a double tap on "Next" would answer the next question.
+  Nothing may zoom.
 - On the child's screens `platform/press.js` makes the clicks, and swallows the
   browser's own, which are lost when a small finger slides or rests. Things to
   press must be a `button` or a `Spot`. Movement on a press comes from there

@@ -1,0 +1,39 @@
+/* A grown-up has asked for calm: nothing moves unless it was pressed. */
+.calm
+  :is(
+    .cloud,
+    .star,
+    .lights,
+    .snore,
+    .one,
+    .scene .is,
+    .wiz .folds,
+    .wiz .head,
+    .wiz .face
+  ) {
+  animation: none;
+}
+.calm .scrap {
+  display: none;
+}
+.calm .cheer .picture {
+  animation: pop 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  /* Not a movement: see `settle` in questions.css. */
+  .main > :not(#draw) {
+    animation: settle 0.35s !important;
+  }
+  .scrap {
+    display: none;
+  }
+}

@@ -1,0 +1,151 @@
+/* Stories. The pictures move a little by themselves, and never when pressed. */
+.main > .scene {
+  animation: leaf 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes leaf {
+  from {
+    transform: translateX(9%);
+    opacity: 0;
+  }
+}
+.scene .is {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.scene .is-steam {
+  animation: steam 2.6s ease-in-out infinite alternate;
+}
+@keyframes steam {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(-16px) scaleX(1.12);
+  }
+}
+.scene .is-sun {
+  animation: turn 40s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.scene :is(.is-bus, .is-van) {
+  animation: rumble 0.5s ease-in-out infinite alternate;
+}
+@keyframes rumble {
+  to {
+    transform: translateY(-3px);
+  }
+}
+.scene :is(.is-ship, .is-duck, .is-fish) {
+  animation: rock 2.2s ease-in-out infinite alternate;
+}
+.scene .is-heart {
+  animation: beat 0.9s ease-in-out infinite alternate;
+}
+.scene .is-eyes {
+  animation: blink 3.4s infinite;
+}
+.scene .is-tear {
+  animation: tear 2s ease-in infinite;
+}
+@keyframes beat {
+  from {
+    transform: scale(0.88);
+  }
+  to {
+    transform: scale(1.14);
+  }
+}
+@keyframes tear {
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(34px);
+    opacity: 0;
+  }
+}
+.scene {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.main > .text {
+  flex: none;
+  margin: 0;
+  padding: 1.5vmin 2vmin;
+  background: var(--page);
+  border-top: var(--line) solid var(--ink);
+  --tall: clamp(60px, 13.5vmin, 150px);
+}
+.main > .text,
+.text > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: calc(var(--tall) * 0.14);
+}
+.main > .text {
+  column-gap: calc(var(--tall) * 0.4);
+}
+.text .letters {
+  height: var(--tall);
+  width: auto;
+}
+.text .said {
+  background: var(--pale);
+  border-radius: 2vmin;
+}
+.reading .bar {
+  flex-basis: 15%;
+}
+
+.the-end .lettering {
+  justify-content: center;
+  font-size: min(20cqw, 34cqh);
+}
+.shelf .block {
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: 4cqh;
+}
+.frame {
+  width: min(88cqw, 100cqh);
+  aspect-ratio: 1.15;
+  border: var(--line) solid var(--ink);
+  overflow: hidden;
+  display: flex;
+}
+.shelf .lettering {
+  font-size: min(15cqw, 12cqh);
+  justify-content: center;
+  padding: 0 4cqw;
+}
+/* More than three stories: rows of smaller books. */
+.shelf.many {
+  display: flex;
+  flex-wrap: wrap;
+}
+.shelf.many .block {
+  flex: 1 1 22%;
+}
+.shelf.many .frame {
+  width: min(74cqw, 66cqh);
+}
+.shelf.many .lettering {
+  font-size: min(10.5cqw, 10cqh);
+}
+@media (orientation: portrait) {
+  .shelf.many .block {
+    flex-basis: 40%;
+  }
+}
+@media (orientation: portrait) {
+  .shelf:not(.many) .frame {
+    width: min(80cqw, 76cqh);
+  }
+}

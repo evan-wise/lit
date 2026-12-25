@@ -1,0 +1,111 @@
+/* Choosing a colour */
+.paints {
+  flex: 1;
+  display: grid;
+  grid: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  gap: var(--line);
+  background: var(--ink);
+}
+@media (orientation: portrait) {
+  .paints {
+    grid: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  }
+}
+.paints .icon {
+  animation: pop 0.3s;
+}
+
+/* People and the app's own lettering */
+.person {
+  stroke-width: 9;
+  fill: none;
+  width: 100%;
+  aspect-ratio: 220 / 240;
+  overflow: visible;
+  clip-path: inset(-20% -30% 0);
+}
+.people {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 0;
+}
+.people > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.people > * + * {
+  margin-left: -6%;
+}
+.lettering {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.3em;
+}
+.lettering .letters {
+  height: 1.76em;
+  width: auto;
+  max-width: 100%;
+  margin: -0.12em -0.06em;
+}
+.lettering.typed {
+  font-weight: 800;
+  line-height: 1.76;
+}
+/* The family peeks over a ledge along the bottom of the street. Whoever's turn it
+   is comes first, and is the biggest. */
+.peeking {
+  aspect-ratio: 220 / 228;
+  clip-path: none;
+}
+.ledge {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: var(--ledge);
+  background: linear-gradient(var(--b1) 0 2vmin, var(--p1) 0);
+  border-top: var(--line) solid var(--ink);
+  display: flex;
+  justify-content: space-between;
+  gap: 2vmin;
+  padding: 0 calc(var(--round) + var(--cut-right)) 0
+    calc(var(--round) + var(--cut-left));
+}
+/* They stand on top of it, whatever its height. */
+.ledge > * {
+  position: relative;
+  bottom: calc(100% + var(--line));
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.ledge > * {
+  min-width: 0;
+}
+.child-tag {
+  flex: none;
+  width: 26vmin;
+}
+.ledge .waiting {
+  flex: 0 1 17vmin;
+  min-width: 0;
+}
+.ledge button {
+  pointer-events: auto;
+}
+.grown-ups {
+  flex: none;
+}
+.grown-ups .person {
+  width: 19vmin;
+}
+@media (orientation: portrait) {
+  .children:has(:nth-child(3)) + .grown-ups .person {
+    width: 13vmin;
+  }
+  .child-tag:has(~ :nth-child(3)) {
+    width: 22vmin;
+  }
+}
