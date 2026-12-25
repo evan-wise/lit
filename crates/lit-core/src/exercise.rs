@@ -261,4 +261,69 @@ mod tests {
             .unwrap();
         assert!(e.introduce);
     }
+
+    /// New letters, teams and little words, but nothing else, and only once.
+    #[test]
+    fn only_what_is_new_and_has_no_question_yet_is_introduced() {
+        let mut progress = Progress::default();
+        for e in build_all(0) {
+            let first = match e.skill.kind {
+                Kind::FindLetter | Kind::FindWord => true,
+                Kind::FindSound => is_team(&e.skill.target),
+                _ => false,
+            };
+            assert_eq!(e.introduce, first, "{:?}", e.skill);
+            assert_eq!(e.trace, e.skill.kind == Kind::DrawLetter);
+        }
+        let clock = crate::progress::Clock {
+            unix_secs: 0,
+            offset_mins: 0,
+        };
+        for s in [
+            Skill::new(Kind::FindLetter, "m"),
+            Skill::new(Kind::FindSound, "sh"),
+        ] {
+            progress.record(&s, Outcome::Missed, clock);
+            let e = Exercise::build(s, &progress, &mut Rng::with_seed(0));
+            assert!(!e.introduce, "{:?} was met before", e.skill);
+        }
+    }
+
+    #[test]
+    fn teams_are_offered_beside_teams_and_letters_beside_letters() {
+        for e in (0..5).flat_map(build_all) {
+            if e.skill.kind == Kind::FindSound {
+                let team = is_team(&e.skill.target);
+                assert!(e.choices.iter().all(|c| is_team(c) == team), "{e:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn spare_tiles_never_sound_or_look_like_the_word() {
+        let mut rng = Rng::with_seed(1);
+        for word in ["cat", "bed", "man", "hen"] {
+            for _ in 0..60 {
+                let tiles = tiles(word, &mut rng);
+                for spare in &tiles[word.len()..] {
+                    let spare = spare.chars().next().unwrap();
+                    for c in word.chars() {
+                        assert!(!same_sound(spare, c), "{spare} for {word}");
+                        assert!(!confusable(spare, c), "{spare} for {word}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn little_words_start_out_unlike_each_other() {
+        let mut rng = Rng::with_seed(1);
+        for _ in 0..50 {
+            let easy = little_choices("he", Others::Distinct, &mut rng);
+            assert!(!easy.contains(&"has".into()), "{easy:?}");
+            let hard = little_choices("he", Others::Alike, &mut rng);
+            assert!(hard.contains(&"has".into()) || hard.contains(&"we".into()));
+        }
+    }
 }

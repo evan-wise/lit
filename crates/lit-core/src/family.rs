@@ -494,10 +494,12 @@ mod tests {
         assert_eq!(f.child().name, "Ada");
         f.play_as(9);
         assert_eq!(f.child().name, "Ada", "there is no such child");
-        while f.has_room() {
+        for _ in 2..MAX_CHILDREN {
+            assert!(f.has_room());
             f.add_child();
         }
         assert_eq!(f.children().len(), MAX_CHILDREN);
+        assert!(!f.has_room());
     }
 
     #[test]
@@ -534,5 +536,97 @@ mod tests {
             ..Look::child()
         };
         assert_eq!((look.skin(), look.hair_colour(), look.clothes()), (0, 0, 0));
+    }
+
+    #[test]
+    fn a_look_keeps_what_was_picked() {
+        let mut look = Look::child();
+        look.set_skin(5);
+        look.set_hair_colour(4);
+        look.set_clothes(6);
+        assert_eq!((look.skin(), look.hair_colour(), look.clothes()), (5, 4, 6));
+        // The last of each list is still one of them.
+        look.set_skin(SKINS.len() - 1);
+        look.set_hair_colour(HAIR_COLOURS.len() - 1);
+        assert_eq!(look.skin(), SKINS.len() - 1);
+        assert_eq!(look.hair_colour(), HAIR_COLOURS.len() - 1);
+        look.set_skin(SKINS.len());
+        assert_eq!(look.skin(), 0);
+        look.set_skin(10_000);
+        assert_eq!(look.skin(), 0);
+    }
+
+    #[test]
+    fn trying_something_on_shows_it_and_nothing_in_front() {
+        let dressed = Look::child().with_glasses().with_beard();
+        assert!(dressed.glasses && dressed.beard);
+        let trying = dressed.wearing(Hair::Afro);
+        assert_eq!(trying.hair, Hair::Afro);
+        assert!(!trying.glasses && !trying.beard);
+        assert_eq!(trying.clothes(), dressed.clothes());
+    }
+
+    #[test]
+    fn cloth_and_bare_heads_have_no_hair_colour() {
+        let plain: Vec<Hair> = Hair::ALL
+            .into_iter()
+            .map(|(hair, _)| hair)
+            .filter(|h| h.colourless())
+            .collect();
+        assert_eq!(plain, [Hair::None, Hair::Headscarf, Hair::Turban]);
+    }
+
+    #[test]
+    fn a_household_is_its_people_in_order() {
+        for (name, roles) in HOUSEHOLDS {
+            for (other, others) in HOUSEHOLDS {
+                let same = lives_in(&household(roles), others);
+                assert_eq!(same, name == other, "{name} and {other}");
+            }
+        }
+    }
+
+    #[test]
+    fn whose_turn_it_was_is_remembered() {
+        let mut f = Family::default();
+        f.child_mut().set_name("Ada");
+        f.add_child();
+        f.add_child();
+        f.play_as(1);
+        let saved = serde_json::to_string(&f).unwrap();
+        let again: Family = serde_json::from_str(&saved).unwrap();
+        assert_eq!(again.child().id, 1);
+        // Somebody who is no longer there gives way to the first.
+        let gone = saved.replace(r#""playing":1"#, r#""playing":7"#);
+        let again: Family = serde_json::from_str(&gone).unwrap();
+        assert_eq!(again.child().id, 0);
+    }
+
+    #[test]
+    fn removing_someone_else_leaves_the_turn_alone() {
+        let mut f = Family::default();
+        f.add_child();
+        f.add_child();
+        f.remove_child(1);
+        assert_eq!(f.child().id, 2);
+        assert_eq!(f.children().len(), 2);
+    }
+
+    #[test]
+    fn a_household_of_three_is_not_complete() {
+        let mut f = Family::default();
+        f.child_mut().set_name("Sam");
+        f.pin = "1234".to_owned();
+        f.set_household(&[Role::Mom, Role::Dad, Role::Dad]);
+        assert!(!f.complete());
+    }
+
+    #[test]
+    fn the_sum_for_a_forgotten_pin_is_beyond_a_small_child() {
+        let mut rng = fastrand::Rng::with_seed(1);
+        for _ in 0..200 {
+            let (a, b) = forgotten_pin_sum(&mut rng);
+            assert!((12..=19).contains(&a) && (6..=9).contains(&b), "{a} x {b}");
+        }
     }
 }

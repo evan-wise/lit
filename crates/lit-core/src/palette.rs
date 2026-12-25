@@ -226,4 +226,73 @@ mod tests {
             assert_eq!(Palette::new(bad), None, "{bad}");
         }
     }
+
+    #[test]
+    fn colours_survive_the_trip_there_and_back() {
+        for (name, hex) in FAVOURITES {
+            let back = Lch::parse(hex).unwrap().hex();
+            for i in [1, 3, 5] {
+                let part = |s: &str| i32::from_str_radix(&s[i..i + 2], 16).unwrap();
+                assert!((part(hex) - part(&back)).abs() <= 2, "{name}: {back}");
+            }
+        }
+    }
+
+    /// Figures for these are published with the OKLCH colour space.
+    #[test]
+    fn colours_are_measured_as_others_measure_them() {
+        for (hex, l, c, h) in [
+            ("#ff0000", 0.628, 0.258, 29.2),
+            ("#00ff00", 0.866, 0.295, 142.5),
+            ("#0000ff", 0.452, 0.313, 264.1),
+            ("#ffffff", 1.0, 0.0, 0.0),
+        ] {
+            let got = Lch::parse(hex).unwrap();
+            assert!((got.l - l).abs() < 0.002, "{hex}: {got:?}");
+            assert!((got.c - c).abs() < 0.002, "{hex}: {got:?}");
+            let turned = (got.h - h).rem_euclid(360.0);
+            assert!(
+                c == 0.0 || !(0.5..359.5).contains(&turned),
+                "{hex}: {got:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn hues_are_compared_the_short_way_round() {
+        let hue = |h| Lch { l: 0.7, c: 0.2, h };
+        for (a, b, gap) in [
+            (10.0, 350.0, 20.0),
+            (-170.0, 170.0, 20.0),
+            (0.0, 180.0, 180.0),
+            (30.0, 100.0, 70.0),
+        ] {
+            assert!((hue(a).hue_gap(hue(b)) - gap).abs() < 0.01, "{a} and {b}");
+            assert!((hue(b).hue_gap(hue(a)) - gap).abs() < 0.01, "{b} and {a}");
+        }
+    }
+
+    /// The very colours children see, so that a slip in the sums is noticed.
+    #[test]
+    fn blue_makes_these_colours() {
+        let p = Palette::new("#2a6bff").unwrap();
+        let seen: Vec<_> = p
+            .paints
+            .iter()
+            .map(|c| (c.front.as_str(), c.back.as_str()))
+            .collect();
+        assert_eq!(
+            (p.sky, p.stage, p.pale.as_str()),
+            ("#ffd21f", "#2cc4f2", "#dde8fd")
+        );
+        assert_eq!(
+            seen,
+            [
+                ("#2a6bff", "#0030a8"),
+                ("#ff7d1f", "#954300"),
+                ("#17b26a", "#026539"),
+                ("#2cc4f2", "#016f8d"),
+            ]
+        );
+    }
 }
