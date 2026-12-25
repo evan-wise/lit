@@ -12,10 +12,10 @@ pub use voice::*;
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
-use lit_core::{family::Family, progress::Clock};
+use lit_core::progress::Clock;
 use web_time::{SystemTime, UNIX_EPOCH};
 
-use crate::players::{self, FAMILY_KEY, Player};
+use crate::players::{FAMILY_KEY, Player, Players};
 
 /// Stops pinches and long presses from upsetting the page, and makes light, shaky
 /// presses count. Once, at the start.
@@ -49,63 +49,54 @@ pub fn keep_offline() {
     ));
 }
 
-/// What the device remembers from last time.
-pub struct Saved {
-    pub offset_mins: i32,
-    /// Missing until a grown-up has set the app up.
-    pub family: Option<Family>,
-    /// One for each child.
-    pub players: Vec<Player>,
-}
-
-pub async fn load() -> Saved {
+/// The family's distance from UTC in minutes, and everything saved last time.
+pub async fn load() -> (i32, Players) {
     let script = "return [-new Date().getTimezoneOffset(), { ...localStorage }];";
     let (offset_mins, saved) = document::eval(script)
         .join::<(i32, HashMap<String, String>)>()
         .await
         .unwrap_or_default();
-    let (family, players) = players::read(&saved);
-    Saved {
-        offset_mins,
-        family,
-        players,
-    }
+    (offset_mins, Players::read(&saved))
+}
+
+type Entry = (String, Option<String>);
+
+fn progress(player: &Player) -> Entry {
+    let key = Player::progress_key(player.child);
+    (key, Some(json(&player.progress)))
+}
+
+fn colour(player: &Player) -> Entry {
+    (Player::colour_key(player.child), player.colour.clone())
+}
+
+fn family(players: &Players) -> Entry {
+    (FAMILY_KEY.to_owned(), players.family().map(json))
+}
+
+pub fn save_progress(player: &Player) {
+    store(&[progress(player)]);
 }
 
 pub fn save_colour(player: &Player) {
-    store(vec![(
-        Player::colour_key(player.child),
-        player.colour.clone(),
-    )]);
+    store(&[colour(player)]);
 }
 
-pub fn save(player: &Player) {
-    store(vec![(
-        Player::progress_key(player.child),
-        Some(json(&player.progress)),
-    )]);
+/// Saves who is in the family, and whose turn it is.
+pub fn save_family(players: &Players) {
+    store(&[family(players)]);
 }
 
-pub fn save_family(family: &Family) {
-    store(vec![(FAMILY_KEY.to_owned(), Some(json(family)))]);
-}
-
-/// Saves the family together with everything of one child's.
-pub fn save_child(family: &Family, player: &Player) {
-    store(vec![
-        (
-            Player::progress_key(player.child),
-            Some(json(&player.progress)),
-        ),
-        (Player::colour_key(player.child), player.colour.clone()),
-        (FAMILY_KEY.to_owned(), Some(json(family))),
-    ]);
+/// Saves the family together with everything of the child whose turn it is.
+pub fn save_child(players: &Players) {
+    let player = players.playing();
+    store(&[progress(player), colour(player), family(players)]);
 }
 
 /// Saves the family without a child who has been removed, and forgets the child.
-pub fn forget_child(family: &Family, child: u32) {
-    store(vec![
-        (FAMILY_KEY.to_owned(), Some(json(family))),
+pub fn forget_child(players: &Players, child: u32) {
+    store(&[
+        family(players),
         (Player::progress_key(child), None),
         (Player::colour_key(child), None),
     ]);
@@ -118,7 +109,7 @@ fn json(value: &impl serde::Serialize) -> String {
 
 /// Saves or forgets several things in one go, so that closing the app cannot come
 /// in between.
-fn store(entries: Vec<(String, Option<String>)>) {
+fn store(entries: &[Entry]) {
     let entries = json(&entries);
     document::eval(&format!(
         "for (const [key, text] of {entries})

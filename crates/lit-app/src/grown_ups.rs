@@ -2,18 +2,18 @@
 
 use dioxus::prelude::*;
 use lit_core::{
-    family::{Child, Family},
-    progress::{Clock, Listener, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
+    family::Child,
+    progress::{Listener, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
     skill::Stage,
     stories::STORIES,
 };
 
 use crate::{
     art::{Sign, Track},
+    game::Game,
     notebook::{Notebook, Tab},
     people::{GrownUpPeople, Person},
-    platform::{self, Sound, play},
-    players::Player,
+    platform::{Sound, play},
     recording,
     setup::{self, Step},
 };
@@ -29,46 +29,79 @@ fn title(stage: Stage) -> &'static str {
     }
 }
 
-const TABS: [Tab; 7] = [
-    tab("Progress", "Progress"),
-    tab("Stories", "Stories"),
-    tab("Saying it aloud", "Aloud"),
-    tab("Sounds and movement", "Sounds"),
-    tab("Wiz's voice", "Voice"),
-    tab("Your family", "Family"),
-    tab("Time limits", "Time"),
-];
-
-const fn tab(title: &'static str, short: &'static str) -> Tab {
-    Tab { title, short }
+/// The pages of the notebook, in order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Section {
+    Progress,
+    Stories,
+    Aloud,
+    Sounds,
+    Voice,
+    Family,
+    Time,
 }
 
+const SECTIONS: [(Section, Tab); 7] = [
+    section(Section::Progress, "Progress", "Progress"),
+    section(Section::Stories, "Stories", "Stories"),
+    section(Section::Aloud, "Saying it aloud", "Aloud"),
+    section(Section::Sounds, "Sounds and movement", "Sounds"),
+    section(Section::Voice, "Wiz's voice", "Voice"),
+    section(Section::Family, "Your family", "Family"),
+    section(Section::Time, "Time limits", "Time"),
+];
+
+const fn section(section: Section, title: &'static str, short: &'static str) -> (Section, Tab) {
+    (section, Tab { title, short })
+}
+
+/// This page is always about the child whose turn it is.
 #[component]
 pub fn GrownUps(
-    player: Signal<Player>,
-    family: Family,
-    clock: Clock,
+    game: Game,
     onhome: EventHandler<()>,
     /// Goes back to some of the setting-up steps.
     onchange: EventHandler<&'static [Step]>,
     onrecord: EventHandler<()>,
-    /// Makes it another child's turn. This page is always about that child.
-    onplayas: EventHandler<u32>,
     onadd: EventHandler<()>,
-    onremove: EventHandler<u32>,
 ) -> Element {
-    let mut change = move |edit: &dyn Fn(&mut Progress)| {
-        edit(&mut player.write().progress);
-        platform::save(&player.read());
-    };
-    // Which child is about to lose something, so that a yes is never for another.
-    let mut erasing = use_signal(|| None::<u32>);
-    let mut removing = use_signal(|| None::<u32>);
-    let p = &player.read().progress;
-    let Child { id, name, look } = family.child().clone();
-    let several = family.children().len() > 1;
     let at = use_signal(|| 0_usize);
-    let photos = rsx! {
+    rsx! {
+        Notebook {
+            tabs: SECTIONS.map(|(_, tab)| tab).to_vec(),
+            at,
+            sign: Sign::Home,
+            leave: "Home",
+            onleave: onhome,
+            cover: true,
+            onturn: move |()| {
+                if !game.progress(|p| p.calm) {
+                    play(Sound::Page);
+                }
+            },
+            top: rsx! {
+                Photos { game }
+            },
+            match SECTIONS[at()].0 {
+                Section::Progress => rsx! { Stages { game } },
+                Section::Stories => rsx! { Stories { game } },
+                Section::Aloud => rsx! { Aloud { game } },
+                Section::Sounds => rsx! { Sounds { game } },
+                Section::Voice => rsx! { recording::About { onrecord } },
+                Section::Family => rsx! { YourFamily { game, onchange, onadd } },
+                Section::Time => rsx! { Time { game } },
+            }
+        }
+    }
+}
+
+/// The family. With several children, a press on a photo makes the page about them.
+#[component]
+fn Photos(game: Game) -> Element {
+    let family = game.family();
+    let Child { id, look, .. } = family.child().clone();
+    let several = family.children().len() > 1;
+    rsx! {
         if several {
             div { class: "photos", role: "group", aria_label: "Whose page",
                 for child in family.children().to_vec() {
@@ -77,7 +110,7 @@ pub fn GrownUps(
                         class: "photo",
                         aria_label: "{child.name}",
                         aria_pressed: child.id == id,
-                        onclick: move |_| onplayas(child.id),
+                        onclick: move |_| game.play_as(child.id),
                         Person { look: child.look, child: true }
                         strong { "{child.name}" }
                     }
@@ -91,38 +124,37 @@ pub fn GrownUps(
                 }
             }
         }
-    };
+    }
+}
 
+/// How each stage is going.
+#[component]
+fn Stages(game: Game) -> Element {
+    let Child { name, .. } = game.family().child().clone();
+    let several = game.family().children().len() > 1;
+    let answers = game.progress(Progress::answers);
     rsx! {
-        Notebook {
-            tabs: TABS.to_vec(),
-            at,
-            sign: Sign::Home,
-            leave: "Home",
-            onleave: onhome,
-            cover: true,
-            onturn: move |()| {
-                if !player.peek().progress.calm {
-                    play(Sound::Page);
-                }
-            },
-            top: photos,
-            match TABS[at()].title {
-            "Progress" => rsx! {
                 if several {
                     p { strong { "This is {name}'s progress. " } "Press another photo to see theirs." }
                 }
                 for stage in Stage::ALL {
-                    Meter { title: title(stage), score: p.mastered(stage),
-                        button { onclick: move |_| change(&|p| p.start_at(stage, clock)), "Start here" }
+                    Meter { title: title(stage), score: game.progress(|p| p.mastered(stage)),
+                        button { onclick: move |_| game.change(|p| p.start_at(stage, game.clock())), "Start here" }
                     }
                 }
                 p {
-                    "{p.answers()} answers so far. If {name} already knows the earlier steps, "
+                    "{answers} answers so far. If {name} already knows the earlier steps, "
                     "press “Start here” beside the right one."
                 }
-            },
-            "Stories" => rsx! {
+    }
+}
+
+/// Which stories are open.
+#[component]
+fn Stories(game: Game) -> Element {
+    let Child { name, .. } = game.family().child().clone();
+    let open = game.stories();
+    rsx! {
                 p {
                     "Each story opens once {name} knows its letter sounds and can read a few words. "
                     "An open book then appears on the street. A story takes the place of a sitting."
@@ -131,60 +163,52 @@ pub fn GrownUps(
                     for story in &STORIES {
                         li {
                             strong { "{story.title}" }
-                            if p.can_read(story) { ": open" } else { ": not yet" }
+                            if open.contains(&story) { ": open" } else { ": not yet" }
                         }
                     }
                 }
-                div { class: "choices",
-                    label {
-                        input {
-                            r#type: "checkbox",
-                            checked: p.all_stories,
-                            onchange: move |e| change(&|p| p.all_stories = e.checked()),
-                        }
-                        "Open every story now"
-                    }
-                }
-            },
-            "Saying it aloud" => rsx! {
+                Tick { label: "Open every story now", on: game.progress(|p| p.all_stories), onchange: move |on| game.change(|p| p.all_stories = on) }
+    }
+}
+
+/// Whether there are questions to answer out loud.
+#[component]
+fn Aloud(game: Game) -> Element {
+    rsx! {
                 p {
                     "Sometimes your child says a letter, a sound or a word out loud, and you say whether "
                     "they got it. Lit works best with you beside them."
                 }
-                div { class: "choices",
-                    label {
-                        input {
-                            r#type: "checkbox",
-                            checked: p.listener == Listener::Nobody,
-                            onchange: move |e| {
-                                let nobody = e.checked();
-                                change(&|p| p.listener = if nobody { Listener::Nobody } else { Listener::GrownUp });
-                            },
-                        }
-                        "Leave these questions out"
-                    }
-                }
-            },
-            "Sounds and movement" => rsx! {
+                Tick { label: "Leave these questions out", on: game.progress(|p| p.listener == Listener::Nobody), onchange: move |on| game.change(|p| p.listener = if on { Listener::Nobody } else { Listener::GrownUp }) }
+    }
+}
+
+/// Whether things are kept calm.
+#[component]
+fn Sounds(game: Game) -> Element {
+    let Child { name, .. } = game.family().child().clone();
+    rsx! {
                 p {
                     "Pressing things makes small, soft sounds, and the street and the pictures move a little. "
                     "If that is too much for {name}, turn it down. Wiz still talks."
                 }
-                div { class: "choices",
-                    label {
-                        input {
-                            r#type: "checkbox",
-                            checked: p.calm,
-                            onchange: move |e| change(&|p| p.calm = e.checked()),
-                        }
-                        "Keep things calm"
-                    }
-                }
-            },
-            "Wiz's voice" => rsx! {
-                recording::About { onrecord }
-            },
-            "Your family" => rsx! {
+                Tick { label: "Keep things calm", on: game.progress(|p| p.calm), onchange: move |on| game.change(|p| p.calm = on) }
+    }
+}
+
+/// Who is in the family, and what they look like.
+#[component]
+fn YourFamily(
+    game: Game,
+    onchange: EventHandler<&'static [Step]>,
+    onadd: EventHandler<()>,
+) -> Element {
+    let family = game.family();
+    let Child { id, name, .. } = family.child().clone();
+    let several = family.children().len() > 1;
+    // Who is about to be removed, so that a yes is never for another.
+    let mut removing = use_signal(|| None::<u32>);
+    rsx! {
                 div { class: "choices",
                     button { onclick: move |_| onchange(setup::GROWN_UPS), "Change the grown-ups" }
                     button { onclick: move |_| onchange(setup::CHILD), "Change {name}'s name or picture" }
@@ -199,7 +223,7 @@ pub fn GrownUps(
                             no: "No, keep {name}",
                             asking: removing() == Some(id),
                             onask: move |ask: bool| removing.set(ask.then_some(id)),
-                            onyes: move |()| onremove(id),
+                            onyes: move |()| game.remove(id),
                         }
                     }
                     label {
@@ -210,11 +234,8 @@ pub fn GrownUps(
                         }
                         input {
                             r#type: "color",
-                            value: player.read().colour.clone().unwrap_or_default(),
-                            onchange: move |e| {
-                                player.write().colour = Some(e.value());
-                                platform::save_colour(&player.read());
-                            },
+                            value: game.colour().unwrap_or_default(),
+                            onchange: move |e| game.paint(e.value()),
                         }
                     }
                 }
@@ -222,15 +243,25 @@ pub fn GrownUps(
                     p { "Each child has their own questions, favorite color and time limits. On the street, they press their picture when it's their turn." }
                 }
                 p { "Names, pictures, the PIN and every answer stay on this device." }
-            },
-            _ => rsx! {
+    }
+}
+
+/// When the child may play, and starting over.
+#[component]
+fn Time(game: Game) -> Element {
+    let family = game.family();
+    let Child { id, name, .. } = family.child().clone();
+    let several = family.children().len() > 1;
+    // Who is about to lose everything, so that a yes is never for another.
+    let mut erasing = use_signal(|| None::<u32>);
+    rsx! {
                 p {
                     "{SESSIONS_PER_DAY} sittings of {SESSION_LENGTH} questions a day, at least an hour apart. "
                     "Little and often works better than one long go. You can start one now, even once "
                     "the day's are used up."
                 }
                 div { class: "choices",
-                    button { onclick: move |_| change(&|p| p.skip_break()),
+                    button { onclick: move |_| game.change(Progress::skip_break),
                         if several { "Start a sitting now for {name}" } else { "Start a sitting now" }
                     }
                     Sure {
@@ -239,10 +270,19 @@ pub fn GrownUps(
                         no: "No, keep it",
                         asking: erasing() == Some(id),
                         onask: move |ask: bool| erasing.set(ask.then_some(id)),
-                        onyes: move |()| change(&Progress::erase),
+                        onyes: move |()| game.change(Progress::erase),
                     }
                 }
-            }
+    }
+}
+
+#[component]
+fn Tick(label: &'static str, on: bool, onchange: EventHandler<bool>) -> Element {
+    rsx! {
+        div { class: "choices",
+            label {
+                input { r#type: "checkbox", checked: on, onchange: move |e| onchange(e.checked()) }
+                "{label}"
             }
         }
     }

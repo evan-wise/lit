@@ -3,6 +3,7 @@
 mod art;
 mod colours;
 mod exercise;
+mod game;
 mod grown_ups;
 mod letter_shape;
 mod notebook;
@@ -20,14 +21,13 @@ use dioxus::prelude::*;
 use lit_core::{
     exercise::Exercise,
     family::Family,
-    letters::LETTERS,
     palette::Palette,
-    progress::Availability,
-    schedule::Outcome,
-    stories::{STORIES, Story},
+    progress::{Availability, Progress},
+    stories::Story,
 };
 
-use players::Player;
+use game::use_game;
+use players::Players;
 
 fn main() {
     dioxus::launch(App);
@@ -43,12 +43,8 @@ fn App() -> Element {
     rsx! {
         style { {include_str!("../assets/lit.css")} }
         art::Drawings {}
-        if let Some(s) = &*saved.read() {
-            Main {
-                offset_mins: s.offset_mins,
-                family: s.family.clone(),
-                players: s.players.clone(),
-            }
+        if let Some((offset_mins, players)) = &*saved.read() {
+            Main { offset_mins: *offset_mins, start: players.clone() }
         }
     }
 }
@@ -92,124 +88,58 @@ fn colours(favourite: Option<&str>) -> String {
 }
 
 #[component]
-fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Element {
-    let mut family = use_signal(|| family);
-    // Everyone else's things wait here, and are only changed on their turn.
-    let mut waiting = use_signal(|| players);
-    // Finds the child whose turn it is among those waiting.
-    let mut take_turn = move |child: u32| {
-        let at = waiting.peek().iter().position(|p| p.child == child);
-        at.map(|at| waiting.write().remove(at))
-    };
-    let mut player = use_signal(|| {
-        let child = family.peek().as_ref().map_or(0, |f| f.child().id);
-        take_turn(child).unwrap_or_else(|| Player::new(child))
-    });
-    let mut play_as = move |child: u32| {
-        if let Some(next) = take_turn(child) {
-            waiting.write().push(player.replace(next));
-            if let Some(f) = family.write().as_mut() {
-                f.play_as(child);
-                platform::save_family(f);
-            }
-        }
-    };
+fn Main(offset_mins: i32, start: Players) -> Element {
+    let game = use_game(offset_mins, start);
     // Where a child starts: choosing a colour the first time, then the street.
-    let child_start = move || match player.peek().colour {
+    let child_start = move || match game.colour() {
         Some(_) => Screen::Street,
         None => Screen::Colours,
     };
-    let mut screen = use_signal(|| match *family.peek() {
-        Some(_) => child_start(),
-        None => Screen::Setup(setup::EVERYTHING),
+    let mut screen = use_signal(|| {
+        if game.is_set_up() {
+            child_start()
+        } else {
+            Screen::Setup(setup::EVERYTHING)
+        }
     });
-    let clock = move || platform::clock(offset_mins);
     // Breaks and days end while the app stays open, so the street looks again.
-    let mut now = use_signal(clock);
+    let mut looks = use_signal(|| 0_u32);
     use_future(move || async move {
         loop {
             platform::wait(10_000).await;
-            now.set(clock());
+            looks += 1;
         }
     });
     let availability = use_memo(move || {
-        now();
-        player.read().progress.availability(clock())
+        looks();
+        game.availability()
     });
 
-    let next_exercise = move || {
-        let p = &player.read().progress;
-        let mut rng = fastrand::Rng::with_seed(clock().unix_secs.unsigned_abs());
-        Exercise::build(p.next_skill(clock()), p, &mut rng)
-    };
-    let rest = use_callback(move |()| {
-        let over = player.read().progress.availability(clock()) == Availability::DoneForToday;
-        platform::say_goodbye(over);
+    let mut rest = move || {
+        platform::say_goodbye(game.availability() == Availability::DoneForToday);
         screen.set(Screen::Street);
-    });
-    let stories = move || {
-        let p = &player.read().progress;
-        STORIES.iter().filter(|s| p.can_read(s)).collect::<Vec<_>>()
     };
-    let answered = move |(exercise, outcome): (Exercise, Outcome)| {
-        let finished = player
-            .write()
-            .progress
-            .record(&exercise.skill, outcome, clock());
-        platform::save(&player.read());
-        if finished {
-            rest(());
-        } else {
-            screen.set(Screen::Playing(next_exercise()));
-        }
-    };
-
     let set_up = move |new: Family| {
-        let child = new.child();
-        if child.id != player.peek().child {
-            waiting.write().push(player.replace(Player::new(child.id)));
-        }
-        player.write().progress.initial = child.initial();
-        platform::save_child(&new, &player.read());
-        let first_time = family.replace(Some(new)).is_none();
-        screen.set(if first_time {
+        screen.set(if game.set_up(new) {
             child_start()
         } else {
             Screen::GrownUps
         });
     };
-
-    let remove = move |child: u32| {
-        let Some(mut left) = family() else { return };
-        left.remove_child(child);
-        if let Some(next) = take_turn(left.child().id) {
-            player.set(next);
-            platform::forget_child(&left, child);
-            family.set(Some(left));
-        }
-    };
-
-    let people = family().unwrap_or_default();
-    // Somebody who already has a colour can play instead of one who has not.
-    let someone_ready = waiting
-        .read()
-        .iter()
-        .find(|p| p.colour.is_some())
-        .map(|p| p.child);
     let view = match screen() {
         Screen::Setup(steps) => rsx! {
             setup::Setup {
                 steps,
-                start: people,
+                start: game.family(),
                 ondone: set_up,
-                oncancel: family.read().is_some().then(|| EventHandler::new(move |()| screen.set(Screen::GrownUps))),
+                oncancel: game.is_set_up().then(|| EventHandler::new(move |()| screen.set(Screen::GrownUps))),
             }
         },
         Screen::NewChild => rsx! {
             setup::Setup {
                 steps: setup::CHILD,
                 start: {
-                    let mut more = people;
+                    let mut more = game.family();
                     more.add_child();
                     more
                 },
@@ -219,8 +149,8 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
         },
         Screen::Gate => rsx! {
             setup::pin::Gate {
-                family: people,
-                seed: clock().unix_secs.unsigned_abs(),
+                family: game.family(),
+                seed: game.clock().unix_secs.unsigned_abs(),
                 onopen: move |()| screen.set(Screen::GrownUps),
                 onforgot: move |()| screen.set(Screen::Setup(setup::PIN)),
                 onhome: move |()| screen.set(Screen::Street),
@@ -228,14 +158,12 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
         },
         Screen::Colours => rsx! {
             colours::Colours {
-                chosen: player.read().colour.clone(),
-                onpick: move |hex: String| {
-                    player.write().colour = Some(hex);
-                    platform::save_colour(&player.read());
-                },
+                chosen: game.colour(),
+                onpick: move |hex| game.paint(hex),
                 ondone: move |()| screen.set(Screen::Street),
-                onleave: someone_ready.map(|child| EventHandler::new(move |()| {
-                    play_as(child);
+                // Somebody who already has a colour can play instead of one who has not.
+                onleave: game.someone_ready().map(|child| EventHandler::new(move |()| {
+                    game.play_as(child);
                     screen.set(Screen::Street);
                 })),
             }
@@ -243,22 +171,22 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
         Screen::Street => rsx! {
             street::Street {
                 availability: availability(),
-                known: LETTERS.iter().map(|l| l.ch).filter(|&c| player.read().progress.knows(c)).collect::<Vec<_>>(),
-                family: people,
+                known: game.known(),
+                family: game.family(),
                 onplayas: move |child| {
-                    play_as(child);
+                    game.play_as(child);
                     screen.set(child_start());
                 },
-                stories: !stories().is_empty(),
+                stories: !game.stories().is_empty(),
                 onstories: move |()| screen.set(Screen::Shelf),
-                onstart: move |()| screen.set(Screen::Playing(next_exercise())),
+                onstart: move |()| screen.set(Screen::Playing(game.next_exercise())),
                 oncolours: move |()| screen.set(Screen::Colours),
                 ongrownups: move |()| screen.set(Screen::Gate),
             }
         },
         Screen::Shelf => rsx! {
             reader::Shelf {
-                stories: stories(),
+                stories: game.stories(),
                 onopen: move |story| screen.set(Screen::Reading(story)),
                 onhome: move |()| screen.set(Screen::Street),
             }
@@ -267,9 +195,8 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
             reader::Reader {
                 story,
                 ondone: move |()| {
-                    player.write().progress.finish_story(clock());
-                    platform::save(&player.read());
-                    rest(());
+                    game.change(|p| p.finish_story(game.clock()));
+                    rest();
                 },
                 onhome: move |()| screen.set(Screen::Street),
             }
@@ -278,19 +205,25 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
             // A list of one, so that the key resets the exercise's state each time.
             for exercise in [exercise] {
                 div {
-                    key: "{player.read().progress.answers()}",
+                    key: "{game.progress(Progress::answers)}",
                     height: "100%",
                     // For the browser test in `e2e`.
                     "data-kind": "{exercise.skill.kind:?}",
                     "data-target": "{exercise.skill.target}",
                     exercise::Play {
                         exercise: exercise.clone(),
-                        turn: player.read().progress.answers(),
-                        done: match player.read().progress.availability(clock()) {
+                        turn: game.progress(Progress::answers),
+                        done: match game.availability() {
                             Availability::Ready { done } => done,
                             _ => 0,
                         },
-                        onanswer: answered,
+                        onanswer: move |(exercise, outcome)| {
+                            if game.answer(&exercise, outcome) {
+                                rest();
+                            } else {
+                                screen.set(Screen::Playing(game.next_exercise()));
+                            }
+                        },
                         onhome: move |()| screen.set(Screen::Street),
                     }
                 }
@@ -298,15 +231,11 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
         },
         Screen::GrownUps => rsx! {
             grown_ups::GrownUps {
-                player,
-                family: people,
-                clock: clock(),
+                game,
                 onhome: move |()| screen.set(child_start()),
                 onchange: move |steps| screen.set(Screen::Setup(steps)),
                 onrecord: move |()| screen.set(Screen::Voice),
-                onplayas: play_as,
                 onadd: move |()| screen.set(Screen::NewChild),
-                onremove: remove,
             }
         },
         Screen::Voice => rsx! {
@@ -317,11 +246,10 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
         screen(),
         Screen::Setup(_) | Screen::NewChild | Screen::Gate | Screen::GrownUps | Screen::Voice
     );
-    let favourite = player
-        .read()
-        .colour
-        .clone()
+    let favourite = game
+        .colour()
         .or_else(|| adults.then(|| NO_FAVOURITE_YET.to_owned()));
+    let calm = !adults && game.progress(|p| p.calm);
     rsx! {
         // `cover` lets the page draw behind a phone's camera; see --cut-top in lit.css.
         // Zooming is off because a child who zooms in by accident cannot get back out.
@@ -329,6 +257,6 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
             name: "viewport",
             content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
         }
-        div { class: if player.read().progress.calm && !adults { "app calm" } else { "app" }, style: colours(favourite.as_deref()), {view} }
+        div { class: if calm { "app calm" } else { "app" }, style: colours(favourite.as_deref()), {view} }
     }
 }

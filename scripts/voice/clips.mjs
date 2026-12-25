@@ -10,7 +10,7 @@ export const OUT = new URL(
 // Full-quality recordings. Not in git: keep your own backup.
 const MASTERS = new URL("recordings/", import.meta.url);
 
-/** Every clip, from `crates/lit-core/src/voice.rs`: its name, group, text and hint. */
+/** Every clip, from `crates/lit-core/src/clips.rs`: its name, group, text and hint. */
 export const clips = JSON.parse(
   execFileSync("cargo", ["run", "-q", "-p", "lit-core", "--example", "clips"], {
     cwd: new URL("../../", import.meta.url),
