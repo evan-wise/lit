@@ -3,7 +3,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { Mp3Encoder } from "@breezystack/lamejs";
 
-const OUT = new URL("../../crates/lit-app/assets/voice/", import.meta.url);
+export const OUT = new URL(
+  "../../crates/lit-app/assets/voice/",
+  import.meta.url,
+);
 // Full-quality recordings. Not in git: keep your own backup.
 const MASTERS = new URL("recordings/", import.meta.url);
 

@@ -9,10 +9,14 @@
 //
 //   cd scripts/voice && npm install && npm run generate
 //
+// After adding words or stories, `npm run generate -- --missing` makes only the
+// clips that have no file yet.
+//
 // Clips recorded in the app and fetched with pull.mjs are never overwritten.
+import { existsSync } from "node:fs";
 import { KokoroTTS } from "kokoro-js";
 import text2wav from "text2wav";
-import { clips, isRecorded, readWav, save as write } from "./clips.mjs";
+import { clips, isRecorded, OUT, readWav, save as write } from "./clips.mjs";
 
 const VOICE = "af_heart";
 
@@ -73,9 +77,18 @@ const SOUNDS = {
   x: "ks",
   y: "j",
   z: "z::z::",
+  sh: "S::S::",
+  ch: "tS",
+  th: "T::T::",
+  ck: "k",
 };
 
-const stretch = (w) => [...w].map((c) => SOUNDS[c]).join("");
+/** From the clip's text, which is split into sounds: "sh - i - p". */
+const stretch = (text) =>
+  text
+    .split(" - ")
+    .map((sound) => SOUNDS[sound])
+    .join("");
 
 /** Keeps what follows the last real pause. */
 function lastPhrase(audio, rate) {
@@ -122,9 +135,20 @@ function hold(audio, rate, secs = 0.6) {
 }
 
 // Little words as they sound inside a sentence, not as a list would say them.
-const WHOLE = { the: "ðə", a: "ə", is: "ˈɪz", he: "hˈi", i: "ˈI", has: "hˈæz" };
+const WHOLE = {
+  the: "ðə",
+  a: "ə",
+  is: "ˈɪz",
+  he: "hˈi",
+  i: "ˈI",
+  has: "hˈæz",
+  to: "tˈu",
+  was: "wˈʌz",
+  you: "jˈu",
+};
 
 const onlySounds = process.argv.includes("--sounds");
+const onlyMissing = process.argv.includes("--missing");
 const onlyStories = process.argv.includes("--stories");
 // For a new prompt: npm run generate -- --prompts=hello,colour
 const onlyPrompts = process.argv
@@ -197,12 +221,13 @@ const MAKE = {
     save(name, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
   },
   sound: (name, c) => exact(name, ALONE[c] ?? SOUNDS[c], SHAPE[c]),
-  slow: (name, w) => exact(name, stretch(w)),
+  slow: (name, _, text) => exact(name, stretch(text)),
 };
 for (const { name, group, text } of clips) {
   const [kind, ...rest] = name.split("_");
   const which = rest.join("_");
   if (onlySounds && kind !== "sound" && kind !== "slow") continue;
+  if (onlyMissing && existsSync(new URL(`${name}.mp3`, OUT))) continue;
   if (onlyStories && !/stor(y|ies)/i.test(group)) continue;
   if (onlyPrompts && !(kind === "say" && onlyPrompts.includes(which))) continue;
   await MAKE[kind](name, which, text);
