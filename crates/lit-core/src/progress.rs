@@ -494,6 +494,19 @@ mod tests {
     }
 
     #[test]
+    fn what_was_just_missed_waits_a_little() {
+        let mut p = Progress::default();
+        for letter in ["m", "s"] {
+            p.record(&skill(Kind::FindLetter, letter), Outcome::Missed, NOW);
+        }
+        // The turn of things being learned, but too soon after the "m".
+        p.trial = 3;
+        assert_eq!(p.next_skill(NOW), skill(Kind::FindLetter, "a"));
+        p.trial = 6;
+        assert_eq!(p.next_skill(NOW), skill(Kind::FindLetter, "m"));
+    }
+
+    #[test]
     fn answers_and_stories_use_up_the_day() {
         let mut p = Progress::default();
         assert!(!p.record(&p.next_skill(NOW), Outcome::Unaided, NOW));
