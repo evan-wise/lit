@@ -1,9 +1,26 @@
-import { QUESTIONS, STAGES, TALL, expect, test } from "./app.mjs";
+import { TALL, expect, test } from "./app.mjs";
 
 // Many questions are asked here, and waiting for each to stop moving takes most of
 // the time. The other tests play with everything moving.
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 test.beforeEach(({ app }) => app.setUp());
+
+/** Everything there is to press can be reached on the smallest phones. */
+async function fitsSmallPhones(page) {
+  const before = page.viewportSize();
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 568, height: 320 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.locator("[data-kind] button").first().waitFor();
+    for (const button of await page.locator("[data-kind] button").all())
+      await expect(button, `${size.width} across`).toBeInViewport({
+        ratio: 0.95,
+      });
+  }
+  await page.setViewportSize(before);
+}
 
 for (const wanted of [
   "FindLetter",
@@ -18,11 +35,14 @@ for (const wanted of [
   "SayWord",
   "SpellWord",
 ])
-  test(`${wanted} can be right, helped or missed`, async ({ app }) => {
+  test(`${wanted} can be right, helped or missed`, async ({ app, page }) => {
     await app.onlyAsk(wanted);
     await app.button("Play").click();
-    for (const how of ["right", "helped", "missed"])
+    for (const how of ["right", "helped", "missed"]) {
+      await fitsSmallPhones(page);
       expect(await app.answer(how)).toBe(wanted);
+      if (how === "missed") await fitsSmallPhones(page);
+    }
   });
 
 test.describe("on a phone", () => {
@@ -46,30 +66,6 @@ test("a new letter is traced, and later drawn from memory", async ({ app }) => {
   await app.button("Play").click();
   await app.answer("right");
   expect(app.traced).toEqual([true, false]);
-});
-
-test.describe("on a very small phone", () => {
-  for (const viewport of [
-    { width: 320, height: 568 },
-    { width: 568, height: 320 },
-  ])
-    for (const stage of Object.keys(STAGES))
-      test(`${stage} fit ${viewport.width} across`, async ({ app, page }) => {
-        await page.setViewportSize(viewport);
-        const seen = new Set();
-        await app.grownUps(app.startAt(stage));
-        await app.button("Play").click();
-        for (let i = 0; i < QUESTIONS; i++) {
-          const { kind } = await app.question();
-          if (!seen.has(kind)) {
-            seen.add(kind);
-            for (const button of await page.locator("[data-kind] button").all())
-              await expect(button, kind).toBeInViewport({ ratio: 0.95 });
-          }
-          await app.answer("right");
-        }
-        expect(seen.size).toBeGreaterThan(1);
-      });
 });
 
 test("the question is said, and said again when asked", async ({

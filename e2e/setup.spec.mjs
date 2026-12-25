@@ -58,6 +58,18 @@ test("a grown-up sets the app up, then the child picks a colour", async ({
   ]);
 });
 
+test("the other tests start with what setup saves", async ({ app, page }) => {
+  const saved = async () => [
+    await app.family(),
+    await app.progress(),
+    await page.evaluate(() => localStorage.getItem("lit-colour")),
+  ];
+  await app.setUpByHand();
+  const byHand = await saved();
+  await app.setUp();
+  expect(await saved()).toEqual(byHand);
+});
+
 test("the child's colour is remembered and can be changed", async ({
   app,
   page,

@@ -7,10 +7,10 @@ export { expect };
 export const WIDE = { width: 1024, height: 768 };
 export const TALL = { width: 390, height: 844 };
 export const PIN = "2580";
-export const QUESTIONS = 10;
+const QUESTIONS = 10;
 
 /** Where "Start here" is found for each stage on the Progress page. */
-export const STAGES = {
+const STAGES = {
   letters: 0,
   sounds: 1,
   blending: 2,
@@ -64,6 +64,36 @@ function watch(page) {
   return problems;
 }
 
+const look = (hair, hair_colour, clothes, beard = false) => ({
+  skin: 2,
+  hair,
+  hair_colour,
+  clothes,
+  glasses: false,
+  beard,
+});
+const family = (name) => ({
+  children: [{ id: 0, name, look: look("Cropped", 1, 2) }],
+  playing: 0,
+  next_child: 1,
+  grown_ups: [
+    { role: "Mom", look: look("Long", 2, 0) },
+    { role: "Dad", look: look("Parted", 1, 5, true) },
+  ],
+  pin: PIN,
+});
+const progress = (name) => ({
+  version: 1,
+  listener: "GrownUp",
+  all_stories: false,
+  calm: false,
+  initial: name[0].toLowerCase(),
+  cards: [],
+  history: [],
+  trial: 0,
+  today: { day: 0, sessions: 0, done: 0, rest_until: 0 },
+});
+
 export class App {
   /** Whether the letter to trace was showing, for each drawing question. */
   traced = [];
@@ -90,7 +120,7 @@ export class App {
   async patchProgress(change, ...args) {
     await this.page.evaluate(
       ([change, args]) => {
-        const p = JSON.parse(localStorage.getItem("lit-progress")) ?? {};
+        const p = JSON.parse(localStorage.getItem("lit-progress"));
         new Function(`return ${change}`)()(p, ...args);
         localStorage.setItem("lit-progress", JSON.stringify(p));
       },
@@ -116,8 +146,33 @@ export class App {
     await this.page.setViewportSize(before);
   }
 
-  /** The quickest way through setup, to the street. */
+  /** Opens the app as if these things had been saved before. */
+  async startWith(entries) {
+    // A page of the same site that does not run the app.
+    await this.page.route("**/blank", (r) =>
+      r.fulfill({ contentType: "text/html", body: "" }),
+    );
+    await this.page.goto("/blank");
+    await this.page.evaluate((entries) => {
+      localStorage.clear();
+      for (const [k, v] of Object.entries(entries))
+        localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
+    }, entries);
+    await this.page.goto("/");
+  }
+
+  /** Starts on the street, with what `setUpByHand` leaves saved. */
   async setUp(name = "Zara") {
+    await this.startWith({
+      "lit-family": family(name),
+      "lit-progress": progress(name),
+      "lit-colour": "#2a6bff",
+    });
+    await this.button("Play").waitFor();
+  }
+
+  /** The quickest way through setup, to the street. */
+  async setUpByHand(name = "Zara") {
     await this.page.goto("/");
     await this.button("Mom and Dad").click();
     await this.button("Next").click();

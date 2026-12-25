@@ -34,19 +34,8 @@ const answers = async (page, key = "lit-progress") =>
 const favourite = (page) =>
   page.locator(".app").evaluate((e) => e.style.getPropertyValue("--p0").trim());
 
-/** Starts the app with something already saved. Only the first page load gets it. */
-async function start(app, entries) {
-  const { page } = app;
-  await page.goto("/");
-  await page.evaluate((entries) => {
-    localStorage.clear();
-    for (const [k, v] of Object.entries(entries))
-      localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
-  }, entries);
-  await page.reload();
-}
 const withAda = (app) =>
-  start(app, { "lit-family": OLD_FAMILY, "lit-colour": PINK });
+  app.startWith({ "lit-family": OLD_FAMILY, "lit-colour": PINK });
 
 /** To the grown-ups' page, to stay there for a while. */
 async function visit(app) {
@@ -165,7 +154,11 @@ test("what was saved for one child stays theirs", async ({ app, page }) => {
     .replace('"listener":"GrownUp"', '"listener":"Wiz"')
     .replace('"outcome":"Unaided"', '"outcome":"Tried"');
   expect(before["lit-progress"]).toMatch(/"Wiz".*"Tried"/);
-  await start(app, { ...before, "lit-family": OLD_FAMILY, "lit-colour": BLUE });
+  await app.startWith({
+    ...before,
+    "lit-family": OLD_FAMILY,
+    "lit-colour": BLUE,
+  });
   await expect(turn(page)).toHaveAccessibleName("Ada");
   expect(await favourite(page)).toBe(BLUE);
   expect((await saved(page))["lit-progress"]).toBe(before["lit-progress"]);
