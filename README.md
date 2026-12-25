@@ -38,9 +38,9 @@ scripts/android.sh            # builds target/lit.apk
 scripts/android.sh --install  # and loads it with adb
 ```
 
-It is a test build for 64-bit ARM devices with Android 7 or newer, signed with a
-debug key. While the device is plugged in, `chrome://inspect` on the computer
-shows the app's console. Android System WebView must be version 105 or newer.
+It is a test build for 64-bit ARM devices with Android 7 or newer. While the
+device is plugged in, `chrome://inspect` on the computer shows the app's console.
+Android System WebView must be version 105 or newer.
 
 ## Check your work
 
@@ -56,16 +56,19 @@ npx playwright install chromium  # for the browser tests
 browser tests on the app as last built: `npm test -- stories`. Set `SHOTS` to a
 folder to save screenshots of every screen.
 
+GitHub Actions runs the same checks on every pull request and push to `main`
+(`.github/workflows/check.yml`).
+
 ## Find your way around
 
-| Path                 | What is there                                                                             |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| `docs/BRIEF.md`      | What we are building                                                                      |
-| `docs/research/`     | Evidence and decisions on teaching, scheduling, stories, speech, business and engineering |
-| `docs/design.md`     | The look, Book Street, and what each part of it means                                     |
-| `crates/lit-core/`   | Teaching logic: letters, scheduling, exercises, drawing recognition, stories              |
-| `crates/lit-app/`    | The app                                                                                   |
-| `e2e/`               | Plays the app in a real browser                                                           |
-| `scripts/android.sh` | Builds the Android app                                                                    |
-| `scripts/check.sh`   | Run before committing: formatting, lints and tests                                        |
-| `scripts/voice/`     | Makes the placeholder voice clips, and fetches ones recorded in the app                   |
+| Path                      | What is there                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `docs/BRIEF.md`           | What we are building                                                                      |
+| `docs/research/`          | Evidence and decisions on teaching, scheduling, stories, speech, business and engineering |
+| `docs/design.md`          | The look, Book Street, and what each part of it means                                     |
+| `crates/lit-core/`        | Teaching logic: letters, scheduling, exercises, drawing recognition, stories              |
+| `crates/lit-app/`         | The app                                                                                   |
+| `e2e/`                    | Plays the app in a real browser                                                           |
+| `scripts/android.sh`      | Builds the Android app                                                                    |
+| `scripts/check.sh`        | Run before committing: formatting, lints and tests                                        |
+| `scripts/voice/`          | Makes the placeholder voice clips, and fetches ones recorded in the app                   |

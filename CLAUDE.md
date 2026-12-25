@@ -57,6 +57,9 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
   add to the end of those lists.
 - `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.
+- Build for phones with `scripts/android.sh`. A phone may refuse an update built
+  elsewhere, and uninstalling erases the child's progress. Never hand over an APK
+  built with `--unchecked`.
 - Keep `allowBackup` off in the Android manifest: it would copy the child's data
   to Google.
 
