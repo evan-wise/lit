@@ -18,7 +18,6 @@ pub fn Drawings() -> Element {
     }
 }
 
-/// The picture for a word. `class` adds movement.
 /// How the thing in a picture moves when it is celebrated: a fish swims, a bus
 /// drives in. Things that do not move by themselves have no entry.
 pub fn movement(word: &str) -> Option<&'static str> {
@@ -37,6 +36,7 @@ pub fn movement(word: &str) -> Option<&'static str> {
     })
 }
 
+/// The picture for a word. `class` adds movement.
 #[component]
 pub fn Picture(word: String, #[props(default)] class: String) -> Element {
     rsx! {

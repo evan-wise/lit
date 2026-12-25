@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use lit_core::{
     family::Hair,
     letters::{LETTERS, TEAMS},
-    words::{TEAM_WORDS, WORDS},
+    words,
 };
 
 #[test]
@@ -22,7 +22,7 @@ fn every_word_has_exactly_one_picture() {
         .iter()
         .map(|l| l.keyword)
         .chain(TEAMS.iter().map(|t| t.keyword))
-        .chain(WORDS.iter().chain(&TEAM_WORDS).map(|w| w.text))
+        .chain(words::sounded_out())
         .collect();
     assert_eq!(unique, wanted);
 }

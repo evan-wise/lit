@@ -3,69 +3,23 @@
 
 use crate::letters::is_team;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Word {
-    pub text: &'static str,
-}
-
-const fn w(text: &'static str) -> Word {
-    Word { text }
-}
-
 /// Every letter makes its usual sound (`x` as in "fox"), and can be drawn as something a small
 /// child can name without help. Ordered roughly by when its letters are taught.
-pub const WORDS: [Word; 36] = [
-    w("man"),
-    w("ant"),
-    w("pin"),
-    w("dog"),
-    w("cat"),
-    w("pig"),
-    w("fan"),
-    w("map"),
-    w("mop"),
-    w("pot"),
-    w("pan"),
-    w("sun"),
-    w("nut"),
-    w("cup"),
-    w("hat"),
-    w("log"),
-    w("bug"),
-    w("bus"),
-    w("bat"),
-    w("tub"),
-    w("bag"),
-    w("rat"),
-    w("rug"),
-    w("bed"),
-    w("red"),
-    w("leg"),
-    w("hen"),
-    w("net"),
-    w("jam"),
-    w("jug"),
-    w("jet"),
-    w("van"),
-    w("web"),
-    w("wig"),
-    w("fox"),
-    w("box"),
+pub const WORDS: [&str; 36] = [
+    "man", "ant", "pin", "dog", "cat", "pig", "fan", "map", "mop", "pot", "pan", "sun", "nut",
+    "cup", "hat", "log", "bug", "bus", "bat", "tub", "bag", "rat", "rug", "bed", "red", "leg",
+    "hen", "net", "jam", "jug", "jet", "van", "web", "wig", "fox", "box",
 ];
 
 /// Words with a team of letters in them, for once short words are going well.
-pub const TEAM_WORDS: [Word; 10] = [
-    w("ship"),
-    w("fish"),
-    w("dish"),
-    w("duck"),
-    w("sock"),
-    w("lock"),
-    w("chick"),
-    w("chin"),
-    w("moth"),
-    w("path"),
+pub const TEAM_WORDS: [&str; 10] = [
+    "ship", "fish", "dish", "duck", "sock", "lock", "chick", "chin", "moth", "path",
 ];
+
+/// Every word that is sounded out, in the order they are taught.
+pub fn sounded_out() -> impl Iterator<Item = &'static str> {
+    WORDS.into_iter().chain(TEAM_WORDS)
+}
 
 /// Common words that cannot be sounded out yet, so they are learned by sight. The
 /// ones the stories use come first.
@@ -115,29 +69,29 @@ mod tests {
         assert_eq!(sounds("ship"), ["sh", "i", "p"]);
         assert_eq!(sounds("chick"), ["ch", "i", "ck"]);
         assert_eq!(sounds("cat"), ["c", "a", "t"]);
-        assert!(TEAM_WORDS.iter().all(|w| has_team(w.text)));
-        assert!(!WORDS.iter().any(|w| has_team(w.text)));
+        assert!(TEAM_WORDS.iter().all(|w| has_team(w)));
+        assert!(!WORDS.iter().any(|w| has_team(w)));
     }
 
     #[test]
     fn team_words_have_three_different_sounds() {
         for w in TEAM_WORDS {
-            let s = sounds(w.text);
-            assert_eq!(s.len(), 3, "{}", w.text);
-            assert!(s[0] != s[1] && s[1] != s[2] && s[0] != s[2], "{}", w.text);
+            let s = sounds(w);
+            assert_eq!(s.len(), 3, "{w}");
+            assert!(s[0] != s[1] && s[1] != s[2] && s[0] != s[2], "{w}");
         }
     }
 
     #[test]
     fn words_are_three_known_letters() {
         for w in WORDS {
-            assert_eq!(w.text.len(), 3, "{}", w.text);
-            assert!(w.text.chars().all(|c| letters::find(c).is_some()));
+            assert_eq!(w.len(), 3, "{w}");
+            assert!(w.chars().all(|c| letters::find(c).is_some()));
             // The spelling exercise uses up one tile per letter.
-            let [a, b, c] = w.text.as_bytes() else {
+            let [a, b, c] = w.as_bytes() else {
                 unreachable!()
             };
-            assert!(a != b && b != c && a != c, "{}", w.text);
+            assert!(a != b && b != c && a != c, "{w}");
         }
     }
 }

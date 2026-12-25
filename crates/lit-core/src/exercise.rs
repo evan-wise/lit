@@ -3,11 +3,11 @@
 use fastrand::Rng;
 
 use crate::{
-    letters::{LETTERS, TEAMS, confusable, is_team},
+    letters::{LETTERS, TEAMS, confusable},
     progress::Progress,
     schedule::Card,
     skill::{Kind, Skill},
-    words::{self, LITTLE_WORDS, TEAM_WORDS, WORDS, has_team, look_alike},
+    words::{self, LITTLE_WORDS, has_team, look_alike},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,9 +18,8 @@ pub struct Exercise {
     pub choices: Vec<String>,
     /// Show and say the letter, team or little word before asking about it.
     pub introduce: bool,
-    /// Draw over the letter, rather than from memory. Until a letter has been
-    /// drawn well a couple of times, and again if a miss
-    /// shows that it has not settled.
+    /// Draw over the letter, rather than from memory. Until a letter has been drawn
+    /// well a couple of times, and again if a miss shows that it has not settled.
     pub trace: bool,
 }
 
@@ -46,7 +45,7 @@ impl Exercise {
             Others::Distinct
         };
         let mut choices = match skill.kind {
-            Kind::FindSound if is_team(&skill.target) => team_choices(&skill.target, rng),
+            Kind::FindSound if skill.is_team() => team_choices(&skill.target, rng),
             Kind::FindWord => little_choices(&skill.target, others, rng),
             Kind::FindLetter | Kind::FindSound | Kind::FirstSound => {
                 letter_choices(&skill, others, rng)
@@ -57,9 +56,7 @@ impl Exercise {
         };
         rng.shuffle(&mut choices);
         Self {
-            introduce: card.is_none()
-                && (matches!(skill.kind, Kind::FindLetter | Kind::FindWord)
-                    || skill.kind == Kind::FindSound && is_team(&skill.target)),
+            introduce: card.is_none() && skill.is_first_meeting(),
             trace: skill.kind == Kind::DrawLetter && card.is_none_or(Card::unsettled),
             skill,
             choices,
@@ -86,10 +83,7 @@ fn letter_choices(skill: &Skill, like: Others, rng: &mut Rng) -> Vec<String> {
     if alike {
         others.sort_by_key(|&c| !confusable(c, target));
     }
-    std::iter::once(target)
-        .chain(others.into_iter().take(CHOICES - 1))
-        .map(String::from)
-        .collect()
+    offer(target, others)
 }
 
 /// The other teams. Single letters would give it away.
@@ -107,9 +101,9 @@ fn little_choices(target: &str, like: Others, rng: &mut Rng) -> Vec<String> {
 
 fn word_choices(target: &str, like: Others, rng: &mut Rng) -> Vec<String> {
     // Words with teams only turn up beside others once the child is learning them.
-    let teams: &[words::Word] = if has_team(target) { &TEAM_WORDS } else { &[] };
-    let others = WORDS.iter().chain(teams).map(|w| w.text);
-    let others = others.filter(|w| *w != target && !look_alike(w, target));
+    let others = words::sounded_out()
+        .filter(|w| has_team(target) || !has_team(w))
+        .filter(|w| *w != target && !look_alike(w, target));
     offer(target, by_likeness(target, others.collect(), like, rng))
 }
 
@@ -135,10 +129,10 @@ fn by_likeness<'a>(
     others
 }
 
-fn offer(target: &str, others: Vec<&str>) -> Vec<String> {
+fn offer<T: ToString>(target: T, others: Vec<T>) -> Vec<String> {
     std::iter::once(target)
         .chain(others.into_iter().take(CHOICES - 1))
-        .map(str::to_owned)
+        .map(|c| c.to_string())
         .collect()
 }
 
@@ -159,6 +153,7 @@ fn tiles(word: &str, rng: &mut Rng) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::letters::is_team;
     use crate::schedule::Outcome;
 
     fn build_all(seed: u64) -> impl Iterator<Item = Exercise> {

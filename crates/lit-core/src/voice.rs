@@ -8,7 +8,7 @@ use crate::{
     letters::{self, LETTERS, TEAMS, is_team},
     skill::{Kind, Skill},
     stories::{self, STORIES, TAUGHT_WHOLE},
-    words::{self, LITTLE_WORDS, TEAM_WORDS, WORDS},
+    words::{self, LITTLE_WORDS},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -138,18 +138,14 @@ pub fn clips() -> Vec<Clip> {
         clip("Instructions", format!("say_{name}"), *text, hint)
     });
 
-    let taught: BTreeSet<&str> = WORDS
-        .iter()
-        .chain(&TEAM_WORDS)
-        .map(|w| w.text)
+    let taught: BTreeSet<&str> = words::sounded_out()
         .chain(LITTLE_WORDS)
         .chain(LETTERS.iter().map(|l| l.keyword))
         .collect();
     let in_stories: BTreeSet<String> = STORIES.iter().flat_map(stories::words).collect();
     let only_whole = |w: &String| !taught.contains(w.as_str());
-    let sounded_out = || WORDS.iter().chain(&TEAM_WORDS).map(|w| w.text);
     let only_stretched = |w: &&String| {
-        !TAUGHT_WHOLE.contains(&w.as_str()) && !sounded_out().any(|t| t == w.as_str())
+        !TAUGHT_WHOLE.contains(&w.as_str()) && !words::sounded_out().any(|t| t == w.as_str())
     };
 
     let tales = STORIES.iter().flat_map(|s| {
@@ -174,7 +170,7 @@ pub fn clips() -> Vec<Clip> {
 
     prompts
         .chain(taught.iter().map(|w| whole("Words", w)))
-        .chain(sounded_out().map(|w| stretched("Stretched words", w)))
+        .chain(words::sounded_out().map(|w| stretched("Stretched words", w)))
         .chain(tales)
         .chain(
             in_stories
@@ -304,10 +300,7 @@ mod tests {
         for skill in Skill::all() {
             let mut said = prompt(&skill);
             said.extend(answer(&skill));
-            if skill.kind == Kind::FindLetter
-                || skill.kind == Kind::FindWord
-                || is_team(&skill.target)
-            {
+            if skill.is_first_meeting() {
                 said.extend(introduction(&skill));
             }
             for clip in said {

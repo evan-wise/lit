@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     letters::{LETTERS, TEAMS, is_team},
-    words::{LITTLE_WORDS, TEAM_WORDS, WORDS, has_team, sounds},
+    words::{self, LITTLE_WORDS, has_team, sounds},
 };
 
 /// The stages of the path. Later stages open while earlier ones continue.
@@ -115,6 +115,21 @@ impl Skill {
         }
     }
 
+    /// About a team of letters itself, not a word with one in it.
+    pub fn is_team(&self) -> bool {
+        is_team(&self.target)
+    }
+
+    /// Whether this is how the child first meets a letter, a team or a little word,
+    /// so that it has to be shown before it is asked about.
+    pub fn is_first_meeting(&self) -> bool {
+        match self.kind {
+            Kind::FindLetter | Kind::FindWord => true,
+            Kind::FindSound => self.is_team(),
+            _ => false,
+        }
+    }
+
     /// The letter this is about. For a word, its first letter.
     pub fn letter(&self) -> char {
         self.target.chars().next().unwrap_or_default()
@@ -131,17 +146,17 @@ impl Skill {
     /// Skills that must be settled before this one is taught.
     pub fn needs(&self) -> Vec<Skill> {
         let find_sound = |s: &str| Skill::new(Kind::FindSound, s);
-        match self.kind.follows() {
+        match self.kind {
             // A team has no name of its own, but its letters are known apart.
-            _ if self.kind == Kind::FindSound && is_team(&self.target) => {
-                let letters = self.target.chars();
-                letters.map(|c| Skill::new(Kind::FindSound, c)).collect()
+            Kind::FindSound if self.is_team() => {
+                let letters = self.target.split("").filter(|c| !c.is_empty());
+                letters.map(find_sound).collect()
             }
-            Some(kind) => vec![Skill::new(kind, self.target.as_str())],
-            None if self.kind == Kind::BlendWord => {
-                sounds(&self.target).into_iter().map(find_sound).collect()
+            Kind::BlendWord => sounds(&self.target).into_iter().map(find_sound).collect(),
+            kind => {
+                let before = kind.follows().into_iter();
+                before.map(|k| Skill::new(k, &*self.target)).collect()
             }
-            None => Vec::new(),
         }
     }
 
@@ -156,10 +171,7 @@ impl Skill {
                     letters.chain(TEAMS.map(|t| t.text.to_owned())).collect()
                 }
                 _ if kind.stage() < Stage::Blending => letters.collect(),
-                _ => {
-                    let words = WORDS.iter().chain(&TEAM_WORDS);
-                    words.map(|w| w.text.to_owned()).collect()
-                }
+                _ => words::sounded_out().map(str::to_owned).collect(),
             };
             targets.into_iter().map(move |t| Skill::new(kind, t))
         };

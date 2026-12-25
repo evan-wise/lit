@@ -136,10 +136,14 @@ impl Progress {
         self.trial
     }
 
-    /// The child has found this letter reliably within a sitting.
+    /// The child does this reliably within a sitting.
+    fn settled(&self, skill: &Skill) -> bool {
+        self.card(skill).is_some_and(|c| !c.unsettled())
+    }
+
+    /// The child finds this letter reliably.
     pub fn knows(&self, letter: char) -> bool {
-        self.card(&Skill::new(Kind::FindLetter, letter))
-            .is_some_and(|c| !c.unsettled())
+        self.settled(&Skill::new(Kind::FindLetter, letter))
     }
 
     /// How many words the child reads reliably within a sitting.
@@ -161,12 +165,11 @@ impl Progress {
 
     /// The child knows every sound in this story and has begun to read words.
     pub fn can_read(&self, story: &Story) -> bool {
-        let settled = |s: &Skill| self.card(s).is_some_and(|c| !c.unsettled());
         self.all_stories
             || self.words_read() >= WORDS_BEFORE_STORIES
                 && stories::sounds(story)
                     .into_iter()
-                    .all(|c| settled(&Skill::new(Kind::FindSound, c)))
+                    .all(|c| self.settled(&Skill::new(Kind::FindSound, c)))
     }
 
     /// Skills in a stage that are mastered, and how many there are in all.
