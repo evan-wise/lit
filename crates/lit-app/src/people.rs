@@ -50,13 +50,13 @@ pub fn Person(
     rsx! {
         svg {
             class: if peeking { "person peeking" } else { "person" },
-            view_box: if peeking { "-110 -124 220 176" } else { "-110 -124 220 240" },
+            view_box: if peeking { "-110 -124 220 228" } else { "-110 -124 220 240" },
             style: colours,
             "aria-hidden": "true",
             pointer_events: "none",
             if peeking {
                 // Hides what is below the ledge, but leaves room above and beside.
-                svg { x: "-160", y: "-204", width: "320", height: "256", view_box: "-160 -204 320 256",
+                svg { x: "-160", y: "-204", width: "320", height: "308", view_box: "-160 -204 320 308",
                     g { class: "peeper", {drawing} }
                 }
                 Part { name: "person-hands" }

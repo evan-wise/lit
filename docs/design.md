@@ -21,10 +21,11 @@ The app is the place to judge and change the look. This page says what it means.
 - **Every word has a drawing** in `crates/lit-app/assets/pictures.svg`.
 - **Celebrations** come after the answer and show what it means (m for moon).
 - **Rest** is a closed door and a sleeping Wiz; the end of the day is night.
-- **The family lives on the street.** They peek over a ledge along the bottom,
-  holding on to it. The child's name is at the top, clear of the camera, and the
-  grown-ups lead to their page. Every choice of skin, hair, beard, headwear and
-  glasses is open to anyone (`crates/lit-app/assets/people.svg`).
+- **The family lives on the street.** They look over a ledge along the bottom,
+  holding on to it, their clothes in sight. The child's name is at the top,
+  clear of the camera, and the grown-ups lead to their page. Every choice of
+  skin, hair, beard, headwear and glasses is open to anyone
+  (`crates/lit-app/assets/people.svg`).
 - **Brothers and sisters stand there too**, always in sight. The one whose turn
   it is comes first, bigger, with their name at the top, and the street wears
   their colour. Pressing another child makes it their turn, with no PIN and

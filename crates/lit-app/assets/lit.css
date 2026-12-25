@@ -233,7 +233,7 @@ button {
 
 /* The street */
 .street {
-  padding: calc(9vmin + var(--cut-top)) 0 calc(var(--ledge) - 3vmin);
+  padding: calc(9vmin + var(--cut-top)) 0 calc(var(--ledge) + 3vmin);
 }
 .street svg {
   stroke-width: 11;
@@ -283,7 +283,7 @@ g:nth-child(even) > .cloud {
   transform-origin: center;
 }
 .peeper {
-  transform-origin: 0 52px;
+  transform-origin: 0 104px;
 }
 /* Where a finger landed (`press.js`). */
 .ring {
@@ -1145,7 +1145,7 @@ g:nth-child(even) > .cloud {
 /* The family peeks over a ledge along the bottom of the street. Whoever's turn it
    is comes first, and is the biggest. */
 .peeking {
-  aspect-ratio: 220 / 176;
+  aspect-ratio: 220 / 228;
   clip-path: none;
 }
 .ledge {
