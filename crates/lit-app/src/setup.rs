@@ -5,12 +5,12 @@ mod looks;
 pub mod pin;
 
 use dioxus::prelude::*;
-use lit_core::family::{Child, Family, GrownUp, HOUSEHOLDS, MAX_NAME, household, lives_in};
+use lit_core::family::{Family, GrownUp, HOUSEHOLDS, MAX_NAME, household, lives_in};
 
 use crate::{
     art::{Icon, Sign},
     letter_shape::Lettering,
-    people::{GrownUpPeople, Person},
+    people::GrownUpPeople,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -186,14 +186,5 @@ fn Households(chosen: Vec<GrownUp>, onpick: EventHandler<usize>) -> Element {
                 }
             }
         }
-    }
-}
-
-/// The child's picture, with their name if it is known.
-#[component]
-pub fn ChildTag(child: Child) -> Element {
-    rsx! {
-        Person { look: child.look, child: true }
-        Lettering { text: child.name }
     }
 }

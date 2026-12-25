@@ -6,7 +6,7 @@ test("the grown-ups' page stays shut without the PIN", async ({
   app,
   page,
 }) => {
-  const books = page.locator("details");
+  const pages = page.getByRole("tabpanel");
   const typed = (n) => page.getByRole("status", { name: `${n} of 4 numbers` });
   await app.button("Grown-ups").click();
   await app.shot("Gate");
@@ -18,9 +18,26 @@ test("the grown-ups' page stays shut without the PIN", async ({
   await expect(typed(3)).toBeVisible();
   await page.keyboard.type("0");
   await expect(typed(0)).toBeVisible();
-  await expect(books).toHaveCount(0);
+  await expect(pages).toHaveCount(0);
   await page.keyboard.type(PIN);
-  await expect(books).not.toHaveCount(0);
+  await expect(pages).not.toHaveCount(0);
+});
+
+test("the notebook turns by its tabs and by the corner of each page", async ({
+  app,
+  page,
+}) => {
+  const open = page.getByRole("tabpanel");
+  await app.button("Grown-ups").click();
+  await app.type(PIN);
+  await expect(open).toHaveAccessibleName("Progress");
+  await page.getByRole("button", { name: "Turn to Stories" }).click();
+  await expect(open).toHaveAccessibleName("Stories");
+  for (const name of ["Time limits", "Saying it aloud"]) {
+    await app.open(name);
+    await expect(open, "one page at a time").toHaveCount(1);
+    await expect(page.getByRole("tab", { name, selected: true })).toBeVisible();
+  }
 });
 
 test("a sum replaces a forgotten PIN", async ({ app, page }) => {
@@ -39,7 +56,7 @@ test("a sum replaces a forgotten PIN", async ({ app, page }) => {
   expect((await app.family()).pin).toBe("1470");
   await app.button("Grown-ups").click();
   await page.keyboard.type("1470");
-  await expect(page.locator("details")).not.toHaveCount(0);
+  await expect(page.getByRole("tabpanel")).not.toHaveCount(0);
 });
 
 test("the PIN can be changed", async ({ app }) => {

@@ -17,10 +17,12 @@ use web_time::{SystemTime, UNIX_EPOCH};
 
 use crate::players::{self, FAMILY_KEY, Player};
 
-/// Stops pinches and long presses from upsetting the page. Once, at the start.
+/// Stops pinches and long presses from upsetting the page, and makes light, shaky
+/// presses count. Once, at the start.
 pub fn steady_the_page() {
-    let script = include_str!("platform/touch.js");
-    document::eval(&format!("{script}\ntouch();"));
+    let touch = include_str!("platform/touch.js");
+    let press = include_str!("platform/press.js");
+    document::eval(&format!("{touch}\n{press}\ntouch();\npresses();"));
 }
 
 /// Lets something be seen before moving on.

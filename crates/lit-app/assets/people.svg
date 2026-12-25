@@ -7,6 +7,9 @@
 <symbol id="person-child" viewBox="-110 -124 220 240" overflow="visible">
   <path d="M-64 116Q-62 72-18 68H18Q62 72 64 116Z" fill="var(--cloth)"/>
   <path d="M-13 48V64Q0 76 13 64V48Z" fill="var(--skin)"/></symbol>
+<symbol id="person-hands" viewBox="-110 -124 220 240" overflow="visible">
+  <g fill="var(--skin)" stroke-width="6"><rect x="-104" y="36" width="16" height="36" rx="8"/><rect x="-88" y="36" width="16" height="36" rx="8"/><rect x="-72" y="36" width="16" height="36" rx="8"/>
+  <rect x="56" y="36" width="16" height="36" rx="8"/><rect x="72" y="36" width="16" height="36" rx="8"/><rect x="88" y="36" width="16" height="36" rx="8"/></g></symbol>
 <symbol id="person-head" viewBox="-110 -124 220 240" overflow="visible">
   <circle cx="-50" cy="2" r="12" fill="var(--skin)"/>
   <circle cx="50" cy="2" r="12" fill="var(--skin)"/>

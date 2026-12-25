@@ -153,15 +153,9 @@ pub fn Onward(onpress: EventHandler<()>) -> Element {
 fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -> Element {
     let picture = picture_of(&skill);
     let word = pictured(&skill.target).to_owned();
-    let mut pokes = use_signal(|| 0_u32);
     let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);
     let trick = format!("trick{}", turn % 4);
     let moves = movement(&word).map_or(trick, str::to_owned);
-    let moves = if pokes() > 0 {
-        format!("{moves} poked")
-    } else {
-        moves
-    };
     rsx! {
         div { class: if cheer { "answer cheer" } else { "answer" },
             div { class: "half", LetterShape { text: skill.target.clone(), bold: cheer } }
@@ -170,14 +164,10 @@ fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -
                     class: "half",
                     aria_label: "{word}",
                     onclick: move |_| {
-                        pokes += 1;
                         play(Sound::Hop);
                         say([format!("word_{word}")]);
                     },
-                    // A new key starts the movement again.
-                    for n in [pokes()] {
-                        Picture { key: "{n}", word: picture.clone(), class: moves.clone() }
-                    }
+                    Picture { word: picture, class: moves }
                 }
             }
             if outcome == Outcome::Unaided {

@@ -101,8 +101,8 @@ async function everyoneIsThere(app, playing, waiting, door) {
     await page.setViewportSize({ width, height });
     await expect(turn(page)).toHaveAccessibleName(playing);
     await expect(
-      turn(page).getByRole("img", { name: playing, exact: true }),
-    ).toBeInViewport({ ratio: 0.9 });
+      page.locator(".whose-turn").getByRole("img", { name: playing }),
+    ).toBeInViewport({ ratio: 1 });
     const front = await turn(page).locator(".person").boundingBox();
     await expect(page.locator(".waiting")).toHaveCount(waiting.length);
     for (const name of waiting) {

@@ -5,6 +5,7 @@ mod colours;
 mod exercise;
 mod grown_ups;
 mod letter_shape;
+mod notebook;
 mod people;
 mod platform;
 mod players;

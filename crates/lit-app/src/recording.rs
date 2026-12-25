@@ -8,8 +8,9 @@ use lit_core::voice::{Clip, clips, next_missing};
 
 use crate::{
     art::{Icon, Sign, Track},
-    grown_ups::{Sure, Volume},
+    grown_ups::Sure,
     letter_shape::Lettering,
+    notebook::{Notebook, Tab},
     platform::{self, Take, say},
 };
 
@@ -277,24 +278,32 @@ fn Contents(
     let here = clips[at].group;
     let numbered: Vec<(usize, &Clip)> = clips.iter().enumerate().collect();
     let groups = numbered.chunk_by(|(_, a), (_, b)| a.group == b.group);
+    let groups: Vec<_> = groups.collect();
+    let open = groups.iter().position(|of| of[0].1.group == here);
+    let tab = use_signal(|| open.unwrap_or_default());
+    let of = groups[tab()];
     rsx! {
-        div { class: "adult office contents",
-            header {
-                button { class: "home", aria_label: "Back to recording", onclick: move |_| onback(()), Icon { sign: Sign::Back } }
-            }
-            for (n , of) in groups.enumerate() {
-                Volume { title: of[0].1.group, paint: ["p0", "p1", "p2", "p3"][n % 4], open: of[0].1.group == here,
-                    p { "{of.iter().filter(|(_, c)| mine.contains(&c.name)).count()} of {of.len()} recorded" }
-                    div { class: "clips",
-                        for (i , clip) in of.iter().copied() {
-                            button {
-                                "aria-current": i == at,
-                                onclick: move |_| onchoose(i),
-                                "{clip.text}"
-                                if mine.contains(&clip.name) {
-                                    span { role: "img", aria_label: "recorded", Icon { sign: Sign::Tick } }
-                                }
-                            }
+        Notebook {
+            tabs: groups
+                .iter()
+                .map(|of| Tab {
+                    title: of[0].1.group,
+                    short: of[0].1.group,
+                })
+                .collect::<Vec<_>>(),
+            at: tab,
+            sign: Sign::Back,
+            leave: "Back to recording",
+            onleave: onback,
+            p { "{of.iter().filter(|(_, c)| mine.contains(&c.name)).count()} of {of.len()} recorded" }
+            div { class: "clips",
+                for (i , clip) in of.iter().copied() {
+                    button {
+                        "aria-current": i == at,
+                        onclick: move |_| onchoose(i),
+                        "{clip.text}"
+                        if mine.contains(&clip.name) {
+                            span { role: "img", aria_label: "recorded", Icon { sign: Sign::Tick } }
                         }
                     }
                 }

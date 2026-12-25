@@ -40,6 +40,138 @@ test.describe("on a phone", () => {
   });
 });
 
+test.describe("small hands", () => {
+  test.use({ viewport: TALL, hasTouch: true, isMobile: true });
+
+  /** Fingers, by hand: the browser decides for itself what counts as a click. */
+  async function fingers(page) {
+    const cdp = await page.context().newCDPSession(page);
+    return (type, ...points) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map(([x, y, id = 0]) => ({ x, y, id })),
+      });
+  }
+  const middle = async (thing) => {
+    const box = await thing.boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  /** Counts the presses that reach the app. */
+  const count = (page) =>
+    page.evaluate(() => {
+      window.pressed = [];
+      document.querySelector("#main").addEventListener("click", (e) => {
+        window.pressed.push(e.target.closest("button, .tap")?.ariaLabel);
+      });
+    });
+  const pressed = (page) => page.evaluate(() => window.pressed);
+
+  test("a press counts if it is light, slides, rests or has company", async ({
+    app,
+    page,
+  }) => {
+    await app.setUp();
+    await count(page);
+    const touch = await fingers(page);
+    const zara = app.button("Zara");
+    const [x, y] = await middle(zara);
+
+    await touch("touchStart", [x, y]);
+    await touch("touchEnd");
+    expect(await pressed(page), "a quick tap, once only").toEqual(["Zara"]);
+
+    await touch("touchStart", [x - 20, y]);
+    for (let d = -20; d <= 25; d += 5) await touch("touchMove", [x + d, y]);
+    await touch("touchEnd");
+    expect(await pressed(page), "a slide").toHaveLength(2);
+
+    await touch("touchStart", [x, y]);
+    await page.waitForTimeout(1200);
+    await touch("touchEnd");
+    expect(await pressed(page), "a long rest").toHaveLength(3);
+
+    // The other hand holds the phone by the sky.
+    const thumb = [380, 300, 1];
+    await touch("touchStart", thumb);
+    await touch("touchStart", thumb, [x, y, 2]);
+    await touch("touchEnd", thumb);
+    await touch("touchEnd");
+    expect(await pressed(page), "a thumb on the edge").toHaveLength(4);
+
+    const box = await zara.boundingBox();
+    await touch("touchStart", [x, box.y - 12]);
+    await touch("touchEnd");
+    expect(await pressed(page), "a near miss").toEqual(Array(5).fill("Zara"));
+
+    await touch("touchStart", [x, y]);
+    await touch("touchMove", [x + 40, y - 300]);
+    await touch("touchEnd");
+    expect(await pressed(page), "dragged well away").toHaveLength(5);
+  });
+
+  test("a press never lands on the next screen as well", async ({
+    app,
+    page,
+  }) => {
+    await app.setUp();
+    const touch = await fingers(page);
+    await touch("touchStart", await middle(app.button("Grown-ups")));
+    await touch("touchEnd");
+    await page.getByRole("status", { name: /of 4 numbers/ }).waitFor();
+    await page.waitForTimeout(400);
+    await expect(
+      page.getByRole("status", { name: "0 of 4 numbers" }),
+    ).toBeVisible();
+  });
+});
+
+test("things to press sink, spring back, and wiggle now and then", async ({
+  app,
+  page,
+}) => {
+  // Every movement that `press.js` makes, and what it was given to.
+  await page.addInitScript(() => {
+    window.moves = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, how) {
+      const what = JSON.stringify(frames).match(/scale|rotate/)?.[0];
+      const on = this.closest("button, .tap")?.ariaLabel;
+      window.moves.push({ what, on });
+      return animate.call(this, frames, how);
+    };
+  });
+  const moves = (what) =>
+    page.evaluate((w) => window.moves.filter((m) => m.what === w), what);
+  await app.setUp();
+  await page.evaluate(() => {
+    window.moves = [];
+  });
+  await app.button("Zara").click();
+  expect((await moves("scale")).map((m) => m.on)).toEqual([
+    "Zara",
+    undefined, // The ring under the finger.
+    "Zara",
+  ]);
+  await expect.poll(() => moves("rotate"), { timeout: 9000 }).toHaveLength(1);
+  expect((await moves("rotate"))[0].on, "the way in comes first").toBe("Play");
+
+  // Answers wiggle together, so that none looks like the right one.
+  await app.grownUps(app.startAt("sounds"));
+  await app.button("Play").click();
+  const answers = page.locator("[data-kind] [data-choice]");
+  for (let i = 0; i < 12 && !(await answers.count()); i++)
+    await app.answer("right");
+  const all = await answers.evaluateAll((els) => els.map((e) => e.ariaLabel));
+  await page.evaluate(() => {
+    window.moves = [];
+  });
+  const wiggled = async () => (await moves("rotate")).map((m) => m.on);
+  await expect
+    .poll(wiggled, { timeout: 22_000 })
+    .toEqual(expect.arrayContaining(all));
+  expect(all.length).toBeGreaterThan(1);
+});
+
 test("a double tap on Next does not answer the next question", async ({
   app,
   page,

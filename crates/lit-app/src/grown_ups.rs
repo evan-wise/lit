@@ -1,4 +1,4 @@
-//! The grown-ups' page: a stack of books lying flat, one for each subject.
+//! The grown-ups' page: a notebook, with a tab for each subject.
 
 use dioxus::prelude::*;
 use lit_core::{
@@ -9,10 +9,10 @@ use lit_core::{
 };
 
 use crate::{
-    art::{HomeButton, Track},
-    letter_shape::Lettering,
+    art::{Sign, Track},
+    notebook::{Notebook, Tab},
     people::{GrownUpPeople, Person},
-    platform,
+    platform::{self, Sound, play},
     players::Player,
     recording,
     setup::{self, Step},
@@ -29,20 +29,18 @@ fn title(stage: Stage) -> &'static str {
     }
 }
 
-/// One book in the stack. Pressing its spine opens it and closes the others.
-#[component]
-pub fn Volume(
-    title: &'static str,
-    paint: &'static str,
-    #[props(default)] open: bool,
-    children: Element,
-) -> Element {
-    rsx! {
-        details { class: "volume {paint}", "name": "volume", open,
-            summary { Lettering { text: title } }
-            div { class: "leafs", {children} }
-        }
-    }
+const TABS: [Tab; 7] = [
+    tab("Progress", "Progress"),
+    tab("Stories", "Stories"),
+    tab("Saying it aloud", "Aloud"),
+    tab("Sounds and movement", "Sounds"),
+    tab("Wiz's voice", "Voice"),
+    tab("Your family", "Family"),
+    tab("Time limits", "Time"),
+];
+
+const fn tab(title: &'static str, short: &'static str) -> Tab {
+    Tab { title, short }
 }
 
 #[component]
@@ -69,34 +67,50 @@ pub fn GrownUps(
     let p = &player.read().progress;
     let Child { id, name, look } = family.child().clone();
     let several = family.children().len() > 1;
-
-    rsx! {
-        div { class: "adult office",
-            header {
-                HomeButton { class: "home", onpress: onhome }
-                GrownUpPeople { people: family.grown_ups().to_vec() }
-                if !several {
-                    Person { look, child: true }
-                }
-            }
-            if several {
-                div { class: "whose", role: "group", aria_label: "Whose page",
-                    for child in family.children().to_vec() {
-                        button {
-                            key: "{child.id}",
-                            class: "block",
-                            aria_label: "{child.name}",
-                            aria_pressed: child.id == id,
-                            onclick: move |_| onplayas(child.id),
-                            Person { look: child.look, child: true }
-                            strong { "{child.name}" }
-                        }
+    let at = use_signal(|| 0_usize);
+    let photos = rsx! {
+        if several {
+            div { class: "photos", role: "group", aria_label: "Whose page",
+                for child in family.children().to_vec() {
+                    button {
+                        key: "{child.id}",
+                        class: "photo",
+                        aria_label: "{child.name}",
+                        aria_pressed: child.id == id,
+                        onclick: move |_| onplayas(child.id),
+                        Person { look: child.look, child: true }
+                        strong { "{child.name}" }
                     }
                 }
             }
-            Volume { title: "Progress", paint: "p0", open: true,
+        } else {
+            div { class: "photos",
+                div { class: "photo",
+                    GrownUpPeople { people: family.grown_ups().to_vec() }
+                    Person { look, child: true }
+                }
+            }
+        }
+    };
+
+    rsx! {
+        Notebook {
+            tabs: TABS.to_vec(),
+            at,
+            sign: Sign::Home,
+            leave: "Home",
+            onleave: onhome,
+            cover: true,
+            onturn: move |()| {
+                if !player.peek().progress.calm {
+                    play(Sound::Page);
+                }
+            },
+            top: photos,
+            match TABS[at()].title {
+            "Progress" => rsx! {
                 if several {
-                    p { strong { "This is {name}'s progress. " } "Press another picture to see theirs." }
+                    p { strong { "This is {name}'s progress. " } "Press another photo to see theirs." }
                 }
                 for stage in Stage::ALL {
                     Meter { title: title(stage), score: p.mastered(stage),
@@ -107,8 +121,8 @@ pub fn GrownUps(
                     "{p.answers()} answers so far. If {name} already knows the earlier steps, "
                     "press “Start here” beside the right one."
                 }
-            }
-            Volume { title: "Stories", paint: "p3",
+            },
+            "Stories" => rsx! {
                 p {
                     "Each story opens once {name} knows its letter sounds and can read a few words. "
                     "An open book then appears on the street. A story takes the place of a sitting."
@@ -131,8 +145,8 @@ pub fn GrownUps(
                         "Open every story now"
                     }
                 }
-            }
-            Volume { title: "Saying it aloud", paint: "p1",
+            },
+            "Saying it aloud" => rsx! {
                 p {
                     "Sometimes your child says a letter, a sound or a word out loud, and you say whether "
                     "they got it. Lit works best with you beside them."
@@ -150,8 +164,8 @@ pub fn GrownUps(
                         "Leave these questions out"
                     }
                 }
-            }
-            Volume { title: "Sounds and movement", paint: "p2",
+            },
+            "Sounds and movement" => rsx! {
                 p {
                     "Pressing things makes small, soft sounds, and the street and the pictures move a little. "
                     "If that is too much for {name}, turn it down. Wiz still talks."
@@ -166,11 +180,11 @@ pub fn GrownUps(
                         "Keep things calm"
                     }
                 }
-            }
-            Volume { title: "Wiz's voice", paint: "p3",
+            },
+            "Wiz's voice" => rsx! {
                 recording::About { onrecord }
-            }
-            Volume { title: "Your family", paint: "p2",
+            },
+            "Your family" => rsx! {
                 div { class: "choices",
                     button { onclick: move |_| onchange(setup::GROWN_UPS), "Change the grown-ups" }
                     button { onclick: move |_| onchange(setup::CHILD), "Change {name}'s name or picture" }
@@ -208,8 +222,8 @@ pub fn GrownUps(
                     p { "Each child has their own questions, favorite color and time limits. On the street, they press their picture when it's their turn." }
                 }
                 p { "Names, pictures, the PIN and every answer stay on this device." }
-            }
-            Volume { title: "Time limits", paint: "p0",
+            },
+            _ => rsx! {
                 p {
                     "{SESSIONS_PER_DAY} sittings of {SESSION_LENGTH} questions a day, at least an hour apart. "
                     "Little and often works better than one long go. You can start one now, even once "
@@ -228,6 +242,7 @@ pub fn GrownUps(
                         onyes: move |()| change(&Progress::erase),
                     }
                 }
+            }
             }
         }
     }

@@ -130,14 +130,12 @@ export class App {
     await this.button("Home").click();
   }
 
-  /** Opens one of the books on the grown-ups' page. */
+  /** Turns to a page of the grown-ups' notebook. */
   async open(title) {
-    const book = this.page.locator("details", {
-      has: this.page.getByRole("img", { name: title, exact: true }),
-    });
-    await book.waitFor();
-    if (!(await book.evaluate((b) => b.open)))
-      await book.locator("summary").click();
+    await this.page.getByRole("tab", { name: title, exact: true }).click();
+    await this.page
+      .getByRole("tabpanel", { name: title, exact: true })
+      .waitFor();
   }
 
   // Things to do in `grownUps`.

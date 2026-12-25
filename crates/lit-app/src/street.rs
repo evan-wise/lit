@@ -5,10 +5,9 @@ use lit_core::{family::Family, letters::LETTERS, progress::Availability};
 
 use crate::{
     art::{Icon, Mood, Sign, Wiz},
-    letter_shape::LetterShape,
-    people::{GrownUpPeople, Person},
+    letter_shape::{LetterShape, Lettering},
+    people::Person,
     platform::{Sound, play, say, say_goodbye},
-    setup::ChildTag,
 };
 
 const DEPTH: f32 = 46.0;
@@ -121,7 +120,6 @@ pub fn Street(
     ongrownups: EventHandler<()>,
 ) -> Element {
     let mut entering = use_signal(|| false);
-    let mut waves = use_signal(|| 0_u32);
     let open = matches!(availability, Availability::Ready { .. });
     let night = availability == Availability::DoneForToday;
     let mood = if open { Mood::Happy } else { Mood::Asleep };
@@ -176,24 +174,25 @@ pub fn Street(
                     }
                 }
             }
-            match availability {
-                Availability::Ready { .. } => rsx! {},
-                Availability::Resting { mins_left } => rsx! {
-                    p { class: "corner note", "Resting: {mins_left} min" }
-                },
-                Availability::DoneForToday => rsx! {
-                    p { class: "corner note", "All done for today." }
-                },
+            div { class: "whose-turn",
+                Lettering { text: family.child().name.clone() }
+                match availability {
+                    Availability::Ready { .. } => rsx! {},
+                    Availability::Resting { mins_left } => rsx! {
+                        p { class: "note", "Resting: {mins_left} min" }
+                    },
+                    Availability::DoneForToday => rsx! {
+                        p { class: "note", "All done for today." }
+                    },
+                }
             }
-            div { class: if family.children().len() > 1 { "corner children several" } else { "corner children" },
+            // The family looks over a ledge, holding on to it.
+            div { class: "ledge",
+            div { class: "children",
                 button { class: "child-tag", aria_label: "{family.child().name}", onclick: move |_| {
-                    waves += 1;
                     play(Sound::Hop);
                 },
-                    // A new key starts the hop again.
-                    for n in [waves()] {
-                        span { key: "{n}", class: if n > 0 { "hop" }, ChildTag { child: family.child().clone() } }
-                    }
+                    Person { look: family.child().look, child: true, peeking: true }
                 }
                 // Brothers and sisters wait behind for their turn.
                 for (id , name , look) in waiting {
@@ -203,17 +202,19 @@ pub fn Street(
                         aria_label: "{name}",
                         onclick: move |_| {
                             if !entering() {
-                                waves += 1;
                                 play(Sound::Hop);
                                 onplayas(id);
                             }
                         },
-                        Person { look, child: true }
+                        Person { look, child: true, peeking: true }
                     }
                 }
             }
-            button { class: "corner grown-ups", aria_label: "Grown-ups", onclick: move |_| ongrownups(()),
-                GrownUpPeople { people: family.grown_ups().to_vec() }
+            button { class: "grown-ups", aria_label: "Grown-ups", onclick: move |_| ongrownups(()),
+                for person in family.grown_ups() {
+                    Person { look: person.look, peeking: true }
+                }
+            }
             }
         }
     }
@@ -350,8 +351,7 @@ fn Window(
     open: bool,
     night: bool,
 ) -> Element {
-    let mut presses = use_signal(|| 0_u32);
-    let wait = if presses() > 0 { 0 } else { 150 + 45 * order };
+    let wait = 150 + 45 * order;
     let half = size / 2.0;
     let fill = match (lit, night) {
         (false, _) => "var(--ink)",
@@ -382,19 +382,13 @@ fn Window(
                 Spot {
                     label: "Letter {letter}",
                     onpress: move |()| {
-                        presses += 1;
                         say([format!("name_{letter}"), format!("sound_{letter}")]);
                     },
                     // Dark until its turn to light up.
                     path { stroke_width: "9", fill: "var(--ink)", d: "{shape}" }
-                    for n in [presses()] {
-                        g {
-                            key: "{n}",
-                            class: if n > 0 { "hop" } else { "lights" },
-                            style: "animation-delay: {wait}ms",
-                            {frame.clone()}
-                            {letter_in_it.clone()}
-                        }
+                    g { class: "lights", style: "animation-delay: {wait}ms",
+                        {frame}
+                        {letter_in_it}
                     }
                 }
             } else if lit {
@@ -414,7 +408,7 @@ fn Door(height: f32, open: bool) -> Element {
     rsx! {
         rect { y: -h, width: w, height: h, fill: "#ffd21f" }
         if open {
-            path { class: "paper invite", d: "M{w * 0.34} {-h * 0.7}L{w * 0.8} {-h * 0.48}L{w * 0.34} {-h * 0.26}Z" }
+            path { class: "paper arrow", d: "M{w * 0.34} {-h * 0.7}L{w * 0.8} {-h * 0.48}L{w * 0.34} {-h * 0.26}Z" }
             path { class: "back", d: "M0 0L{-w * 0.5} 26V{26.0 - h}L0 {-h}Z" }
             circle { cx: -w * 0.38, cy: -h * 0.42, r: 8, fill: "var(--ink)" }
         } else {

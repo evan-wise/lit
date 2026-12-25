@@ -10,6 +10,10 @@
   --cut-top: env(safe-area-inset-top, 0px);
   --cut-left: env(safe-area-inset-left, 0px);
   --cut-right: env(safe-area-inset-right, 0px);
+  --cut-bottom: env(safe-area-inset-bottom, 0px);
+  /* Room for a screen's rounded corners, for anything small near one. */
+  --round: 5vmin;
+  --ledge: calc(10vmin + var(--cut-bottom));
 }
 * {
   box-sizing: border-box;
@@ -154,13 +158,6 @@ button {
 .wiz .look {
   transition: transform 0.25s ease-out;
 }
-.nudged {
-  display: block;
-  height: 100%;
-}
-.nudged .wiz .head {
-  animation: spring 0.7s ease-out;
-}
 .wiz .snore {
   fill: none;
   stroke: #fff;
@@ -178,17 +175,6 @@ button {
 }
 .wiz.leaning .face {
   animation: lean 1s ease-in-out infinite alternate;
-}
-@keyframes spring {
-  25% {
-    transform: translateY(22px) scale(1.04, 0.95);
-  }
-  55% {
-    transform: translateY(-12px);
-  }
-  80% {
-    transform: translateY(5px);
-  }
 }
 @keyframes snore {
   15% {
@@ -246,6 +232,9 @@ button {
 }
 
 /* The street */
+.street {
+  padding: calc(9vmin + var(--cut-top)) 0 calc(var(--ledge) - 3vmin);
+}
 .street svg {
   stroke-width: 11;
   overflow: visible;
@@ -288,23 +277,28 @@ g:nth-child(even) > .cloud {
     transform: translateX(80px);
   }
 }
-/* The way in: the only thing on the street that asks to be pressed. */
-.invite {
+.arrow,
+.tap {
   transform-box: fill-box;
   transform-origin: center;
-  animation: invite 1.5s ease-in-out infinite alternate;
 }
-@keyframes invite {
-  from {
-    transform: scale(0.88);
-  }
-  to {
-    transform: scale(1.14);
-  }
+.peeper {
+  transform-origin: 0 52px;
+}
+/* Where a finger landed (`press.js`). */
+.ring {
+  position: fixed;
+  z-index: 9;
+  width: 20vmin;
+  height: 20vmin;
+  margin: -10vmin;
+  border: calc(var(--line) * 0.9) solid #fff;
+  outline: calc(var(--line) * 0.5) solid var(--ink);
+  border-radius: 50%;
+  pointer-events: none;
 }
 /* Windows light up one after another. */
-.lights,
-.street .hop {
+.lights {
   transform-box: fill-box;
   transform-origin: center bottom;
 }
@@ -341,18 +335,35 @@ g:nth-child(even) > .cloud {
   z-index: 2;
 }
 .corner.palette {
-  top: calc(3vmin + var(--cut-top));
-  left: calc(3vmin + var(--cut-left));
-  width: 20vmin;
-  height: 20vmin;
+  top: calc(var(--round) + var(--cut-top));
+  left: calc(var(--round) + var(--cut-left));
+  width: 19vmin;
+  height: 19vmin;
 }
-.corner.note {
-  right: calc(3vmin + var(--cut-right));
-  top: calc(3vmin + var(--cut-top));
+/* Whose turn it is, clear of the camera and of the palette in the corner. */
+.whose-turn {
+  position: absolute;
+  z-index: 2;
+  top: calc(2vmin + var(--cut-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 54vmin);
+  font-size: 7vmin;
+  pointer-events: none;
+}
+.whose-turn .lettering {
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+.whose-turn .lettering > span {
+  min-width: 0;
+}
+.whose-turn .note {
   font-weight: 700;
+  text-align: center;
 }
-.desk,
-.adult {
+.desk {
   padding: var(--cut-top) 0 0 var(--cut-left);
 }
 
@@ -377,7 +388,7 @@ g:nth-child(even) > .cloud {
 .child .small {
   position: absolute;
   left: 50%;
-  bottom: 3vmin;
+  bottom: calc(var(--round) + var(--cut-bottom));
   width: 14vmin;
   height: 14vmin;
   transform: translateX(-50%);
@@ -417,9 +428,9 @@ g:nth-child(even) > .cloud {
   }
   .child .small {
     left: auto;
-    right: 4vmin;
+    right: calc(var(--round) + var(--cut-right));
     bottom: auto;
-    top: 4vmin;
+    top: var(--round);
     transform: none;
   }
 }
@@ -462,16 +473,8 @@ g:nth-child(even) > .cloud {
   width: min(60cqw, 70cqh);
   height: min(60cqw, 70cqh);
 }
-button.block:active {
+.adult button.block:active {
   filter: brightness(0.94);
-}
-.bar .block > .icon,
-.small .icon {
-  transition: transform 0.18s cubic-bezier(0.3, 1.8, 0.6, 1);
-}
-.bar .block:active > .icon,
-.small:active .icon {
-  transform: scale(0.84);
 }
 .block .letters {
   height: min(88cqh, 138cqw);
@@ -519,7 +522,7 @@ button.block:active {
   background: var(--gold);
   border: calc(var(--line) * 0.8) solid var(--ink);
 }
-/* Books slide on to the shelf one by one, and a pressed cover starts to open. */
+/* Books slide on to the shelf one by one, and open when pressed. */
 .cover > .leaf {
   animation: shelve 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
@@ -533,9 +536,6 @@ button.block:active {
   from {
     transform: translateY(100%);
   }
-}
-.cover:not(.open):active > .leaf {
-  transform: rotateY(14deg);
 }
 .open > .picture,
 .open > .letters {
@@ -892,9 +892,6 @@ button.block:active {
     pop 0.6s 0.2s backwards,
     shake 0.5s 0.9s 3;
 }
-.answer .poked {
-  animation: shake 0.5s;
-}
 @keyframes bob {
   to {
     transform: translateY(-6%) rotate(4deg);
@@ -983,13 +980,21 @@ button.block:active {
   animation: rock 2.2s ease-in-out infinite alternate;
 }
 .scene .is-heart {
-  animation: invite 0.9s ease-in-out infinite alternate;
+  animation: beat 0.9s ease-in-out infinite alternate;
 }
 .scene .is-eyes {
   animation: blink 3.4s infinite;
 }
 .scene .is-tear {
   animation: tear 2s ease-in infinite;
+}
+@keyframes beat {
+  from {
+    transform: scale(0.88);
+  }
+  to {
+    transform: scale(1.14);
+  }
 }
 @keyframes tear {
   65% {
@@ -1137,108 +1142,150 @@ button.block:active {
   font-weight: 800;
   line-height: 1.76;
 }
-.corner.children {
-  left: calc(1vmin + var(--cut-left));
-  bottom: 0;
+/* The family peeks over a ledge along the bottom of the street. Whoever's turn it
+   is comes first, and is the biggest. */
+.peeking {
+  aspect-ratio: 220 / 176;
+  clip-path: none;
+}
+.ledge {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: var(--ledge);
+  background: linear-gradient(var(--b1) 0 2vmin, var(--p1) 0);
+  border-top: var(--line) solid var(--ink);
+  display: flex;
+  justify-content: space-between;
+  gap: 2vmin;
+  padding: 0 calc(var(--round) + var(--cut-right)) 0
+    calc(var(--round) + var(--cut-left));
+}
+/* They stand on top of it, whatever its height. */
+.ledge > * {
+  position: relative;
+  bottom: calc(100% + var(--line));
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.ledge > * {
+  min-width: 0;
 }
 .child-tag {
-  display: block;
-  max-width: 56vw;
-  font-size: 7vmin;
-}
-.child-tag > span {
-  display: flex;
-  align-items: flex-end;
-}
-.child-tag .person {
-  width: 21vmin;
   flex: none;
+  width: 26vmin;
 }
-.child-tag .lettering {
-  flex-wrap: nowrap;
-  margin-bottom: -0.1em;
+.ledge .waiting {
+  flex: 0 1 17vmin;
   min-width: 0;
 }
-.child-tag .lettering > span {
-  min-width: 0;
-}
-/* With brothers or sisters, whose turn it is stands in front, bigger and named.
-   Nobody may stand in front of the door: on wide screens they keep to the
-   pavement, and on tall ones they are small enough. */
-.several {
-  pointer-events: none;
-  display: flex;
-  align-items: flex-end;
-  max-width: calc(100vw - 37vmin - var(--cut-left) - var(--cut-right));
-}
-.several > button {
+.ledge button {
   pointer-events: auto;
 }
-.several .child-tag {
+.grown-ups {
   flex: none;
-  max-width: 52vmin;
-  position: relative;
-  z-index: 1;
 }
-.several .waiting {
-  flex: 0 1 16vmin;
-  min-width: 0;
+.grown-ups .person {
+  width: 19vmin;
 }
 @media (orientation: portrait) {
-  .several {
-    --name: 7vmin;
-    padding-bottom: calc(var(--name) * 1.57);
+  .children:has(:nth-child(3)) + .grown-ups .person {
+    width: 13vmin;
   }
-  .several .child-tag {
-    font-size: var(--name);
-    max-width: none;
-  }
-  .several .child-tag .person {
-    width: 23vmin;
-  }
-  .several .child-tag .lettering {
-    position: absolute;
-    left: 1vmin;
-    top: 100%;
-    margin: -0.1em 0 0;
-    width: max-content;
-    max-width: 60vw;
-  }
-  .several .waiting {
-    margin-left: -1vmin;
-  }
-}
-@media (orientation: portrait) and (min-aspect-ratio: 3 / 5) {
-  .several {
-    --name: 5.5vmin;
-  }
-  .several .waiting {
-    flex-basis: 12vmin;
-  }
-}
-.corner.grown-ups {
-  right: calc(1vmin + var(--cut-right));
-  bottom: 0;
-}
-.corner.grown-ups .person {
-  width: 18vmin;
-}
-.hop {
-  animation: jump 0.5s cubic-bezier(0.3, 1.4, 0.6, 1);
-}
-@keyframes jump {
-  45% {
-    transform: translateY(-16%) rotate(-3deg);
+  .child-tag:has(~ :nth-child(3)) {
+    width: 22vmin;
   }
 }
 
-/* For grown-ups: the same street, with words */
+/* For grown-ups: a notebook. Everything sits on ruled paper, `--rule` apart, held
+   by a coil down the left. */
 .adult {
+  --rule: 2rem;
+  --coil: 1.9rem;
+  --margin: 0.7rem;
   height: 100%;
-  background: var(--sky);
+  position: relative;
+  overflow: hidden;
+  padding: var(--cut-top) 0 0 calc(var(--coil) + var(--cut-left));
   font-size: clamp(1.0625rem, 2.3vmin, 1.375rem);
   font-weight: 600;
   line-height: 1.4;
+}
+.adult,
+.pages,
+.ruled {
+  background:
+    linear-gradient(
+      90deg,
+      transparent var(--margin),
+      #ff9aa8 0 calc(var(--margin) + 2px),
+      transparent 0
+    ),
+    repeating-linear-gradient(
+      transparent 0 calc(var(--rule) - 2px),
+      #c3d8ff 0 var(--rule)
+    ),
+    #fffdf5;
+  background-attachment: local;
+  /* So that words stand on the lines. */
+  background-position:
+    0 0,
+    0 -0.5rem;
+}
+.adult {
+  --margin: calc(var(--coil) + var(--cut-left) + 0.7rem);
+}
+/* The coil, and the holes it goes through. */
+.adult::before {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: 0 auto 0 var(--cut-left);
+  width: var(--coil);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 32'%3E%3Ccircle cx='21' cy='18' r='5.5' fill='%231a1150'/%3E%3Cpath d='M-6 12Q12 6 21 17' fill='none' stroke='%231a1150' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M-6 12Q12 6 21 17' fill='none' stroke='%23cfd6f2' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")
+    0 0 / var(--coil) var(--rule) repeat-y;
+  pointer-events: none;
+}
+/* Each new page: the sheet before it lifts away round the coil. */
+.sheet,
+.adult:not(.notebook)::after {
+  --margin: 0.7rem;
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 0 calc(var(--coil) / 2 + var(--cut-left));
+  background:
+    linear-gradient(90deg, #8fa3d066, transparent 40%, #8fa3d022),
+    repeating-linear-gradient(
+      transparent 0 calc(var(--rule) - 2px),
+      #c3d8ff 0 var(--rule)
+    )
+    0 -0.5rem,
+    #fffdf5;
+  border-right: var(--line) solid var(--ink);
+  pointer-events: none;
+  transform-origin: left;
+  backface-visibility: visible;
+  animation: turn-over 0.6s calc(var(--i, 0) * 0.09s)
+    cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+@keyframes turn-over {
+  from {
+    transform: perspective(1600px) rotateY(0) skewY(0);
+  }
+  50% {
+    transform: perspective(1600px) rotateY(-62deg) skewY(-4deg);
+  }
+  99% {
+    visibility: visible;
+  }
+  to {
+    transform: perspective(1600px) rotateY(-115deg) skewY(0);
+    visibility: hidden;
+  }
 }
 .adult :focus {
   outline: none;
@@ -1529,100 +1576,224 @@ button.block:active {
 .keypad .back {
   background: var(--page);
 }
-/* Whose page it is, when there are several children */
-.whose {
+/* The notebook itself: a page, and the side with its tabs. */
+.notebook {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--line);
-  background: var(--ink);
-  border-top: var(--line) solid var(--ink);
+  grid: 100% / minmax(0, 1fr) auto;
+  padding-left: 0;
+  background: var(--sky);
 }
-.whose .block {
-  container-type: normal;
-  background: var(--page);
-  align-content: end;
-  padding-top: 0.5em;
+.pages {
+  position: relative;
+  min-width: 0;
 }
-.whose .person {
-  width: max(64px, 13vmin);
+.sheet.front-cover {
+  background: linear-gradient(90deg, var(--b0) 2.4rem, var(--p0) 0);
+  animation-duration: 0.8s;
 }
-.whose strong {
-  justify-self: stretch;
-  padding: 0.3em 0.4em;
-  background: var(--page);
-  border-top: var(--line) solid var(--ink);
+.leafs {
+  --margin: calc(var(--coil) + var(--cut-left) + 0.3rem);
+  position: absolute;
+  inset: 0 0 0 calc(var(--coil) / 2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-right: var(--line) solid var(--ink);
+  padding: var(--rule) 1rem calc(var(--rule) * 2) calc(var(--margin) + 0.7rem);
+  display: grid;
+  align-content: start;
+  gap: var(--rule);
+  transform-origin: left;
+}
+.leafs.laid {
+  animation: lay-down 0.55s cubic-bezier(0.3, 0, 0.4, 1);
+}
+@keyframes lay-down {
+  from {
+    transform: perspective(1600px) rotateY(-105deg);
+  }
+  50% {
+    transform: perspective(1600px) rotateY(-50deg) skewY(-3deg);
+  }
+}
+.leafs :is(p, li, h2, label) {
+  line-height: var(--rule);
+}
+/* The title, gone over with a highlighter. */
+.leafs h1 {
+  justify-self: start;
+  min-height: var(--rule);
+  font-size: clamp(1.5rem, 5vmin, 1.9rem);
+  background: linear-gradient(
+    176deg,
+    transparent 48%,
+    var(--gold) 0 86%,
+    transparent 0
+  );
+  padding-right: 0.5em;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 0.7rem calc(0.4rem + var(--cut-right))
+    calc(1.4rem + var(--cut-bottom)) 0;
+  gap: 0.6rem;
+}
+.side .home {
+  width: 3rem;
+  height: 3rem;
+  margin: 0 0.4rem;
+  align-self: center;
+}
+.tabs {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.tabs button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  min-height: 2.5rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  background: var(--front);
+  border: var(--line) solid var(--ink);
+  border-left: 0;
+  border-radius: 0 0.9rem 0.9rem 0;
+  transform: translateX(-0.45rem);
+  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+/* A paper label slipped into each. */
+.tabs span {
+  background: #fffdf5;
+  border-radius: 0.35rem;
+  padding: 0.15rem 0.6rem;
+}
+.tabs button[aria-selected="true"] {
+  transform: none;
+  background: #fffdf5;
+}
+.tabs button[aria-selected="true"] span {
+  background: var(--gold);
+}
+@media (orientation: portrait) {
+  .tabs span {
+    writing-mode: vertical-rl;
+    padding: 0.6rem 0.15rem;
+  }
+}
+@media (max-height: 420px) {
+  .side {
+    padding-block: 0.4rem 0.8rem;
+    gap: 0.3rem;
+  }
+  .tabs {
+    gap: 0.1rem;
+  }
+  .tabs button {
+    min-height: 2.2rem;
+    padding-block: 0;
+  }
+}
+/* Photos of the family, held on with tape. */
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rule) 0.8rem;
+}
+.photo {
+  position: relative;
+  width: 4.6rem;
+  height: calc(var(--rule) * 3);
+  padding: 0.35rem 0.35rem 0;
+  background: #fff;
+  border: 3px solid var(--ink);
+  transform: rotate(-2.5deg);
+  display: flex;
+  flex-direction: column;
+}
+.photo:nth-child(even) {
+  transform: rotate(2deg);
+}
+.photo::before {
+  content: "";
+  position: absolute;
+  top: -0.7rem;
+  left: 50%;
+  width: 2.4rem;
+  height: 1.1rem;
+  margin-left: -1.2rem;
+  background: color-mix(in srgb, var(--p1) 55%, transparent);
+  transform: rotate(-4deg);
+}
+.photo .person {
+  flex: 1;
+  min-height: 0;
+  background: var(--sky);
+  clip-path: inset(0);
+}
+.photo strong {
+  line-height: 1.5rem;
+  font-size: 0.95rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: center;
 }
-.adult .whose .block[aria-pressed="true"],
-.whose .block[aria-pressed="true"] strong {
+.photo[aria-pressed="true"] {
   background: var(--gold);
-  box-shadow: none;
 }
-/* Their own page: a stack of books lying flat */
-.office {
-  overflow: auto;
-}
-.office header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: max(150px, 30vmin);
-  padding-top: 3vmin;
-  position: relative;
-}
-.office header .home {
-  position: absolute;
-  left: 3vmin;
-  top: 3vmin;
-}
-.office header .person {
-  height: 100%;
+div.photo {
   width: auto;
+  flex-direction: row;
+  align-items: flex-end;
+  background:
+    linear-gradient(var(--sky), var(--sky)) content-box,
+    #fff;
+  padding-bottom: 0.9rem;
 }
-.office header .people {
+div.photo .people {
   height: 100%;
 }
-.volume {
-  border-top: var(--line) solid var(--ink);
-  background: var(--front);
+div.photo .person {
+  flex: none;
+  width: 4rem;
+  height: 100%;
+  background: none;
 }
-.volume:last-child {
-  border-bottom: var(--line) solid var(--ink);
+/* The turned-up corner at the foot of a page. */
+.turn {
+  justify-self: end;
+  min-height: calc(var(--rule) * 1.5);
+  padding: 0 2.8rem 0 0.8rem;
+  font-weight: 800;
+  text-align: right;
+  background:
+    linear-gradient(135deg, var(--ink) 50%, transparent 0) right center / 2.1rem
+    2.1rem no-repeat;
 }
-.volume summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  align-items: center;
-  min-height: max(72px, 13vmin);
-  padding: 0 6vmin 0 4vmin;
-  font-size: clamp(1.6rem, 5.2vmin, 2.8rem);
-  background: linear-gradient(
-    90deg,
-    transparent 0 calc(100% - 4.5vmin),
-    var(--back) 0 calc(100% - 3vmin),
-    transparent 0
-  );
-}
-.volume summary::-webkit-details-marker {
-  display: none;
-}
-.leafs {
-  background: var(--page);
-  border-top: var(--line) solid var(--ink);
-  margin-left: 4vmin;
-  border-left: var(--line) solid var(--ink);
-  padding: 1.2em 4vmin 1.6em;
-  display: grid;
-  gap: 1.1em;
+.turn::after {
+  content: "";
+  position: absolute;
+  margin-left: 0.7rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  background: linear-gradient(135deg, var(--gold) 50%, transparent 0);
 }
 .meter {
   display: grid;
   grid: auto auto / minmax(0, 1fr) auto;
-  gap: 0.35em 1em;
+  gap: 0 1em;
   align-items: center;
 }
 .meter h2,
@@ -1633,6 +1804,14 @@ button.block:active {
   grid-column: 2;
   grid-row: 1 / span 3;
 }
+@media (orientation: portrait) {
+  .meter > :is(h2, p) {
+    grid-column: 1 / -1;
+  }
+  .meter button {
+    grid-row: 2;
+  }
+}
 .track {
   grid-column: 1;
   height: 2.1em;
@@ -1641,27 +1820,33 @@ button.block:active {
   overflow: hidden;
   background: var(--page);
 }
+/* Coloured in with a crayon. */
 .track span {
   display: block;
   height: 100%;
-  background: var(--p0);
+  background: repeating-linear-gradient(
+    115deg,
+    var(--p0) 0 7px,
+    color-mix(in srgb, var(--p0) 70%, #fff) 0 9px
+  );
 }
-.leafs button,
-.choices > * {
-  border: var(--line) solid var(--ink);
-  border-radius: 0.5em;
+.leafs :is(.choices, .meter, .clips) button,
+.choices > label {
+  border: 3px solid var(--ink);
+  border-radius: 0.5em 0.7em 0.45em 0.8em;
   background: var(--page);
-  padding: 0.55em 0.9em;
-  min-height: 48px;
+  padding: calc(var(--rule) * 0.25 - 3px) 0.9em;
+  min-height: calc(var(--rule) * 1.5);
+  line-height: var(--rule);
   font-weight: 800;
   text-align: left;
 }
 .leafs button:active {
-  background: var(--pale);
+  background-color: var(--pale);
 }
 .choices {
   display: grid;
-  gap: 0.7em;
+  gap: calc(var(--rule) / 2);
   justify-items: start;
 }
 .choices label {
@@ -1732,11 +1917,6 @@ button.block:active {
   .aside .people > .waiting {
     width: min(24vw, 12vh);
   }
-  .office header {
-    height: 30vmin;
-    justify-content: flex-end;
-    padding-right: 1vmin;
-  }
 }
 
 /* Recording the voice: what to say on top, and buttons for a thumb below */
@@ -1798,6 +1978,12 @@ button.block:active {
   gap: 0.5em;
   font-weight: 800;
 }
+@media (max-width: 480px) {
+  .controls .white {
+    gap: 0.2em;
+    font-size: 0.92em;
+  }
+}
 .controls .block > .icon {
   width: 1.9em;
   height: 1.9em;
@@ -1852,9 +2038,6 @@ button.block:active {
 .clips [aria-current="true"] {
   background: var(--gold);
 }
-.contents header {
-  height: max(84px, 17vmin);
-}
 @media (orientation: landscape) {
   .recorder {
     grid: 100% / minmax(0, 1fr) minmax(240px, 34vw);
@@ -1880,7 +2063,6 @@ button.block:active {
   :is(
     .cloud,
     .star,
-    .invite,
     .lights,
     .snore,
     .one,
