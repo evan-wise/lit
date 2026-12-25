@@ -292,23 +292,33 @@ fn show(name: &str, table: &[Vec<f32>]) {
     );
 }
 
+/// Checks one hand: how many right letters must pass, over all and for each.
+fn accepted(name: &str, hand: &Hand, all: f32, each: f32) {
+    let table = table(hand);
+    show(name, &table);
+    let right = right(&table);
+    assert!(right.iter().all(|r| *r >= each), "{name}: {right:?}");
+    assert!(mean(right.into_iter()) >= all, "{name}");
+    // However bad the hand, other letters are still told apart.
+    let wrong = wrong(&table);
+    assert!(mean(wrong.iter().map(|w| w.0)) < 1.0, "{name}");
+    assert!(wrong[0].0 <= 40.0, "{name}: {:?}", wrong[0]);
+}
+
+// Apart, so that they run at the same time.
+#[test]
+fn steady_letters_are_accepted() {
+    accepted("steady", &STEADY, 99.5, 95.0);
+}
+
 #[test]
 fn wonky_letters_are_accepted() {
-    for (name, hand, all, each) in [
-        ("steady", STEADY, 99.5, 95.0),
-        ("wonky", WONKY, 98.0, 90.0),
-        ("very wonky", VERY_WONKY, 88.0, 65.0),
-    ] {
-        let table = table(&hand);
-        show(name, &table);
-        let right = right(&table);
-        assert!(right.iter().all(|r| *r >= each), "{name}: {right:?}");
-        assert!(mean(right.into_iter()) >= all, "{name}");
-        // However bad the hand, other letters are still told apart.
-        let wrong = wrong(&table);
-        assert!(mean(wrong.iter().map(|w| w.0)) < 1.0, "{name}");
-        assert!(wrong[0].0 <= 40.0, "{name}: {:?}", wrong[0]);
-    }
+    accepted("wonky", &WONKY, 98.0, 90.0);
+}
+
+#[test]
+fn very_wonky_letters_are_accepted() {
+    accepted("very wonky", &VERY_WONKY, 88.0, 65.0);
 }
 
 /// One fault at a time, as bad as it gets.
