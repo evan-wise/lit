@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use lit_core::{
-    family::Hair,
     letters::{LETTERS, TEAMS},
+    look::Hair,
     words,
 };
 

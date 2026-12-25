@@ -5,7 +5,7 @@ mod houses;
 use dioxus::prelude::*;
 use lit_core::{
     family::{Child, Family},
-    progress::Availability,
+    sittings::Availability,
 };
 
 use crate::{

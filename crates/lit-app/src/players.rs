@@ -147,8 +147,8 @@ impl Players {
 #[cfg(test)]
 mod tests {
     use lit_core::{
-        progress::{Availability, Clock},
         schedule::Outcome,
+        sittings::{Availability, Clock},
     };
 
     use super::*;

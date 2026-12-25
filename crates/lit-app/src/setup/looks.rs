@@ -2,7 +2,8 @@
 
 use dioxus::prelude::*;
 use lit_core::{
-    family::{Family, HAIR_COLOURS, Hair, Look, SKINS},
+    family::Family,
+    look::{HAIR_COLOURS, Hair, Look, SKINS},
     palette::FAVOURITES,
 };
 

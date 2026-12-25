@@ -5,8 +5,9 @@ use lit_core::{
     exercise::Exercise,
     family::Family,
     letters::LETTERS,
-    progress::{Availability, Clock, Progress},
+    progress::Progress,
     schedule::Outcome,
+    sittings::{Availability, Clock},
     stories::{STORIES, Story},
 };
 

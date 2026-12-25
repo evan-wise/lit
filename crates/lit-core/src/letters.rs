@@ -76,10 +76,6 @@ pub fn pictured_by(target: &str) -> Option<&'static str> {
         .or_else(|| letter().map(|l| l.keyword))
 }
 
-pub fn find(ch: char) -> Option<&'static Letter> {
-    LETTERS.iter().find(|l| l.ch == ch)
-}
-
 /// Letters that are easily mistaken for one another by shape or by sound.
 /// They are never offered as alternatives while a letter is still new.
 pub fn confusable(a: char, b: char) -> bool {

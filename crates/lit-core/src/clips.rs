@@ -249,6 +249,7 @@ mod tests {
             let hint = hint(&format!("sound_{letter}"));
             assert!(hint.contains(trap), "{letter}: {hint}");
         }
+        assert!(hint("sound_m").contains("Lips closed"));
         for (team, how) in [
             ("sh", "hushing"),
             ("ch", "sneeze"),
@@ -259,6 +260,13 @@ mod tests {
             assert!(
                 hint.contains(how) && hint.contains(pictured_by(team).unwrap()),
                 "{team}: {hint}"
+            );
+        }
+        for team in TEAMS {
+            let hint = hint(&format!("sound_{}", team.text));
+            assert!(
+                hint.starts_with("The one sound they make together"),
+                "{hint}"
             );
         }
         assert!(hint("word_a").contains("a cat") && hint("word_the").contains("the cat"));

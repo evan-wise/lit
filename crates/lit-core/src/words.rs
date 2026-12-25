@@ -62,7 +62,6 @@ pub fn has_team(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::letters;
 
     #[test]
     fn teams_make_one_sound() {
@@ -86,7 +85,7 @@ mod tests {
     fn words_are_three_known_letters() {
         for w in WORDS {
             assert_eq!(w.len(), 3, "{w}");
-            assert!(w.chars().all(|c| letters::find(c).is_some()));
+            assert!(w.chars().all(|c| c.is_ascii_lowercase()));
             // The spelling exercise uses up one tile per letter.
             let [a, b, c] = w.as_bytes() else {
                 unreachable!()

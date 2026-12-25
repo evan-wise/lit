@@ -3,7 +3,8 @@
 use dioxus::prelude::*;
 use lit_core::{
     family::Child,
-    progress::{Listener, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
+    progress::{Listener, Progress},
+    sittings::{SESSION_LENGTH, SESSIONS_PER_DAY},
     skill::Stage,
     stories::STORIES,
 };

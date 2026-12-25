@@ -235,7 +235,7 @@ mod tests {
     fn letters_are_traced_until_drawn_well() {
         let mut progress = Progress::default();
         let skill = Skill::new(Kind::DrawLetter, "m");
-        let clock = crate::progress::Clock {
+        let clock = crate::sittings::Clock {
             unix_secs: 0,
             offset_mins: 0,
         };
@@ -270,7 +270,7 @@ mod tests {
             assert_eq!(e.introduce, first, "{:?}", e.skill);
             assert_eq!(e.trace, e.skill.kind == Kind::DrawLetter);
         }
-        let clock = crate::progress::Clock {
+        let clock = crate::sittings::Clock {
             unix_secs: 0,
             offset_mins: 0,
         };

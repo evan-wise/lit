@@ -2,7 +2,8 @@
 
 use dioxus::prelude::*;
 use lit_core::{
-    family::{GrownUp, HAIR_COLOURS, Look, SKINS},
+    family::GrownUp,
+    look::{HAIR_COLOURS, Look, SKINS},
     palette::FAVOURITES,
 };
 
@@ -32,20 +33,20 @@ pub fn Person(
     let head = child.then_some("translate(0 10) scale(1.1 1)");
     let hair = format!("{:?}", look.hair);
     let drawing = rsx! {
-            g { transform: head, Part { name: "behind-{hair}" } }
-            Part { name: if child { "person-child" } else { "person-adult" } }
-            g { transform: head,
-                Part { name: "person-head" }
-                if look.beard {
-                    Part { name: "person-beard" }
-                }
-                Part { name: "person-eyes" }
-                Part { name: "person-mouth" }
-                Part { name: "hair-{hair}" }
-                if look.glasses {
-                    Part { name: "person-glasses" }
-                }
+        g { transform: head, Part { name: "behind-{hair}" } }
+        Part { name: if child { "person-child" } else { "person-adult" } }
+        g { transform: head,
+            Part { name: "person-head" }
+            if look.beard {
+                Part { name: "person-beard" }
             }
+            Part { name: "person-eyes" }
+            Part { name: "person-mouth" }
+            Part { name: "hair-{hair}" }
+            if look.glasses {
+                Part { name: "person-glasses" }
+            }
+        }
     };
     rsx! {
         svg {

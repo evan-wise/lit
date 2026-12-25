@@ -85,7 +85,7 @@ pub fn Gate(
             }
             // A fresh keypad for the sum, so that it is empty and ready to type on.
             for (key , wanted) in [(sum().is_some(), wanted)] {
-            Keypad {
+                Keypad {
                     key: "{key}",
                     length: wanted.len(),
                     secret: sum().is_none(),

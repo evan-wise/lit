@@ -4,16 +4,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     schedule::{Card, Now, Outcome},
+    sittings::{Availability, Clock, Today},
     skill::{Kind, Skill, Stage},
     stories::{self, Story},
 };
-
-/// Exercises in one sitting, around three minutes for a small child.
-pub const SESSION_LENGTH: u8 = 10;
-/// Sittings in a day. Together with the break this is the daily screen limit.
-pub const SESSIONS_PER_DAY: u8 = 3;
-/// Several short sittings only help if they are genuinely apart.
-pub const BREAK_SECS: i64 = 60 * 60;
 
 /// Words a child must read reliably before stories open.
 const WORDS_BEFORE_STORIES: usize = 3;
@@ -31,47 +25,12 @@ const ANSWERS_KEPT: usize = 2000;
 const MAX_UNSETTLED: usize = 4;
 const SAVE_VERSION: u32 = 1;
 
-/// The time, supplied by the platform so that sessions can be replayed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Clock {
-    pub unix_secs: i64,
-    /// Minutes to add to UTC to get the family's local time.
-    pub offset_mins: i32,
-}
-
-impl Clock {
-    pub fn day(self) -> i32 {
-        let local = self.unix_secs + i64::from(self.offset_mins) * 60;
-        i32::try_from(local.div_euclid(86_400)).unwrap_or_default()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Availability {
-    /// `done` exercises of the current sitting are finished.
-    Ready {
-        done: u8,
-    },
-    Resting {
-        mins_left: i64,
-    },
-    DoneForToday,
-}
-
 /// One answer, kept on the device so the scheduler can be evaluated later.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Attempt {
     pub skill: Skill,
     pub outcome: Outcome,
     pub unix_secs: i64,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-struct Today {
-    day: i32,
-    sessions: u8,
-    done: u8,
-    rest_until: i64,
 }
 
 /// Who judges when the answer is spoken.
@@ -183,28 +142,13 @@ impl Progress {
     }
 
     pub fn availability(&self, clock: Clock) -> Availability {
-        if self.today.day != clock.day() {
-            return Availability::Ready { done: 0 };
-        }
-        let left = self.today.rest_until - clock.unix_secs;
-        if self.today.sessions >= SESSIONS_PER_DAY {
-            Availability::DoneForToday
-        } else if left > 0 {
-            Availability::Resting {
-                mins_left: (left + 59) / 60,
-            }
-        } else {
-            Availability::Ready {
-                done: self.today.done,
-            }
-        }
+        self.today.availability(clock)
     }
 
     /// For the grown-ups' corner: start the next sitting now, even if the day's
     /// sittings are used up.
     pub fn skip_break(&mut self) {
-        self.today.rest_until = 0;
-        self.today.sessions = self.today.sessions.min(SESSIONS_PER_DAY - 1);
+        self.today.skip_break();
     }
 
     /// Forgets everything learned, but not the settings.
@@ -248,35 +192,13 @@ impl Progress {
         self.history.drain(..too_many);
         self.trial += 1;
 
-        self.begin_day(now.day);
-        self.today.done += 1;
-        let finished = self.today.done >= SESSION_LENGTH;
-        if finished {
-            self.end_sitting(clock);
-        }
-        finished
+        self.today.answered(clock)
     }
 
     /// Reading a story to the end takes the place of the rest of a sitting, so
     /// that stories count towards the daily limit too.
     pub fn finish_story(&mut self, clock: Clock) {
-        self.begin_day(clock.day());
-        self.end_sitting(clock);
-    }
-
-    fn begin_day(&mut self, day: i32) {
-        if self.today.day != day {
-            self.today = Today {
-                day,
-                ..Today::default()
-            };
-        }
-    }
-
-    fn end_sitting(&mut self, clock: Clock) {
-        self.today.done = 0;
-        self.today.sessions += 1;
-        self.today.rest_until = clock.unix_secs + BREAK_SECS;
+        self.today.end_sitting(clock);
     }
 
     /// What to practise next.
@@ -367,7 +289,6 @@ mod tests {
         unix_secs: 10 * DAY + 9 * 3_600,
         offset_mins: 0,
     };
-    const READY: Availability = Availability::Ready { done: 0 };
 
     fn after(secs: i64) -> Clock {
         Clock {
@@ -399,86 +320,6 @@ mod tests {
             settle(&mut p, &skill(Kind::ReadWord, w));
         }
         p
-    }
-
-    fn sitting(p: &mut Progress, clock: Clock) {
-        for n in 1..=SESSION_LENGTH {
-            let finished = p.record(&p.next_skill(clock), Outcome::Unaided, clock);
-            assert_eq!(finished, n == SESSION_LENGTH, "answer {n}");
-        }
-    }
-
-    #[test]
-    fn days_turn_at_midnight_where_the_family_lives() {
-        let day = |unix_secs, offset_mins| {
-            Clock {
-                unix_secs,
-                offset_mins,
-            }
-            .day()
-        };
-        assert_eq!((day(DAY - 1, 0), day(DAY, 0)), (0, 1));
-        assert_eq!(day(DAY - 1, 60), 1, "already tomorrow in the east");
-        assert_eq!(day(DAY, -60), 0, "still yesterday in the west");
-        assert_eq!(day(-1, 0), -1);
-    }
-
-    #[test]
-    fn a_sitting_is_followed_by_a_break_that_counts_down() {
-        let mut p = Progress::default();
-        assert_eq!(p.availability(NOW), READY);
-        p.record(&p.next_skill(NOW), Outcome::Missed, NOW);
-        assert_eq!(p.availability(NOW), Availability::Ready { done: 1 });
-        p = Progress::default();
-        sitting(&mut p, NOW);
-        for (secs, mins_left) in [(0, 60), (1, 60), (60, 59), (BREAK_SECS - 1, 1)] {
-            let resting = Availability::Resting { mins_left };
-            assert_eq!(p.availability(after(secs)), resting, "{secs} seconds in");
-        }
-        assert_eq!(p.availability(after(BREAK_SECS)), READY);
-    }
-
-    #[test]
-    fn the_day_ends_after_three_sittings_and_starts_again_tomorrow() {
-        let mut p = Progress::default();
-        for n in 0..SESSIONS_PER_DAY {
-            assert_ne!(p.availability(NOW), Availability::DoneForToday, "{n}");
-            sitting(&mut p, NOW);
-        }
-        let evening = after(12 * 3_600);
-        assert_eq!(p.availability(evening), Availability::DoneForToday);
-        assert_eq!(p.availability(after(DAY)), READY);
-        // Tomorrow is a full day again.
-        sitting(&mut p, after(DAY));
-        assert!(matches!(
-            p.availability(after(DAY)),
-            Availability::Resting { .. }
-        ));
-    }
-
-    #[test]
-    fn a_grown_up_allows_one_sitting_at_a_time() {
-        let mut p = Progress::default();
-        sitting(&mut p, NOW);
-        p.skip_break();
-        assert_eq!(p.availability(NOW), READY);
-        for _ in 0..4 {
-            sitting(&mut p, NOW);
-            p.skip_break();
-        }
-        assert_eq!(p.availability(NOW), READY);
-        sitting(&mut p, NOW);
-        assert_eq!(p.availability(NOW), Availability::DoneForToday);
-    }
-
-    #[test]
-    fn half_a_sitting_left_from_yesterday_is_forgotten() {
-        let mut p = Progress::default();
-        p.record(&p.next_skill(NOW), Outcome::Unaided, NOW);
-        assert_eq!(p.availability(after(DAY)), READY);
-        p.record(&p.next_skill(NOW), Outcome::Unaided, after(DAY));
-        let done = Availability::Ready { done: 1 };
-        assert_eq!(p.availability(after(DAY)), done);
     }
 
     #[test]
@@ -639,5 +480,27 @@ mod tests {
         let p: Progress = serde_json::from_str(old).unwrap();
         assert_eq!((p.answers(), p.initial), (3, Some('a')));
         assert!(!p.calm && !p.all_stories && p.listener == Listener::GrownUp);
+    }
+
+    /// What is well known and not due waits, however often its turn comes round.
+    #[test]
+    fn nothing_is_reviewed_before_it_is_due() {
+        let mut p = Progress::default();
+        p.start_at(Stage::Sounds, NOW);
+        for turn in 0..3 {
+            p.trial = turn;
+            assert_eq!(p.card(&p.next_skill(NOW)), None, "turn {turn}");
+        }
+    }
+
+    #[test]
+    fn answers_and_stories_use_up_the_day() {
+        let mut p = Progress::default();
+        assert!(!p.record(&p.next_skill(NOW), Outcome::Unaided, NOW));
+        assert_eq!(p.availability(NOW), Availability::Ready { done: 1 });
+        p.finish_story(NOW);
+        assert_ne!(p.availability(NOW), Availability::Ready { done: 1 });
+        p.skip_break();
+        assert_eq!(p.availability(NOW), Availability::Ready { done: 0 });
     }
 }

@@ -12,7 +12,7 @@ pub use voice::*;
 use std::collections::HashMap;
 
 use dioxus::prelude::*;
-use lit_core::progress::Clock;
+use lit_core::sittings::Clock;
 use web_time::{SystemTime, UNIX_EPOCH};
 
 use crate::players::{FAMILY_KEY, Player, Players};

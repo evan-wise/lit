@@ -123,7 +123,8 @@ impl Lch {
         if self.c.min(other.c) < 0.04 {
             return 180.0;
         }
-        (((self.h - other.h + 540.0).rem_euclid(360.0)) - 180.0).abs()
+        let gap = (self.h - other.h).rem_euclid(360.0);
+        gap.min(360.0 - gap)
     }
 
     fn shade(self) -> Self {
@@ -136,22 +137,22 @@ impl Lch {
 
     /// Weakens the colour until a screen can show it.
     fn hex(self) -> String {
-        let mut c = self.c;
-        loop {
-            let rgb = Self { c, ..self }.linear();
-            if c <= 0.0 || rgb.iter().all(|v| (-0.001..=1.001).contains(v)) {
-                return rgb.iter().fold(String::from("#"), |out, &v| {
-                    let v = v.clamp(0.0, 1.0);
-                    let v = if v <= 0.003_130_8 {
-                        v * 12.92
-                    } else {
-                        1.055 * v.powf(1.0 / 2.4) - 0.055
-                    };
-                    format!("{out}{:02x}", (v * 255.0).round() as u8)
-                });
-            }
-            c = (c - 0.004).max(0.0);
-        }
+        // No colour on a screen is stronger than 100 of these steps.
+        let weaker = (0..100_u8).map(|n| (self.c - 0.004 * f32::from(n)).max(0.0));
+        let [r, g, b] = weaker
+            .map(|c| Self { c, ..self }.linear())
+            .find(|rgb| rgb.iter().all(|v| (-0.001..=1.001).contains(v)))
+            .unwrap_or_else(|| Self { c: 0.0, ..self }.linear())
+            .map(|v| {
+                let v = v.clamp(0.0, 1.0);
+                let v = if v <= 0.003_130_8 {
+                    v * 12.92
+                } else {
+                    1.055 * v.powf(1.0 / 2.4) - 0.055
+                };
+                (v * 255.0).round() as u8
+            });
+        format!("#{r:02x}{g:02x}{b:02x}")
     }
 
     fn linear(self) -> [f32; 3] {
@@ -246,6 +247,7 @@ mod tests {
             ("#00ff00", 0.866, 0.295, 142.5),
             ("#0000ff", 0.452, 0.313, 264.1),
             ("#ffffff", 1.0, 0.0, 0.0),
+            ("#0a0a0a", 0.145, 0.0, 0.0),
         ] {
             let got = Lch::parse(hex).unwrap();
             assert!((got.l - l).abs() < 0.002, "{hex}: {got:?}");

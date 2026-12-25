@@ -2,8 +2,9 @@
 //! sensible speed and never gets stuck.
 
 use lit_core::{
-    progress::{Availability, Clock, Listener, Progress, SESSION_LENGTH, SESSIONS_PER_DAY},
+    progress::{Listener, Progress},
     schedule::Outcome,
+    sittings::{Availability, Clock, SESSION_LENGTH, SESSIONS_PER_DAY},
     skill::{Kind, Skill},
     stories::STORIES,
 };
