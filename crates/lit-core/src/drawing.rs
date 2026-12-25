@@ -345,3 +345,40 @@ fn resample(s: &[Point], step: f32) -> Vec<Point> {
     }
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The letter, gone over this many times without lifting the finger.
+    fn gone_over(ch: char, times: usize) -> Vec<Stroke> {
+        let over = |s: Stroke| {
+            let back: Stroke = s.iter().rev().copied().collect();
+            let ways = [s, back].into_iter().cycle().take(times);
+            ways.flatten().collect()
+        };
+        strokes(ch).into_iter().map(over).collect()
+    }
+
+    #[test]
+    fn going_over_a_letter_twice_is_fine_but_scribbling_is_not() {
+        for ch in ['l', 'o', 'm', 'w'] {
+            let passes = |times| Reading::new(&gone_over(ch, times)).unwrap().passes_as(ch);
+            assert!(passes(1) && passes(2), "{ch}");
+            assert!(!passes(3), "{ch}");
+        }
+    }
+
+    #[test]
+    fn a_touch_is_too_little_to_judge() {
+        assert!(Reading::new(&[]).is_none());
+        assert!(Reading::new(&[vec![(5.0, 5.0)]]).is_none());
+    }
+
+    #[test]
+    fn only_letters_that_are_taught_can_be_drawn() {
+        let three = Reading::new(&strokes('3')).unwrap();
+        assert!(('a'..='z').all(|c| !three.passes_as(c)));
+        assert!(!three.passes_as('?'));
+    }
+}
