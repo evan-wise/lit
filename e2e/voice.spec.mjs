@@ -131,6 +131,32 @@ test("a recording takes the place of the built-in clip until it is removed", asy
   });
 });
 
+test("any clip can be found by its tab, and heard", async ({ app, page }) => {
+  await app.setUp();
+  await app.grownUps(async () => {
+    await app.open(VOICE);
+    await app.button("Record your voice").click();
+    await app.button("All clips").click();
+    await expect(page.getByRole("tab")).toHaveCount(8);
+    await app.open("Letter sounds");
+    await app.button("sh").click();
+    await shown(app, "sh");
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/sound_sh.")),
+      app.button("Hear it").click(),
+    ]);
+    // The list opens again where the clip is.
+    await app.button("All clips").click();
+    await expect(page.getByRole("tabpanel")).toHaveAccessibleName(
+      "Letter sounds",
+    );
+    await app.button("Back to recording").click();
+    await app.button("Back").click();
+    await shown(app, "z");
+    await back(app);
+  });
+});
+
 /** Notes every microphone opened, for `microphone` to look at. */
 const watchMicrophone = (page) =>
   page.addInitScript(() => {

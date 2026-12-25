@@ -19,10 +19,12 @@ test("a day is three sittings with breaks, unless a grown-up allows more", async
     "closing the app is no way round it",
   ).toBeVisible();
 
-  for (let i = 0; i < 2; i++) {
-    await app.grownUps(app.skipBreak);
-    await app.sitting();
-  }
+  // As if the second had been played as well.
+  await app.patchProgress((p) => {
+    p.today.sessions = 2;
+  });
+  await app.grownUps(app.skipBreak);
+  await app.sitting();
   await expect(page.getByText("All done for today")).toBeVisible();
   await app.shot("DoneForToday");
   await app.grownUps(app.skipBreak);
@@ -44,9 +46,11 @@ test("breaks end by themselves, and a new day starts afresh", async ({
   await expect(page.getByText(/^Resting: \d+ min$/)).toBeVisible();
   await expect(app.button("Closed")).toBeVisible();
   await later("2026-03-02T10:30:00");
-  await app.sitting();
-  await later("2026-03-02T12:00:00");
-  await app.sitting();
+  await expect(app.button("Play")).toBeVisible();
+  // As if two more sittings had been played.
+  await app.patchProgress((p) => {
+    p.today.sessions = 3;
+  });
   await later("2026-03-02T23:50:00");
   await expect(page.getByText("All done for today")).toBeVisible();
   await later("2026-03-03T07:00:00");

@@ -109,6 +109,31 @@ test.describe("small hands", () => {
     expect(await pressed(page), "dragged well away").toHaveLength(5);
   });
 
+  test("two fingers on two answers count as one", async ({ app, page }) => {
+    await app.setUp();
+    await app.onlyAsk("FindSound", { level: 1, daysAgo: 1 });
+    await app.button("Play").click();
+    const { target } = await app.question();
+    const wrong = page.locator(
+      `[data-kind] [data-choice]:not([data-choice="${target}"])`,
+    );
+    const [a, b] = [await middle(wrong.first()), await middle(wrong.last())];
+    await page.waitForTimeout(500);
+    const touch = await fingers(page);
+    await touch("touchStart", [...a, 1]);
+    await touch("touchStart", [...a, 1], [...b, 2]);
+    await touch("touchEnd", [...b, 2]);
+    await touch("touchEnd");
+    await expect(page.locator(".cover.open")).toHaveCount(1);
+    await expect(app.button("Next"), "one slip is forgiven").toHaveCount(0);
+    // A cover that is already open does not count again.
+    const open = page.locator(".cover.open");
+    await expect(open).toBeDisabled();
+    await touch("touchStart", await middle(open));
+    await touch("touchEnd");
+    await expect(app.button("Next")).toHaveCount(0);
+  });
+
   test("a press never lands on the next screen as well", async ({
     app,
     page,
@@ -155,12 +180,21 @@ test("things to press sink, spring back, and wiggle now and then", async ({
   await expect.poll(() => moves("rotate"), { timeout: 9000 }).toHaveLength(1);
   expect((await moves("rotate"))[0].on, "the way in comes first").toBe("Play");
 
+  // But not once a grown-up has asked for calm.
+  await app.patchProgress((p) => {
+    p.calm = true;
+  });
+  await page.waitForTimeout(7000);
+  expect(await moves("rotate")).toEqual([]);
+  await app.patchProgress((p) => {
+    p.calm = false;
+  });
+
   // Answers wiggle together, so that none looks like the right one.
-  await app.grownUps(app.startAt("sounds"));
+  await app.onlyAsk("FindSound", { level: 1, daysAgo: 1 });
   await app.button("Play").click();
   const answers = page.locator("[data-kind] [data-choice]");
-  for (let i = 0; i < 12 && !(await answers.count()); i++)
-    await app.answer("right");
+  await answers.first().waitFor();
   const all = await answers.evaluateAll((els) => els.map((e) => e.ariaLabel));
   await page.evaluate(() => {
     window.moves = [];
@@ -241,23 +275,17 @@ test("little sounds are made, unless a grown-up asks for calm", async ({
   expect((await app.progress()).calm).toBe(true);
 });
 
-test("teams of letters are met, and spelled as one tile", async ({
-  app,
-  page,
-}) => {
+test("teams of letters are met, and spelled as one tile", async ({ app }) => {
   await app.setUp();
   await app.grownUps(app.startAt("teams"));
   // As if the sounds of the teams, and one word with them, were already known.
-  await page.evaluate(() => {
-    const p = JSON.parse(localStorage.getItem("lit-progress"));
+  await app.patchProgress((p) => {
     const [, card] = p.cards.find(([s]) => s.kind === "FindSound");
     for (const target of ["sh", "ch", "th"])
       p.cards.push([{ kind: "FindSound", target }, card]);
     for (const kind of ["BlendWord", "ReadWord"])
       p.cards.push([{ kind, target: "ship" }, card]);
-    localStorage.setItem("lit-progress", JSON.stringify(p));
   });
-  await page.reload();
   const met = new Set();
   for (let sitting = 0; met.size < 2; sitting++) {
     expect(sitting, [...met].join()).toBeLessThan(8);

@@ -40,6 +40,44 @@ test("the notebook turns by its tabs and by the corner of each page", async ({
   }
 });
 
+for (const [width, height] of [
+  [320, 568],
+  [568, 320],
+])
+  test(`every page fits a phone ${width} across`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height });
+    await app.button("Grown-ups").click();
+    await app.type(PIN);
+    const tabs = page.getByRole("tab");
+    await expect(tabs).toHaveCount(7);
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      const sheet = page.getByRole("tabpanel");
+      const spare = await sheet.evaluate((e) => e.scrollWidth - e.clientWidth);
+      expect(spare, await tab.getAttribute("aria-label")).toBeLessThan(2);
+    }
+  });
+
+test("settings are remembered", async ({ app, page }) => {
+  const SETTINGS = [
+    ["Stories", "Open every story now"],
+    ["Saying it aloud", "Leave these questions out"],
+    ["Sounds and movement", "Keep things calm"],
+  ];
+  const each = (act) =>
+    SETTINGS.map(([where, label]) => async () => {
+      await app.open(where);
+      await act(page.getByLabel(label));
+    });
+  await app.grownUps(...each((box) => box.check()));
+  await page.reload();
+  await app.grownUps(...each((box) => expect(box).toBeChecked()));
+  await app.grownUps(...each((box) => box.uncheck()));
+  await page.reload();
+  await app.grownUps(...each((box) => expect(box).not.toBeChecked()));
+});
+
 test("a sum replaces a forgotten PIN", async ({ app, page }) => {
   await app.button("Grown-ups").click();
   await app.button("Forgot your PIN?").click();
@@ -98,15 +136,18 @@ test("the child's name can be changed, or left alone", async ({
 
 test("questions said out loud can be left out", async ({ app, page }) => {
   const choice = page.getByLabel("Leave these questions out");
-  await app.grownUps(
-    app.startAt("words"),
-    () => app.open("Saying it aloud"),
-    () => choice.check(),
-  );
-  const kinds = [
-    ...(await app.sitting()),
-    ...(await app.grownUps(app.skipBreak), await app.sitting()),
-  ];
+  const leaveOut = () => app.open("Saying it aloud");
+  // Three things to say are due, and would be asked first.
+  await app.patchProgress((p) => {
+    const card = { level: 0, last_trial: 0, last_day: 0 };
+    p.cards = [
+      ["NameLetter", "m"],
+      ["SaySound", "s"],
+      ["SayWord", "cat"],
+    ].map(([kind, target]) => [{ kind, target }, card]);
+  });
+  await app.grownUps(app.startAt("words"), leaveOut, () => choice.check());
+  const kinds = await app.sitting();
   expect(kinds).not.toContain("SayWord");
   expect(kinds).not.toContain("SaySound");
   expect(kinds).not.toContain("NameLetter");
@@ -117,7 +158,7 @@ test("questions said out loud can be left out", async ({ app, page }) => {
     () => app.button("Erase all progress").click(),
     () => app.button("No, keep it").click(),
   );
-  expect((await app.progress()).history).toHaveLength(20);
+  expect((await app.progress()).history).toHaveLength(10);
   await app.grownUps(app.erase);
   expect((await app.progress()).history).toHaveLength(0);
   await page.reload();

@@ -86,6 +86,19 @@ export class App {
     return this.stored("lit-family");
   }
 
+  /** Changes what is saved for the first child, as `change` does, and reloads. */
+  async patchProgress(change, ...args) {
+    await this.page.evaluate(
+      ([change, args]) => {
+        const p = JSON.parse(localStorage.getItem("lit-progress")) ?? {};
+        new Function(`return ${change}`)()(p, ...args);
+        localStorage.setItem("lit-progress", JSON.stringify(p));
+      },
+      [String(change), args],
+    );
+    await this.page.reload();
+  }
+
   /** Saves the screen both ways round, if SHOTS is set. */
   async shot(name) {
     if (!process.env.SHOTS) return;
@@ -152,6 +165,26 @@ export class App {
     await this.open("Progress");
     await this.button("Start here").nth(STAGES[stage]).click();
   };
+
+  /** From the street: everything is known but one kind of question, so only that is
+   *  asked. Its cards get `level` and were last seen `daysAgo`, or are all new. */
+  async onlyAsk(kind, { level, daysAgo = 0 } = {}) {
+    await this.grownUps(this.startAt("teams"));
+    await this.patchProgress(
+      (p, kind, level, daysAgo) => {
+        if (level === undefined)
+          p.cards = p.cards.filter(([s]) => s.kind !== kind);
+        for (const [skill, card] of p.cards)
+          if (skill.kind === kind) {
+            card.level = level;
+            card.last_day -= daysAgo;
+          }
+      },
+      kind,
+      level,
+      daysAgo,
+    );
+  }
 
   /** What is being asked now. */
   async question() {

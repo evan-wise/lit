@@ -5,73 +5,47 @@ import { QUESTIONS, STAGES, TALL, expect, test } from "./app.mjs";
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 test.beforeEach(({ app }) => app.setUp());
 
-/** The stage each kind of question is met in. */
-const KINDS = {
-  FindLetter: "letters",
-  NameLetter: "letters",
-  DrawLetter: "letters",
-  FindSound: "sounds",
-  SaySound: "sounds",
-  FirstSound: "sounds",
-  FindWord: "littleWords",
-  BlendWord: "blending",
-  ReadWord: "words",
-  SayWord: "words",
-  SpellWord: "words",
-};
-
-for (const [wanted, stage] of Object.entries(KINDS)) {
+for (const wanted of [
+  "FindLetter",
+  "NameLetter",
+  "DrawLetter",
+  "FindSound",
+  "SaySound",
+  "FirstSound",
+  "FindWord",
+  "BlendWord",
+  "ReadWord",
+  "SayWord",
+  "SpellWord",
+])
   test(`${wanted} can be right, helped or missed`, async ({ app }) => {
-    const left = ["missed", "helped", "right"];
-    await app.grownUps(app.startAt(stage));
-    for (let sitting = 0; left.length; sitting++) {
-      expect(sitting, `too few ${wanted} questions`).toBeLessThan(6);
-      if (sitting) await app.grownUps(app.skipBreak);
-      await app.button("Play").click();
-      for (let i = 0; i < QUESTIONS && left.length; i++) {
-        const { kind } = await app.question();
-        await app.answer((kind === wanted && left.pop()) || "right");
-      }
-    }
+    await app.onlyAsk(wanted);
+    await app.button("Play").click();
+    for (const how of ["right", "helped", "missed"])
+      expect(await app.answer(how)).toBe(wanted);
   });
-}
 
 test.describe("on a phone", () => {
   test.use({ viewport: TALL });
 
   test("wonky letters in the corner count first time", async ({ app }) => {
-    let drawn = 0;
-    for (let sitting = 0; drawn < 5; sitting++) {
-      expect(sitting, "too few letters to draw").toBeLessThan(10);
-      if (sitting) await app.grownUps(app.skipBreak);
-      const kinds = await app.sitting(["right"], app.drawWonky);
-      drawn += kinds.filter((k) => k === "DrawLetter").length;
-    }
+    await app.onlyAsk("DrawLetter");
+    await app.button("Play").click();
+    for (let i = 0; i < 5; i++)
+      expect(await app.answer("right", app.drawWonky)).toBe("DrawLetter");
   });
 });
 
-test("a new letter is traced, and later drawn from memory", async ({
-  app,
-  page,
-}) => {
-  while (!app.traced.length) {
-    await app.sitting();
-    await app.grownUps(app.skipBreak);
-  }
-  expect(app.traced[0]).toBe(true);
-
-  await app.grownUps(app.erase, app.startAt("sounds"));
+test("a new letter is traced, and later drawn from memory", async ({ app }) => {
+  await app.onlyAsk("DrawLetter");
+  await app.button("Play").click();
+  await app.answer("right");
+  await app.button("Home").click();
   // As if the letters had been learned a month ago.
-  await page.evaluate(() => {
-    const p = JSON.parse(localStorage.getItem("lit-progress"));
-    for (const [skill, card] of p.cards)
-      if (skill.kind === "DrawLetter") card.last_day -= 30;
-    localStorage.setItem("lit-progress", JSON.stringify(p));
-  });
-  await page.reload();
-  app.traced = [];
-  await app.sitting();
-  expect(app.traced[0]).toBe(false);
+  await app.onlyAsk("DrawLetter", { level: 3, daysAgo: 30 });
+  await app.button("Play").click();
+  await app.answer("right");
+  expect(app.traced).toEqual([true, false]);
 });
 
 test.describe("on a very small phone", () => {
@@ -107,15 +81,9 @@ test("the question is said, and said again when asked", async ({
     const clip = r.url().match(/voice\/(\w+)[^/]*\.mp3/);
     if (clip) heard.push(clip[1]);
   });
-  await app.grownUps(app.startAt("sounds"));
+  await app.onlyAsk("FindSound", { level: 1, daysAgo: 1 });
   await app.button("Play").click();
-  let kind;
-  let target;
-  for (;;) {
-    ({ kind, target } = await app.question());
-    if (kind === "FindSound") break;
-    await app.answer("right");
-  }
+  const { target } = await app.question();
   const said = () => heard.filter((c) => c === `sound_${target}`).length;
   await expect.poll(said).toBeGreaterThan(0);
   const before = said();
