@@ -107,7 +107,7 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
             }
         }
         div { class: "bar",
-            button { class: "block p1", aria_label: "Rub out", onclick: move |_| rub_out(), Icon { sign: Sign::Rubber } }
+            button { class: "block p1", "data-wiggle": "no", aria_label: "Rub out", onclick: move |_| rub_out(), Icon { sign: Sign::Rubber } }
             button { class: "block p2", aria_label: "Done", onclick: check, Icon { sign: Sign::Tick } }
         }
     }

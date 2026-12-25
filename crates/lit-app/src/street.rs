@@ -103,13 +103,14 @@ fn Ledge(family: Family, onplayas: EventHandler<u32>, ongrownups: EventHandler<(
                     button {
                         key: "{id}",
                         class: "waiting",
+                        "data-wiggle": "waiting",
                         aria_label: "{name}",
                         onclick: move |_| onplayas(id),
                         Person { look, child: true, peeking: true }
                     }
                 }
             }
-            button { class: "grown-ups", aria_label: "Grown-ups", onclick: move |_| ongrownups(()),
+            button { class: "grown-ups", "data-wiggle": "no", aria_label: "Grown-ups", onclick: move |_| ongrownups(()),
                 for person in family.grown_ups() {
                     Person { look: person.look, peeking: true }
                 }

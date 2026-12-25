@@ -150,12 +150,9 @@ test.describe("small hands", () => {
   });
 });
 
-test("things to press sink, spring back, and wiggle now and then", async ({
-  app,
-  page,
-}) => {
-  // Every movement that `press.js` makes, and what it was given to.
-  await page.addInitScript(() => {
+/** Notes every movement that scripts make, and what it was given to. */
+const watchMoves = (page) =>
+  page.addInitScript(() => {
     window.moves = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, how) {
@@ -165,45 +162,77 @@ test("things to press sink, spring back, and wiggle now and then", async ({
       return animate.call(this, frames, how);
     };
   });
-  const moves = (what) =>
-    page.evaluate((w) => window.moves.filter((m) => m.what === w), what);
-  await app.setUp();
-  await page.evaluate(() => {
-    window.moves = [];
-  });
-  await app.button("Zara").click();
-  expect((await moves("scale")).map((m) => m.on)).toEqual([
-    "Zara",
-    undefined, // The ring under the finger.
-    "Zara",
-  ]);
-  await expect.poll(() => moves("rotate"), { timeout: 9000 }).toHaveLength(1);
-  expect((await moves("rotate"))[0].on, "the way in comes first").toBe("Play");
+/** What has moved this way since this was last asked. */
+const moved = (page, way) =>
+  page.evaluate(
+    (way) =>
+      window.moves
+        .splice(0)
+        .filter((m) => m.what === way)
+        .map((m) => m.on),
+    way,
+  );
 
-  // But not once a grown-up has asked for calm.
+test("things to press sink and spring back", async ({ app, page }) => {
+  await watchMoves(page);
+  await app.setUp();
+  await app.button("Zara").click();
+  // In between is the ring under the finger.
+  expect(await moved(page, "scale")).toEqual(["Zara", undefined, "Zara"]);
+});
+
+test("things to press wiggle now and then, unless all is calm", async ({
+  app,
+  page,
+}) => {
+  await page.clock.install();
+  await watchMoves(page);
+  await app.setUp();
+  await page.clock.runFor("02:00");
+  const seen = await moved(page, "rotate");
+  expect(seen.length).toBeGreaterThan(15);
+  expect(seen.length).toBeLessThan(36);
+  seen.forEach((on, i) => {
+    if (i % 2 === 0) expect(on, "the way in comes up most").toBe("Play");
+    else expect(["Zara", "Wiz", "Choose a colour"]).toContain(on);
+  });
+
   await app.patchProgress((p) => {
     p.calm = true;
   });
-  await page.waitForTimeout(7000);
-  expect(await moves("rotate")).toEqual([]);
-  await app.patchProgress((p) => {
-    p.calm = false;
-  });
+  await app.button("Play").waitFor();
+  await page.clock.runFor("01:00");
+  expect(await moved(page, "rotate")).toEqual([]);
+});
 
-  // Answers wiggle together, so that none looks like the right one.
+test("answers wiggle together, and ways out not at all", async ({
+  app,
+  page,
+}) => {
+  await page.clock.install();
+  await watchMoves(page);
+  await app.setUp();
   await app.onlyAsk("FindSound", { level: 1, daysAgo: 1 });
   await app.button("Play").click();
   const answers = page.locator("[data-kind] [data-choice]");
   await answers.first().waitFor();
   const all = await answers.evaluateAll((els) => els.map((e) => e.ariaLabel));
-  await page.evaluate(() => {
-    window.moves = [];
-  });
-  const wiggled = async () => (await moves("rotate")).map((m) => m.on);
-  await expect
-    .poll(wiggled, { timeout: 22_000 })
-    .toEqual(expect.arrayContaining(all));
-  expect(all.length).toBeGreaterThan(1);
+  await moved(page, "rotate");
+  await page.clock.runFor("01:00");
+  const seen = (await moved(page, "rotate")).join(" ");
+  expect(seen).toContain(all.join(" "));
+  const rest = seen.replaceAll(all.join(" "), "").trim();
+  expect(rest, "nothing else but Wiz").toMatch(/^(Hear it again\s*)*$/);
+
+  await app.button("Home").click();
+  await app.onlyAsk("SayWord", { level: 1, daysAgo: 1 });
+  await app.button("Play").click();
+  await app.button("Yes").waitFor();
+  await moved(page, "rotate");
+  await page.clock.runFor("01:00");
+  expect(new Set(await moved(page, "rotate"))).toEqual(
+    new Set(["Hear it again", "Hear the sounds"]),
+  );
 });
 
 test("a double tap on Next does not answer the next question", async ({

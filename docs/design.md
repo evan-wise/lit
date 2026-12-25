@@ -50,7 +50,7 @@ The app is the place to judge and change the look. This page says what it means.
 - **Things to press wiggle now and then**, one at a time and never on a beat.
   The way in comes up most. Answers wiggle together, so that none is a hint, and
   ways out, words being read and what a grown-up judges do not
-  (`platform/press.js`).
+  (`platform/wiggle.js`).
 - **Every press gets the same answer**: the thing sinks under the finger with a
   ring around it, and springs back.
 - **A light touch is enough.** On the child's screens a press counts when the

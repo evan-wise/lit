@@ -37,6 +37,7 @@ pub fn Shelf(
                         button {
                             key: "{story.id}",
                             class: "block p{i % 4}",
+                            "data-wiggle": "shelf",
                             aria_label: story.title,
                             onclick: move |_| {
                                 play(Sound::Page);
@@ -96,6 +97,7 @@ pub fn Reader(
                                 for (i , word) in sentence.into_iter().enumerate() {
                                     button {
                                         class: if pressed() == Some((n, i)) { "said" },
+                                        "data-wiggle": "no",
                                         aria_label: plain(word),
                                         onclick: move |_| {
                                             pressed.set(Some((n, i)));
@@ -111,6 +113,7 @@ pub fn Reader(
                         if page() > 0 {
                             button {
                                 class: "block white",
+                                "data-wiggle": "no",
                                 aria_label: "Page back",
                                 onclick: move |_| {
                                     pressed.set(None);

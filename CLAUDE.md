@@ -63,7 +63,8 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - On the child's screens `platform/press.js` makes the clicks, and swallows the
   browser's own, which are lost when a small finger slides or rests. Things to
   press must be a `button` or a `Spot`. Movement on a press comes from there
-  too.
+  too. `data-wiggle` says whether a thing wiggles (`wiggle.js`); ways out do
+  not.
 - A wrong answer never gets a sound or a funny movement of its own.
 - Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
   add to the end of those lists.

@@ -85,13 +85,20 @@ pub static PLANS: [Plan; 2] = [
 
 /// Something in a drawing that can be pressed.
 #[component]
-fn Spot(label: String, onpress: EventHandler<()>, children: Element) -> Element {
+fn Spot(
+    label: String,
+    /// How it takes part in wiggling (`wiggle.js`).
+    wiggle: Option<&'static str>,
+    onpress: EventHandler<()>,
+    children: Element,
+) -> Element {
     rsx! {
         g {
             class: "tap",
             role: "button",
             tabindex: "0",
             "aria-label": "{label}",
+            "data-wiggle": wiggle,
             onclick: move |_| onpress(()),
             onkeydown: move |e| {
                 if e.key() == Key::Enter || e.key() == Key::Character(" ".into()) {
@@ -219,7 +226,7 @@ fn Houses(
                 }
                 if i == 1 {
                     g { transform: "translate({h.width / 2.0 + HINGE / 2.0 - 66.0} 0)",
-                        Spot { label: if open { "Play" } else { "Closed" }, onpress,
+                        Spot { label: if open { "Play" } else { "Closed" }, wiggle: open.then_some("first"), onpress,
                             Door { height: plan.door, open }
                         }
                     }
@@ -294,6 +301,7 @@ fn Window(
                 // A letter the child knows says its name and sound.
                 Spot {
                     label: "Letter {letter}",
+                    wiggle: "windows",
                     onpress: move |()| {
                         say([Line::Name(letter.into()), Line::Sound(letter.into())]);
                     },

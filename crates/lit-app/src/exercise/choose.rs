@@ -64,6 +64,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
                             class: "block cover p{i % 3} {open}",
                             aria_label: "{choice}",
                             "data-choice": "{choice}",
+                            "data-wiggle": "answers",
                             disabled: missed,
                             onclick: {
                                 let (choice, target) = (choice.clone(), skill.target.clone());

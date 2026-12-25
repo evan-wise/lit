@@ -229,11 +229,12 @@ export class App {
       (p, kind, level, daysAgo) => {
         if (level === undefined)
           p.cards = p.cards.filter(([s]) => s.kind !== kind);
-        for (const [skill, card] of p.cards)
-          if (skill.kind === kind) {
-            card.level = level;
-            card.last_day -= daysAgo;
-          }
+        const today = Math.max(...p.cards.map(([, c]) => c.last_day));
+        for (const [skill, card] of p.cards) {
+          const asked = skill.kind === kind;
+          card.level = asked ? level : 3;
+          card.last_day = asked ? today - daysAgo : today;
+        }
       },
       kind,
       level,

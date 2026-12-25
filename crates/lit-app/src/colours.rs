@@ -49,6 +49,7 @@ pub fn Colours(
                             key: "{name}",
                             class: "block",
                             style: "--front: {hex}",
+                            "data-wiggle": "paints",
                             aria_label: name,
                             aria_pressed: chosen.as_deref() == Some(hex),
                             onclick: move |_| {

@@ -75,7 +75,6 @@ const presses = () => {
   };
 
   document.addEventListener("pointerdown", (e) => {
-    rest();
     if (e.isPrimary) ours = false;
     if (e.button || !e.target.closest?.(".child")) return;
     const el = under(e.target, e.clientX, e.clientY);
@@ -121,56 +120,4 @@ const presses = () => {
     },
     { capture: true },
   );
-
-  // Every few seconds, never on a beat, something that can be pressed wiggles.
-  // Not ways out, words being read, or what a grown-up judges.
-  const QUIET =
-    '.grown-ups, [aria-label="Home"], [aria-label="Page back"], .text button, [aria-label="Rub out"], [aria-label="Not yet"], [aria-label="Yes"]';
-  /** What moves: what is drawn on it, as blocks have no room to turn. */
-  const PARTS =
-    ".disc, .frame, .peeper, .arrow, .lights, .wiz .face, .icon, .letters, .picture";
-  const shown = (el) => el.getClientRects().length > 0;
-  const any = (list) => list[Math.floor(Math.random() * list.length)];
-  let last;
-  let timer;
-  const rest = () => {
-    clearTimeout(timer);
-    timer = setTimeout(wiggle, 3500 + Math.random() * 3000);
-  };
-  const wiggle = () => {
-    rest();
-    const screen = document.querySelector(".child");
-    if (!screen || screen.closest(".calm") || still.matches || held.size)
-      return;
-    const kinds = new Map();
-    for (const el of screen.querySelectorAll(THINGS)) {
-      if (el.disabled || el.matches(QUIET) || !shown(el)) continue;
-      const kind = el.dataset.choice
-        ? "answers"
-        : el.closest(".paints, .shelf") ||
-          (el.matches(".waiting")
-            ? "waiting"
-            : el.matches('[aria-label^="Letter "]')
-              ? "windows"
-              : el);
-      kinds.set(kind, [...(kinds.get(kind) ?? []), el]);
-    }
-    // The way in comes up every other time.
-    const way = [...kinds.keys()].find((k) => k.ariaLabel === "Play");
-    const others = [...kinds.keys()].filter((k) => k !== last && k !== way);
-    const kind = way && last !== way ? way : (any(others) ?? last);
-    last = kind;
-    const all = kinds.get(kind) ?? [];
-    // Answers go together, left to right: one alone would look like a hint.
-    const now = kind === "answers" ? all : all.length ? [any(all)] : [];
-    now.forEach((el, i) => {
-      const part = [...el.querySelectorAll(PARTS)].find(shown) ?? el;
-      move(
-        part,
-        [0, -6, 5, -4, 2, 0].map((d) => `rotate(${d}deg)`),
-        { duration: 650, delay: i * 110 + Math.random() * 60 },
-      );
-    });
-  };
-  rest();
 };

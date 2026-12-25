@@ -61,6 +61,7 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
                     class: if *wrong.read() == tile { "block p{i % 4} shake" } else { "block p{i % 4}" },
                     aria_label: "{tile}",
                     "data-choice": "{tile}",
+                    "data-wiggle": "answers",
                     disabled: placed.contains(&tile.as_str()),
                     onclick: {
                         let (tile, target) = (tile.clone(), skill.target.clone());

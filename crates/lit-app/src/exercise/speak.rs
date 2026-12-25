@@ -35,8 +35,8 @@ pub fn Speak(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
                 },
                 Icon { sign: Sign::Ear }
             }
-            button { class: "block p1", aria_label: "Not yet", onclick: move |_| ondone(Outcome::Missed), Icon { sign: Sign::Later } }
-            button { class: "block p2", aria_label: "Yes", onclick: move |_| {
+            button { class: "block p1", "data-wiggle": "no", aria_label: "Not yet", onclick: move |_| ondone(Outcome::Missed), Icon { sign: Sign::Later } }
+            button { class: "block p2", "data-wiggle": "no", aria_label: "Yes", onclick: move |_| {
                 play(Sound::Right);
                 ondone(tries().right());
             }, Icon { sign: Sign::Tick } }
