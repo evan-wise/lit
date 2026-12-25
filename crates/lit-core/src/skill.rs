@@ -208,4 +208,36 @@ mod tests {
         assert!(open.iter().all(|s| s.kind == Kind::FindLetter));
         assert_eq!(open[0].target, "m");
     }
+
+    #[test]
+    fn every_kind_has_the_right_things_to_teach() {
+        let count = |kind| Skill::all().filter(|s| s.kind == kind).count();
+        for (kind, n) in [
+            (Kind::FindLetter, 26),
+            (Kind::NameLetter, 26),
+            (Kind::DrawLetter, 26),
+            (Kind::FindSound, 30),
+            (Kind::SaySound, 30),
+            (Kind::FirstSound, 25), // Nothing starts with the sound of `x`.
+            (Kind::FindWord, 12),
+            (Kind::BlendWord, 46),
+            (Kind::ReadWord, 46),
+            (Kind::SayWord, 46),
+            (Kind::SpellWord, 46),
+        ] {
+            assert_eq!(count(kind), n, "{kind:?}");
+        }
+    }
+
+    /// Nothing can need something that is never taught, or that comes later.
+    #[test]
+    fn everything_can_be_reached() {
+        let all: Vec<Skill> = Skill::all().collect();
+        for s in &all {
+            for need in s.needs() {
+                assert!(all.contains(&need), "{s:?} needs {need:?}");
+                assert!(need.stage() <= s.stage(), "{s:?} needs {need:?}");
+            }
+        }
+    }
 }

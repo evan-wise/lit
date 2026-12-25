@@ -368,7 +368,119 @@ mod tests {
         };
         assert_eq!(next(0, &[0]), Some(1));
         assert_eq!(next(0, &[0, 1]), Some(2));
+        assert_eq!(next(2, &[0]), Some(3));
         assert_eq!(next(3, &[1, 2, 3]), Some(0), "back round to the start");
         assert_eq!(next(3, &[0, 1, 2, 3]), None);
+    }
+
+    /// What is said for each kind of question, before and after it.
+    #[test]
+    fn each_question_is_asked_and_answered_in_words() {
+        let said = |clips: Vec<String>| clips.join(" ");
+        for (kind, target, asked, answered) in [
+            (Kind::FindLetter, "m", "say_find name_m", "name_m"),
+            (Kind::NameLetter, "m", "say_name_it", "name_m"),
+            (Kind::DrawLetter, "m", "say_draw name_m", "name_m"),
+            (Kind::FindSound, "m", "say_find_sound sound_m", "sound_m"),
+            (Kind::FindSound, "sh", "say_find_team sound_sh", "sound_sh"),
+            (Kind::SaySound, "m", "say_say_sound", "sound_m"),
+            (
+                Kind::FirstSound,
+                "m",
+                "say_starts_with sound_m",
+                "sound_m word_moon",
+            ),
+            (Kind::FindWord, "the", "say_find_word word_the", "word_the"),
+            (
+                Kind::BlendWord,
+                "cat",
+                "say_blend slow_cat",
+                "slow_cat word_cat",
+            ),
+            (Kind::ReadWord, "cat", "say_read", "slow_cat word_cat"),
+            (Kind::SayWord, "cat", "say_read_aloud", "slow_cat word_cat"),
+            (
+                Kind::SpellWord,
+                "cat",
+                "say_spell word_cat",
+                "slow_cat word_cat",
+            ),
+        ] {
+            let skill = Skill::new(kind, target);
+            assert_eq!(said(prompt(&skill)), asked, "{skill:?}");
+            assert_eq!(said(answer(&skill)), answered, "{skill:?}");
+        }
+    }
+
+    /// A question must not give its own answer away.
+    #[test]
+    fn questions_do_not_say_their_answer() {
+        for skill in Skill::all() {
+            let hidden = match skill.kind {
+                Kind::NameLetter | Kind::SaySound | Kind::ReadWord | Kind::SayWord => true,
+                Kind::BlendWord => false,
+                _ => continue,
+            };
+            let t = &skill.target;
+            let asked = prompt(&skill);
+            assert!(!asked.contains(&format!("word_{t}")), "{skill:?}");
+            assert!(!hidden || asked.len() == 1, "{skill:?}: {asked:?}");
+        }
+    }
+
+    #[test]
+    fn new_things_are_introduced_by_name_sound_and_word() {
+        for (kind, target, said) in [
+            (
+                Kind::FindLetter,
+                "m",
+                "say_this_is name_m say_it_says sound_m word_moon",
+            ),
+            (Kind::FindSound, "sh", "say_team_says sound_sh word_ship"),
+            (Kind::FindWord, "the", "say_word_is word_the"),
+        ] {
+            assert_eq!(introduction(&Skill::new(kind, target)).join(" "), said);
+        }
+    }
+
+    /// Letters whose sound cannot be held, or is easily said wrong, say so.
+    #[test]
+    fn short_sounds_are_not_to_be_held() {
+        let clips = clips();
+        let hint = |name: &str| &clips.iter().find(|c| c.name == name).unwrap().hint;
+        for letter in "bcdghjkpqtwxy".chars() {
+            let hint = hint(&format!("sound_{letter}"));
+            assert!(!hint.contains("Hold it"), "{letter}: {hint}");
+        }
+        for letter in "aefilmnorsuvz".chars() {
+            let hint = hint(&format!("sound_{letter}"));
+            assert!(hint.contains("Hold it"), "{letter}: {hint}");
+        }
+        for (letter, trap) in [
+            ('b', "buh"),
+            ('d', "duh"),
+            ('g', "guh"),
+            ('j', "juh"),
+            ('w', "wuh"),
+            ('y', "yuh"),
+            ('r', "ruh"),
+        ] {
+            let hint = hint(&format!("sound_{letter}"));
+            assert!(hint.contains(trap), "{letter}: {hint}");
+        }
+        for (team, how) in [
+            ("sh", "hushing"),
+            ("ch", "sneeze"),
+            ("th", "tongue"),
+            ("ck", "Very short"),
+        ] {
+            let hint = hint(&format!("sound_{team}"));
+            assert!(
+                hint.contains(how) && hint.contains(letters::pictured_by(team).unwrap()),
+                "{team}: {hint}"
+            );
+        }
+        assert!(hint("word_a").contains("a cat") && hint("word_the").contains("the cat"));
+        assert!(hint("say_find").contains("follows") && !hint("say_hello").contains("follows"));
     }
 }

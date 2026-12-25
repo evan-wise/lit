@@ -230,4 +230,11 @@ mod tests {
             assert!(!sounds_out(no), "{no}");
         }
     }
+
+    #[test]
+    fn a_pressed_word_is_stretched_and_then_said() {
+        assert_eq!(saying("Mug."), ["slow_mug", "word_mug"]);
+        assert_eq!(saying("The"), ["word_the"], "not one to sound out");
+        assert_eq!(plain("Hop,"), "hop");
+    }
 }

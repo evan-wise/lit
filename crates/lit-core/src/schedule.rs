@@ -193,4 +193,41 @@ mod tests {
         c.record(Outcome::Missed, at(2, 14));
         assert_eq!(c.level, 2);
     }
+
+    #[test]
+    fn help_is_remembered() {
+        let mut tries = Tries::default();
+        assert!(!tries.helped());
+        tries.slip();
+        assert!(tries.helped());
+    }
+
+    #[test]
+    fn each_box_waits_longer_than_the_last() {
+        for (level, gap) in [(2, 1), (3, 3), (4, 7), (5, 14)] {
+            let c = Card {
+                level,
+                last_trial: 0,
+                last_day: 5,
+            };
+            assert!(!c.is_due(at(900, 5 + gap - 1)), "box {level}");
+            assert!(c.is_due(at(900, 5 + gap)), "box {level}");
+            assert_eq!(c.mastered(), level > 2, "box {level}");
+            assert!(!c.unsettled());
+        }
+        let first = Card::first(Outcome::Unaided, at(0, 0));
+        assert!(!first.is_due(at(6, 0)) && first.is_due(at(7, 0)));
+        assert_eq!(Card::first(Outcome::Helped, at(0, 0)).level, 0);
+    }
+
+    #[test]
+    fn the_top_box_is_the_last() {
+        let mut c = Card {
+            level: 5,
+            last_trial: 0,
+            last_day: 0,
+        };
+        c.record(Outcome::Unaided, at(1, 14));
+        assert_eq!(c.level, 5);
+    }
 }
