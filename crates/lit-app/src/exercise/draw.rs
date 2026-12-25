@@ -8,7 +8,7 @@ use lit_core::{
 
 use crate::{
     art::{Icon, Sign},
-    platform::say,
+    platform::{Sound, play, say},
 };
 
 fn point(e: &PointerEvent) -> Point {
@@ -46,6 +46,7 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
             return;
         };
         if reading.passes_as(letter) {
+            play(Sound::Right);
             ondone(tries().right());
         } else {
             let over = tries.write().slip();

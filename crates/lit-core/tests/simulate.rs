@@ -12,7 +12,7 @@ struct Report {
     progress: Progress,
     first_word_day: Option<i64>,
     /// The day each story opened.
-    story_days: [Option<i64>; 3],
+    story_days: [Option<i64>; STORIES.len()],
     back_to_back: usize,
 }
 
@@ -22,7 +22,7 @@ fn play(days: i64, accuracy: f32, listener: Listener) -> Report {
     let mut progress = Progress::default();
     progress.listener = listener;
     let mut first_word_day = None;
-    let mut story_days = [None; 3];
+    let mut story_days = [None; STORIES.len()];
     let mut back_to_back = 0;
     let mut last: Option<Skill> = None;
     for day in 0..days {

@@ -285,4 +285,125 @@
   <path d="M-46-92H18Q22-42 10-4Q8 26 12 44Q66 52 70 78Q70 90 56 90H-30Q-44 88-40 66Q-34 34-40 4Q-54-40-46-92Z" fill="#ffc48a"/>
   <path d="M-48-92H20L18-52H-50Z" fill="#2a6bff"/>
   <path d="M-22-8q12 10 24 2M48 90V80M32 90V80" fill="none"/></symbol>
+<symbol id="pic-hen" viewBox="-110 -110 220 220">
+  <path d="M58-22Q112-70 100-8Q92 30 62 34Z" fill="#fff"/>
+  <path d="M-62-40Q-64-98-22-98Q14-98 16-56Q44-36 70-18Q76 58 4 60Q-68 58-62-40Z" fill="#fff"/>
+  <path d="M-42-92Q-58-112-34-108Q-24-124-10-108Q14-112 4-88Z" fill="#f5333f"/>
+  <path d="M-62-60L-96-46L-60-36Z" fill="#ff7d1f"/>
+  <path d="M-60-34Q-68-6-48-12Z" fill="#f5333f"/>
+  <path d="M-32-64v3" fill="none" stroke-width="14"/>
+  <path d="M6-6Q18 32 54 12M-12 60V90M20 60V90M-28 92H-2M4 92H34" fill="none"/></symbol>
+<symbol id="pic-net" viewBox="-110 -110 220 220">
+  <path d="M-40-36Q-34 78 14 84Q62 76 66-36Z" fill="#fff"/>
+  <path d="M-14-24Q-10 54 14 82M40-24Q38 54 14 82M-36 8H63M-24 44H52" fill="none" stroke-width="6"/>
+  <path d="M60-52L96-96" fill="none" stroke-width="20"/>
+  <ellipse cx="13" cy="-38" rx="56" ry="19" fill="#2cc4f2"/></symbol>
+<symbol id="pic-jet" viewBox="-110 -110 220 220">
+  <path d="M-58-8L-96-58H-68L-26-14Z" fill="#f5333f"/>
+  <path d="M-92 10Q-88-20-40-22H34Q82-20 100 12Q84 32 30 32H-62Q-88 32-92 10Z" fill="#fff"/>
+  <path d="M-14 12L-52 76H-22L38 12Z" fill="#f5333f"/>
+  <path d="M46-20Q58 4 86-2Q70-18 46-20Z" fill="#2cc4f2"/>
+  <path d="M-44-2h3M-16-2h3M12-2h3" fill="none" stroke-width="14"/></symbol>
+<symbol id="pic-van" viewBox="-110 -110 220 220">
+  <path d="M-98 46V-46Q-98-62-82-62H34Q48-62 56-50L78-14L96-6Q102-2 102 8V46Z" fill="#f5333f"/>
+  <path d="M8-42H32Q38-42 42-36L56-12H8Z" fill="#2cc4f2"/>
+  <path d="M-8-62V46M-98 14H-8M18 8H30" fill="none"/>
+  <circle cx="-54" cy="48" r="24" fill="#b9c0dc"/>
+  <circle cx="54" cy="48" r="24" fill="#b9c0dc"/>
+  <path d="M-54 48v1M54 48v1" fill="none" stroke-width="14"/></symbol>
+<symbol id="pic-tub" viewBox="-110 -110 220 220">
+  <path d="M-62 74L-74 92M62 74L74 92" fill="none" stroke-width="14"/>
+  <circle cx="-44" cy="-18" r="24" fill="#cfe6ff"/>
+  <circle cx="36" cy="-20" r="26" fill="#cfe6ff"/>
+  <circle cx="-4" cy="-34" r="30" fill="#cfe6ff"/>
+  <path d="M-90 2H90Q88 78 52 78H-52Q-88 78-90 2Z" fill="#fff"/>
+  <path d="M-100 0H100" fill="none" stroke-width="16"/>
+  <circle cx="52" cy="-76" r="9" fill="#cfe6ff"/>
+  <circle cx="-46" cy="-70" r="7" fill="#cfe6ff"/></symbol>
+<symbol id="pic-rat" viewBox="-110 -110 220 220">
+  <path d="M52 56Q104 60 96 14Q92-10 74-2" fill="none" stroke="#1a1150" stroke-width="20"/>
+  <path d="M52 56Q104 60 96 14Q92-10 74-2" fill="none" stroke="#ffb3d6" stroke-width="7"/>
+  <path d="M-94 34Q-70-24-18-22Q62-24 66 38Q66 66 40 66H-52Q-84 60-94 34Z" fill="#b9c0dc"/>
+  <circle cx="-24" cy="-24" r="28" fill="#ffb3d6"/>
+  <path d="M-52 16v3" fill="none" stroke-width="14"/>
+  <circle cx="-93" cy="34" r="8" fill="#ff7ab8"/>
+  <path d="M-66 40L-88 54M-60 48L-74 66M-36 68v10M34 68v10" fill="none" stroke-width="7"/></symbol>
+<symbol id="pic-wig" viewBox="-110 -110 220 220">
+  <path d="M0-88Q86-92 88-8Q92 40 70 88Q56 96 44 82Q56 30 42-16Q6-10-14-36Q-30-10-44-6Q-56 40-44 82Q-58 96-70 88Q-94 40-88-8Q-84-90 0-88Z" fill="#8247f5"/>
+  <path d="M-14-36Q-20-54-10-66M-70 10Q-74 40-62 66M68 4Q74 40 62 66M34-60Q62-50 66-24" fill="none" stroke-width="7"/></symbol>
+<symbol id="pic-bag" viewBox="-110 -110 220 220">
+  <path d="M-38-30V-52Q-38-90 0-90Q38-90 38-52V-30" fill="none" stroke-width="15"/>
+  <path d="M-72-40H72L84 74Q84 88 70 88H-70Q-84 88-84 74Z" fill="#ff7d1f"/>
+  <path d="M-72-40H72L75-10H-75Z" fill="#ffd21f"/>
+  <path d="M-38-26v3M38-26v3" fill="none" stroke-width="14"/></symbol>
+<symbol id="pic-rug" viewBox="-110 -110 220 220">
+  <path d="M-66-42L-80-56M-40-42L-46-58M-14-42V-58M14-42V-58M40-42L46-58M66-42L80-56M-88 54L-98 70M-58 54L-64 72M-20 54L-22 72M20 54L22 72M58 54L64 72M88 54L98 70" fill="none" stroke-width="7"/>
+  <path d="M-72-42H72L96 54H-96Z" fill="#f5333f"/>
+  <path d="M-58-26H58L72 38H-72Z" fill="#ffd21f"/>
+  <path d="M0-18L36 6L0 30L-36 6Z" fill="#2a6bff"/></symbol>
+<symbol id="pic-jug" viewBox="-110 -110 220 220">
+  <path d="M50-36Q96-44 94 2Q90 44 48 44" fill="none" stroke-width="16"/>
+  <path d="M-62-84L-44-62Q-34-30-52-4Q-70 28-58 66Q-52 88-30 88H32Q54 88 58 66Q70 28 52-4Q36-34 48-84Z" fill="#fff"/>
+  <path d="M-58 16H60Q66 40 58 66Q54 88 32 88H-30Q-52 88-58 66Q-66 40-58 16Z" fill="#2cc4f2"/></symbol>
+<symbol id="pic-box" viewBox="-110 -110 220 220">
+  <path d="M-74-28L0-52L74-28L0-2Z" fill="#8a4b2a"/>
+  <path d="M-74-28L0-2V90L-74 60Z" fill="#ffc48a"/>
+  <path d="M74-28L0-2V90L74 60Z" fill="#ff7d1f"/>
+  <path d="M-74-28L-102-54L-30-80L0-52Z" fill="#ffc48a"/>
+  <path d="M74-28L102-54L30-80L0-52Z" fill="#ffc48a"/></symbol>
+<symbol id="pic-ship" viewBox="-110 -110 220 220">
+  <path d="M22-34V-88H54V-34Z" fill="#f5333f"/>
+  <path d="M22-70H54" fill="none"/>
+  <path d="M-58 14V-34H64V14Z" fill="#fff"/>
+  <path d="M-34-10h3M0-10h3M34-10h3" fill="none" stroke-width="15"/>
+  <path d="M-100 12H100L74 66H-70Z" fill="#2a6bff"/>
+  <path d="M-104 76q17-18 35 0t35 0t35 0t35 0t35 0t33 0V92H-104Z" fill="#2cc4f2"/></symbol>
+<symbol id="pic-dish" viewBox="-110 -110 220 220">
+  <ellipse cx="0" cy="10" rx="98" ry="58" fill="#fff"/>
+  <ellipse cx="0" cy="4" rx="60" ry="32" fill="#cfe6ff"/>
+  <path d="M-80 26Q-58 50-24 57" fill="none" stroke="#2a6bff"/></symbol>
+<symbol id="pic-duck" viewBox="-110 -110 220 220">
+  <path d="M-34-24Q-12 6 44-10Q78-20 98-38Q104 60 24 70Q-62 74-62 20Q-62-4-46-22Z" fill="#ffd21f"/>
+  <circle cx="-32" cy="-48" r="40" fill="#ffd21f"/>
+  <path d="M-66-50Q-92-54-104-38Q-88-26-62-30Z" fill="#ff7d1f"/>
+  <path d="M-38-58v3" fill="none" stroke-width="14"/>
+  <path d="M6 20Q26 50 64 18M-104 80q17-16 35 0t35 0t35 0t35 0t35 0t33 0" fill="none"/></symbol>
+<symbol id="pic-sock" viewBox="-110 -110 220 220">
+  <path d="M-22-92H46V10Q46 30 30 44L-20 82Q-54 100-76 72Q-94 42-62 22L-22-4Z" fill="#f5333f"/>
+  <path d="M-22-92H46V-62H-22Z" fill="#fff"/>
+  <path d="M-76 72Q-94 42-62 22L-34 70Q-44 90-56 88Q-68 84-76 72Z" fill="#ffd21f"/>
+  <path d="M-20-36H44M-20-12H44" fill="none" stroke="#fff"/></symbol>
+<symbol id="pic-lock" viewBox="-110 -110 220 220">
+  <path d="M-42-14V-44Q-42-88 0-88Q42-88 42-44V-14" fill="none" stroke="#1a1150" stroke-width="34"/>
+  <path d="M-42-10V-44Q-42-88 0-88Q42-88 42-44V-10" fill="none" stroke="#b9c0dc" stroke-width="16"/>
+  <rect x="-70" y="-18" width="140" height="106" rx="20" fill="#ffd21f"/>
+  <circle cx="0" cy="24" r="13" fill="#1a1150"/>
+  <path d="M0 26V54" fill="none" stroke-width="13"/></symbol>
+<symbol id="pic-chick" viewBox="-110 -110 220 220">
+  <path d="M-6-86Q-14-104 2-102M8-86Q14-104 26-94" fill="none"/>
+  <circle cx="4" cy="-24" r="62" fill="#ffd21f"/>
+  <path d="M-22-32v3M30-32v3" fill="none" stroke-width="14"/>
+  <path d="M-12-14L4-22L20-14L4 2Z" fill="#ff7d1f"/>
+  <path d="M-76 10L-52 32L-28 10L-4 34L20 10L44 34L66 12L82 14Q84 88 4 90Q-76 88-76 10Z" fill="#fff"/></symbol>
+<symbol id="pic-chin" viewBox="-110 -110 220 220">
+  <path d="M-66-88H66V-6Q64 34 32 52Q0 72-32 52Q-64 34-66-6Z" fill="#ffc48a"/>
+  <path d="M-32-64v3M32-64v3" fill="none" stroke-width="14"/>
+  <path d="M0-52Q14-30-4-28" fill="none"/>
+  <path d="M-34-8Q0 22 34-8Z" fill="#f5333f"/>
+  <path d="M-12 42Q0 50 12 42" fill="none"/>
+  <path d="M96 96L44 66M44 66L74 60M44 66L58 94" fill="none" stroke="#f5333f" stroke-width="15"/></symbol>
+<symbol id="pic-moth" viewBox="-110 -110 220 220">
+  <path d="M-10-14Q-40-86-94-64Q-108-14-56 14Q-88 30-70 66Q-34 78-10 24Z" fill="#8a4b2a"/>
+  <path d="M10-14Q40-86 94-64Q108-14 56 14Q88 30 70 66Q34 78 10 24Z" fill="#8a4b2a"/>
+  <circle cx="-62" cy="-34" r="15" fill="#ffd21f"/>
+  <circle cx="62" cy="-34" r="15" fill="#ffd21f"/>
+  <path d="M-6-42Q-10-84-34-94M6-42Q10-84 34-94" fill="none"/>
+  <path d="M0-44Q20-40 16 0Q14 62 0 72Q-14 62-16 0Q-20-40 0-44Z" fill="#fff"/>
+  <path d="M-14 10H14M-12 34H12" fill="none"/></symbol>
+<symbol id="pic-path" viewBox="-110 -110 220 220">
+  <path d="M-102-8Q-50-74 6-30Q54-70 102-14V92H-102Z" fill="#17b26a"/>
+  <path d="M16-34Q-44-14 14 8Q66 34-44 92H52Q112 30 50 2Q6-16 36-36Z" fill="#ffc48a"/>
+  <path d="M-66 30V52" fill="none" stroke-width="15"/>
+  <circle cx="-66" cy="6" r="28" fill="#17b26a"/>
+  <circle cx="68" cy="-76" r="18" fill="#ffd21f"/></symbol>
 </svg>

@@ -10,7 +10,17 @@ export const PIN = "2580";
 export const QUESTIONS = 10;
 
 /** Where "Start here" is found for each stage on the Progress page. */
-export const STAGES = { letters: 0, sounds: 1, blending: 2, words: 3 };
+export const STAGES = {
+  letters: 0,
+  sounds: 1,
+  blending: 2,
+  words: 3,
+  littleWords: 4,
+  teams: 5,
+};
+
+/** A word split into sounds, as the spelling tiles are. */
+export const sounds = (word) => word.match(/sh|ch|th|ck|./g);
 
 const SPOKEN = ["NameLetter", "SaySound", "SayWord"];
 const OUTCOMES = { right: "Unaided", helped: "Helped", missed: "Missed" };
@@ -191,9 +201,10 @@ export class App {
       const tiles = await choices.evaluateAll((els) =>
         els.map((e) => e.dataset.choice),
       );
-      const bad = tiles.find((c) => !target.includes(c));
+      const bad = tiles.find((t) => !sounds(target).includes(t));
       for (let i = 0; i < slips; i++) await choice(bad).click();
-      if (how !== "missed") for (const c of target) await choice(c).click();
+      if (how !== "missed")
+        for (const s of sounds(target)) await choice(s).click();
     } else {
       const wrong = page.locator(
         `[data-kind] [data-choice]:not([disabled]):not([data-choice="${target}"])`,

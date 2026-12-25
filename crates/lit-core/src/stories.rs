@@ -1,10 +1,12 @@
-//! Stories a child can read alone with three-letter words.
+//! Stories a child can read alone with short words.
 //!
-//! Every word is either sounded out letter by letter or one of a few named
-//! exceptions, and a test enforces it. Each story opens once its letters are known
+//! Every word is either sounded out or one of a few named
+//! exceptions, and a test enforces it. Each story opens once its sounds are known
 //! (`Progress::can_read`).
 
 use std::collections::BTreeSet;
+
+use crate::words;
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Story {
@@ -20,7 +22,7 @@ pub const TAUGHT_WHOLE: [&str; 6] = ["the", "a", "is", "he", "i", "has"];
 /// Children know Wiz by sight, so his name does not hold a story back.
 const FAMILIAR: &str = "wiz";
 
-pub const STORIES: [Story; 3] = [
+pub const STORIES: [Story; 7] = [
     Story {
         id: "mug",
         title: "Wiz in a Mug",
@@ -57,19 +59,68 @@ pub const STORIES: [Story; 3] = [
             "Wiz and the dog nap in the bed.",
         ],
     },
+    Story {
+        id: "rug",
+        title: "The Bug on the Rug",
+        pages: &[
+            "A bug sat on a rug.",
+            "A rat sat on the rug.",
+            "A cat sat on the rug.",
+            "A dog sat on the rug.",
+            "Get up! It is a big pig!",
+            "The bug sat on the pig.",
+        ],
+    },
+    Story {
+        id: "van",
+        title: "The Red Van",
+        pages: &[
+            "The hen has a red van.",
+            "The hen got a big box.",
+            "The van ran and ran.",
+            "The van hit a log!",
+            "Pop! It is jam!",
+            "Wiz and the hen had jam.",
+        ],
+    },
+    Story {
+        id: "sock",
+        title: "The Duck and the Sock",
+        pages: &[
+            "The duck has a red sock.",
+            "It is not on a leg!",
+            "Wiz can tug it. Tug, tug, tug!",
+            "Pop! The sock is on Wiz.",
+            "It is hot in the sock.",
+            "Wiz can nap in it.",
+        ],
+    },
+    Story {
+        id: "ship",
+        title: "The Ship and the Fish",
+        pages: &[
+            "Wiz is on a ship.",
+            "The ship has a big net.",
+            "A fish is in the net!",
+            "The fish is sad.",
+            "Wiz cut the net.",
+            "The fish got a hug.",
+        ],
+    },
 ];
 
-/// Can this word be read with one usual sound per letter?
+/// Can this word be read with one usual sound for each letter or team of letters?
 pub fn sounds_out(word: &str) -> bool {
-    let w = word.as_bytes();
-    let vowel = |b: &u8| b"aeiou".contains(b);
-    let vowels = w.iter().filter(|b| vowel(b)).count();
+    let w = words::sounds(word);
+    let vowel = |s: &str| ["a", "e", "i", "o", "u"].contains(&s);
+    let vowels = w.iter().filter(|s| vowel(s)).count();
     let doubled = w.windows(2).any(|p| p[0] == p[1]);
     // One short vowel, closed by a consonant that does not change its sound.
     (2..=3).contains(&w.len())
         && vowels == 1
         && !doubled
-        && w.last().is_some_and(|b| !vowel(b) && !b"rwy".contains(b))
+        && w.last()
+            .is_some_and(|s| !vowel(s) && !["r", "w", "y"].contains(s))
 }
 
 pub fn words(story: &Story) -> impl Iterator<Item = String> {
@@ -115,11 +166,15 @@ pub fn saying(word: &str) -> Vec<String> {
     }
 }
 
-/// The letters whose sounds a child needs before reading this alone.
-pub fn letters(story: &Story) -> BTreeSet<char> {
+/// The letters, and teams of letters, whose sounds a child needs before reading this
+/// alone.
+pub fn sounds(story: &Story) -> BTreeSet<String> {
     words(story)
         .filter(|w| w != FAMILIAR && !TAUGHT_WHOLE.contains(&w.as_str()))
-        .flat_map(|w| w.chars().collect::<Vec<_>>())
+        .flat_map(|w| {
+            let sounds = words::sounds(&w).into_iter();
+            sounds.map(str::to_owned).collect::<Vec<_>>()
+        })
         .collect()
 }
 
@@ -138,14 +193,22 @@ mod tests {
     }
 
     #[test]
-    fn stories_need_only_some_of_the_letters() {
+    fn stories_need_only_some_of_the_sounds() {
         let needs: Vec<String> = STORIES
             .iter()
-            .map(|s| letters(s).into_iter().collect())
+            .map(|s| sounds(s).into_iter().collect())
             .collect();
         assert_eq!(
             needs,
-            ["acdeghimnopstu", "abdefghinoprstu", "abcdeghinoptuw"]
+            [
+                "acdeghimnopstu",
+                "abdefghinoprstu",
+                "abcdeghinoptuw",
+                "abcdeginoprstu",
+                "abdeghijlmnoprtvx",
+                "acckdeghilnoprstu",
+                "abcdefghinopsshtu"
+            ]
         );
     }
 
@@ -160,7 +223,7 @@ mod tests {
 
     #[test]
     fn the_rule_is_strict() {
-        for ok in ["cat", "in", "wiz", "web"] {
+        for ok in ["cat", "in", "wiz", "web", "ship", "neck"] {
             assert!(sounds_out(ok), "{ok}");
         }
         for no in ["the", "to", "car", "saw", "egg", "frog", "she"] {

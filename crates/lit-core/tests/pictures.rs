@@ -2,7 +2,11 @@
 
 use std::collections::HashSet;
 
-use lit_core::{family::Hair, letters::LETTERS, words::WORDS};
+use lit_core::{
+    family::Hair,
+    letters::{LETTERS, TEAMS},
+    words::{TEAM_WORDS, WORDS},
+};
 
 #[test]
 fn every_word_has_exactly_one_picture() {
@@ -17,7 +21,8 @@ fn every_word_has_exactly_one_picture() {
     let wanted: HashSet<&str> = LETTERS
         .iter()
         .map(|l| l.keyword)
-        .chain(WORDS.iter().map(|w| w.text))
+        .chain(TEAMS.iter().map(|t| t.keyword))
+        .chain(WORDS.iter().chain(&TEAM_WORDS).map(|w| w.text))
         .collect();
     assert_eq!(unique, wanted);
 }

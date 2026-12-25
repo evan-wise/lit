@@ -18,6 +18,11 @@ pub const BREAK_SECS: i64 = 60 * 60;
 /// Words a child must read reliably before stories open.
 const WORDS_BEFORE_STORIES: usize = 3;
 
+/// Words a child must read reliably before the ones learned by sight, and before
+/// teams of letters. Learning by sight too soon invites guessing.
+const WORDS_BEFORE_LITTLE_WORDS: usize = 3;
+const WORDS_BEFORE_TEAMS: usize = 8;
+
 /// How many past answers to keep. Devices give all children together a few
 /// megabytes, and each answer takes about a hundred bytes.
 const ANSWERS_KEPT: usize = 2000;
@@ -89,6 +94,9 @@ pub struct Progress {
     /// A grown-up has opened every story early.
     #[serde(default)]
     pub all_stories: bool,
+    /// Fewer things move, and nothing but the voice makes a sound.
+    #[serde(default)]
+    pub calm: bool,
     /// The child's first initial, taught first because it matters most to them.
     pub initial: Option<char>,
     cards: Vec<(Skill, Card)>,
@@ -103,6 +111,7 @@ impl Default for Progress {
             version: SAVE_VERSION,
             listener: Listener::default(),
             all_stories: false,
+            calm: false,
             initial: None,
             cards: Vec::new(),
             history: Vec::new(),
@@ -133,24 +142,36 @@ impl Progress {
             .is_some_and(|c| !c.unsettled())
     }
 
+    /// How many words the child reads reliably within a sitting.
+    fn words_read(&self) -> usize {
+        self.cards
+            .iter()
+            .filter(|(s, c)| s.kind == Kind::ReadWord && !c.unsettled())
+            .count()
+    }
+
+    /// Whether the child has read enough to begin this stage.
+    fn ready_for(&self, stage: Stage) -> bool {
+        match stage {
+            Stage::LittleWords => self.words_read() >= WORDS_BEFORE_LITTLE_WORDS,
+            Stage::Teams => self.words_read() >= WORDS_BEFORE_TEAMS,
+            _ => true,
+        }
+    }
+
     /// The child knows every sound in this story and has begun to read words.
     pub fn can_read(&self, story: &Story) -> bool {
         let settled = |s: &Skill| self.card(s).is_some_and(|c| !c.unsettled());
-        let read = self
-            .cards
-            .iter()
-            .filter(|(s, c)| s.kind == Kind::ReadWord && !c.unsettled())
-            .count();
         self.all_stories
-            || read >= WORDS_BEFORE_STORIES
-                && stories::letters(story)
+            || self.words_read() >= WORDS_BEFORE_STORIES
+                && stories::sounds(story)
                     .into_iter()
                     .all(|c| settled(&Skill::new(Kind::FindSound, c)))
     }
 
     /// Skills in a stage that are mastered, and how many there are in all.
     pub fn mastered(&self, stage: Stage) -> (usize, usize) {
-        let all: Vec<_> = Skill::all().filter(|s| s.kind.stage() == stage).collect();
+        let all: Vec<_> = Skill::all().filter(|s| s.stage() == stage).collect();
         let done = all
             .iter()
             .filter(|s| self.card(s).is_some_and(Card::mastered))
@@ -188,6 +209,7 @@ impl Progress {
         *self = Self {
             listener: self.listener,
             all_stories: self.all_stories,
+            calm: self.calm,
             initial: self.initial,
             ..Self::default()
         };
@@ -200,7 +222,7 @@ impl Progress {
             last_trial: self.trial,
             last_day: clock.day(),
         };
-        for skill in Skill::all().filter(|s| s.kind.stage() < stage) {
+        for skill in Skill::all().filter(|s| s.stage() < stage) {
             if self.card(&skill).is_none() {
                 self.cards.push((skill, known));
             }
@@ -313,8 +335,13 @@ impl Progress {
         if learning >= MAX_UNSETTLED {
             return None;
         }
-        let open =
-            |s: &Skill| self.allowed(s) && self.card(s).is_none() && s.needs().iter().all(settled);
+        let stages = Stage::ALL.map(|stage| (stage, self.ready_for(stage)));
+        let open = |s: &Skill| {
+            self.allowed(s)
+                && self.card(s).is_none()
+                && stages.contains(&(s.stage(), true))
+                && s.needs().iter().all(settled)
+        };
         let initial = self
             .initial
             .map(|c| Skill::new(Kind::FindLetter, c))

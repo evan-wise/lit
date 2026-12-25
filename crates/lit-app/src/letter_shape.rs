@@ -32,10 +32,13 @@ pub fn LetterShape(text: String, #[props(default)] bold: bool) -> Element {
             pointer_events: "none",
             for class in layers.iter().copied() {
                 g { class,
-                    for (ch , shift) in placed.iter().copied() {
+                    for (i , (ch , shift)) in placed.iter().copied().enumerate() {
                         g { transform: "translate({shift} 0)",
-                            for d in strokes::paths(ch) {
-                                path { d }
+                            // Apart from the place, so that it can move by itself.
+                            g { class: "one", style: "--i: {i}",
+                                for d in strokes::paths(ch) {
+                                    path { d }
+                                }
                             }
                         }
                     }

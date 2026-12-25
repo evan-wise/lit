@@ -3,11 +3,11 @@
 use fastrand::Rng;
 
 use crate::{
-    letters::{LETTERS, confusable},
+    letters::{LETTERS, TEAMS, confusable, is_team},
     progress::Progress,
     schedule::Card,
     skill::{Kind, Skill},
-    words::WORDS,
+    words::{self, LITTLE_WORDS, TEAM_WORDS, WORDS, has_team, look_alike},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,7 +16,7 @@ pub struct Exercise {
     /// Letters or words to pick from, in display order. Empty when the child
     /// draws or speaks instead. For spelling, these are the letter tiles.
     pub choices: Vec<String>,
-    /// Show and name the letter before asking about it.
+    /// Show and say the letter, team or little word before asking about it.
     pub introduce: bool,
     /// Draw over the letter, rather than from memory. Until a letter has been
     /// drawn well a couple of times, and again if a miss
@@ -46,6 +46,8 @@ impl Exercise {
             Others::Distinct
         };
         let mut choices = match skill.kind {
+            Kind::FindSound if is_team(&skill.target) => team_choices(&skill.target, rng),
+            Kind::FindWord => little_choices(&skill.target, others, rng),
             Kind::FindLetter | Kind::FindSound | Kind::FirstSound => {
                 letter_choices(&skill, others, rng)
             }
@@ -55,7 +57,9 @@ impl Exercise {
         };
         rng.shuffle(&mut choices);
         Self {
-            introduce: skill.kind == Kind::FindLetter && card.is_none(),
+            introduce: card.is_none()
+                && (matches!(skill.kind, Kind::FindLetter | Kind::FindWord)
+                    || skill.kind == Kind::FindSound && is_team(&skill.target)),
             trace: skill.kind == Kind::DrawLetter && card.is_none_or(Card::unsettled),
             skill,
             choices,
@@ -88,25 +92,50 @@ fn letter_choices(skill: &Skill, like: Others, rng: &mut Rng) -> Vec<String> {
         .collect()
 }
 
+/// The other teams. Single letters would give it away.
+fn team_choices(target: &str, rng: &mut Rng) -> Vec<String> {
+    let mut others: Vec<&str> = TEAMS.iter().map(|t| t.text).collect();
+    others.retain(|t| *t != target);
+    rng.shuffle(&mut others);
+    offer(target, others)
+}
+
+fn little_choices(target: &str, like: Others, rng: &mut Rng) -> Vec<String> {
+    let others = LITTLE_WORDS.into_iter().filter(|w| *w != target);
+    offer(target, by_likeness(target, others.collect(), like, rng))
+}
+
 fn word_choices(target: &str, like: Others, rng: &mut Rng) -> Vec<String> {
+    // Words with teams only turn up beside others once the child is learning them.
+    let teams: &[words::Word] = if has_team(target) { &TEAM_WORDS } else { &[] };
+    let others = WORDS.iter().chain(teams).map(|w| w.text);
+    let others = others.filter(|w| *w != target && !look_alike(w, target));
+    offer(target, by_likeness(target, others.collect(), like, rng))
+}
+
+fn by_likeness<'a>(
+    target: &str,
+    mut others: Vec<&'a str>,
+    like: Others,
+    rng: &mut Rng,
+) -> Vec<&'a str> {
     let shared = |w: &str| {
         w.bytes()
             .zip(target.bytes())
             .filter(|(a, b)| a == b)
             .count()
     };
-    let mut others: Vec<&str> = WORDS
-        .iter()
-        .map(|w| w.text)
-        .filter(|w| *w != target)
-        .collect();
     rng.shuffle(&mut others);
     // Early on, the first letter alone gives it away. Later, near misses such as
     // "cat" and "hat" mean the whole word has to be read.
     others.sort_by_key(|w| match like {
         Others::Distinct => shared(w),
-        Others::Alike => 3 - shared(w),
+        Others::Alike => target.len() - shared(w),
     });
+    others
+}
+
+fn offer(target: &str, others: Vec<&str>) -> Vec<String> {
     std::iter::once(target)
         .chain(others.into_iter().take(CHOICES - 1))
         .map(str::to_owned)
@@ -122,10 +151,9 @@ fn tiles(word: &str, rng: &mut Rng) -> Vec<String> {
         })
         .collect();
     rng.shuffle(&mut spare);
-    word.chars()
-        .chain(spare.into_iter().take(SPARE_TILES))
-        .map(String::from)
-        .collect()
+    let spare = spare.into_iter().take(SPARE_TILES).map(String::from);
+    let word = words::sounds(word).into_iter().map(str::to_owned);
+    word.chain(spare).collect()
 }
 
 #[cfg(test)]
@@ -149,8 +177,8 @@ mod tests {
                 k if k.spoken() || k == Kind::DrawLetter => assert!(e.choices.is_empty()),
                 Kind::SpellWord => {
                     assert_eq!(e.choices.len(), 5, "{e:?}");
-                    for c in e.skill.target.chars() {
-                        assert!(e.choices.contains(&c.to_string()));
+                    for s in words::sounds(&e.skill.target) {
+                        assert!(e.choices.contains(&s.to_owned()));
                     }
                 }
                 _ => {
@@ -170,6 +198,28 @@ mod tests {
                 let c = letter_choices(&c_sound, like, &mut rng);
                 assert!(!c.contains(&"k".into()) && !c.contains(&"q".into()));
             }
+        }
+    }
+
+    #[test]
+    fn pictures_that_look_alike_are_never_offered_together() {
+        let mut rng = Rng::with_seed(1);
+        for like in [Others::Distinct, Others::Alike] {
+            for _ in 0..100 {
+                assert!(!word_choices("cup", like, &mut rng).contains(&"jug".into()));
+                let duck = word_choices("duck", like, &mut rng);
+                assert!(!duck.contains(&"hen".into()) && !duck.contains(&"chick".into()));
+            }
+        }
+    }
+
+    #[test]
+    fn a_team_is_one_tile_and_its_letters_are_not_spare() {
+        let mut rng = Rng::with_seed(1);
+        for _ in 0..100 {
+            let t = tiles("duck", &mut rng);
+            assert!(t.contains(&"ck".into()));
+            assert!(!t.iter().any(|t| ["c", "k", "q"].contains(&t.as_str())));
         }
     }
 

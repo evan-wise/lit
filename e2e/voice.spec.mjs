@@ -86,7 +86,7 @@ test("a recording takes the place of the built-in clip until it is removed", asy
     await app.shot("Voice-taken");
     await app.button("Keep").click();
     await shown(app, "Which color do you like best?");
-    await expect(page.getByText("1 of 220 recorded")).toBeVisible();
+    await expect(page.getByText("1 of 315 recorded")).toBeVisible();
 
     // With a keyboard, the one main button does it all.
     await page.keyboard.press("Space");
@@ -108,7 +108,7 @@ test("a recording takes the place of the built-in clip until it is removed", asy
   await app.grownUps(app.erase);
   await app.grownUps(async () => {
     await app.open(VOICE);
-    await expect(page.getByText("2 of 220 recorded")).toBeVisible();
+    await expect(page.getByText("2 of 315 recorded")).toBeVisible();
 
     // Back to the built-in voice for one clip.
     await app.button("Go on recording your voice").click();
@@ -117,7 +117,7 @@ test("a recording takes the place of the built-in clip until it is removed", asy
     await app.shot("Voice-contents");
     await app.button("Which color do you like best? recorded").click();
     await app.button("Use the built-in voice").click();
-    await expect(page.getByText("1 of 220 recorded")).toBeVisible();
+    await expect(page.getByText("1 of 315 recorded")).toBeVisible();
     await back(app);
   });
   expect(await voiceOfPalette(app)).toBe("built-in");
@@ -214,7 +214,7 @@ test("hiding the app lets the microphone go, and recording still works after", a
     await page.getByText("Nothing was heard").waitFor();
     await recordOne(app);
     await app.button("Keep").click();
-    await expect(page.getByText("1 of 220 recorded")).toBeVisible();
+    await expect(page.getByText("1 of 315 recorded")).toBeVisible();
     await back(app);
   });
 });
@@ -238,7 +238,7 @@ test("a recording that cannot be saved is not lost without a word", async ({
     await app.button("Keep").click();
     await page.getByText("That could not be saved").waitFor();
     await app.button("Keep").click();
-    await expect(page.getByText("1 of 220 recorded")).toBeVisible();
+    await expect(page.getByText("1 of 315 recorded")).toBeVisible();
     await back(app);
   });
 });

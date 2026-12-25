@@ -1,4 +1,4 @@
-import { QUESTIONS, TALL, expect, test } from "./app.mjs";
+import { QUESTIONS, STAGES, TALL, expect, test } from "./app.mjs";
 
 // Many questions are asked here, and waiting for each to stop moving takes most of
 // the time. The other tests play with everything moving.
@@ -13,6 +13,7 @@ const KINDS = {
   FindSound: "sounds",
   SaySound: "sounds",
   FirstSound: "sounds",
+  FindWord: "littleWords",
   BlendWord: "blending",
   ReadWord: "words",
   SayWord: "words",
@@ -78,11 +79,11 @@ test.describe("on a very small phone", () => {
     { width: 320, height: 568 },
     { width: 568, height: 320 },
   ])
-    test(`everything fits ${viewport.width} across`, async ({ app, page }) => {
-      await page.setViewportSize(viewport);
-      const seen = new Set();
-      for (const stage of ["letters", "sounds", "blending", "words"]) {
-        await app.grownUps(app.erase, app.startAt(stage));
+    for (const stage of Object.keys(STAGES))
+      test(`${stage} fit ${viewport.width} across`, async ({ app, page }) => {
+        await page.setViewportSize(viewport);
+        const seen = new Set();
+        await app.grownUps(app.startAt(stage));
         await app.button("Play").click();
         for (let i = 0; i < QUESTIONS; i++) {
           const { kind } = await app.question();
@@ -93,9 +94,8 @@ test.describe("on a very small phone", () => {
           }
           await app.answer("right");
         }
-      }
-      expect(seen.size).toBeGreaterThan(6);
-    });
+        expect(seen.size).toBeGreaterThan(1);
+      });
 });
 
 test("the question is said, and said again when asked", async ({

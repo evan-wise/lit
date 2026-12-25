@@ -3,8 +3,10 @@
 //! All of it goes through the web view, which every Dioxus target has, so the
 //! rest of the app does not know which platform it is on.
 
+mod sounds;
 mod voice;
 
+pub use sounds::*;
 pub use voice::*;
 
 use std::collections::HashMap;
@@ -14,6 +16,12 @@ use lit_core::{family::Family, progress::Clock};
 use web_time::{SystemTime, UNIX_EPOCH};
 
 use crate::players::{self, FAMILY_KEY, Player};
+
+/// Stops pinches and long presses from upsetting the page. Once, at the start.
+pub fn steady_the_page() {
+    let script = include_str!("platform/touch.js");
+    document::eval(&format!("{script}\ntouch();"));
+}
 
 /// Lets something be seen before moving on.
 pub async fn wait(ms: u32) {

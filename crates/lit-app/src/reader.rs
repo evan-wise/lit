@@ -7,7 +7,7 @@ use crate::{
     art::{HomeButton, Icon, Mood, Scraps, Sign},
     exercise::Onward,
     letter_shape::{LetterShape, Lettering},
-    platform::say,
+    platform::{Sound, play, say},
     scenes::Scene,
     strip::Strip,
 };
@@ -19,6 +19,7 @@ pub fn Shelf(
     onopen: EventHandler<&'static Story>,
     onhome: EventHandler<()>,
 ) -> Element {
+    let many = if stories.len() > 3 { "many" } else { "" };
     rsx! {
         div { class: "child desk",
             Strip { folds: 4, mood: Mood::Happy, onhear: {
@@ -28,13 +29,16 @@ pub fn Shelf(
                 HomeButton { class: "small", onpress: onhome }
             }
             div { class: "main",
-                div { class: "blocks shelf",
+                div { class: "blocks shelf {many}",
                     for (i , story) in stories.into_iter().enumerate() {
                         button {
                             key: "{story.id}",
-                            class: "block p{i}",
+                            class: "block p{i % 4}",
                             aria_label: story.title,
-                            onclick: move |_| onopen(story),
+                            onclick: move |_| {
+                                play(Sound::Page);
+                                onopen(story);
+                            },
                             div { class: "frame", Scene { story: story.id, page: 0 } }
                             Lettering { text: story.title }
                         }
@@ -79,7 +83,10 @@ pub fn Reader(
                     }
                     Onward { onpress: move |()| ondone(()) }
                 } else {
-                    Scene { story: story.id, page: page() }
+                    // A new key brings each page in afresh.
+                    for at in [page()] {
+                        Scene { key: "{at}", story: story.id, page: at }
+                    }
                     p { class: "text",
                         for (n , sentence) in sentences(story.pages[page()]).into_iter().enumerate() {
                             span { key: "{page()}-{n}",
@@ -105,6 +112,7 @@ pub fn Reader(
                                 onclick: move |_| {
                                     pressed.set(None);
                                     page -= 1;
+                                    play(Sound::Page);
                                 },
                                 Icon { sign: Sign::Back }
                             }
@@ -115,7 +123,9 @@ pub fn Reader(
                             onclick: move |_| {
                                 pressed.set(None);
                                 page += 1;
-                                if page() == story.pages.len() {
+                                let end = page() == story.pages.len();
+                                play(if end { Sound::End } else { Sound::Page });
+                                if end {
                                     say(["say_the_end"]);
                                 }
                             },

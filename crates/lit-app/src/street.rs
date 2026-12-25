@@ -7,7 +7,7 @@ use crate::{
     art::{Icon, Mood, Sign, Wiz},
     letter_shape::LetterShape,
     people::{GrownUpPeople, Person},
-    platform::say_goodbye,
+    platform::{Sound, play, say, say_goodbye},
     setup::ChildTag,
 };
 
@@ -134,6 +134,7 @@ pub fn Street(
     let press = move |()| {
         if open {
             entering.set(true);
+            play(Sound::Door);
         } else {
             say_goodbye(night);
         }
@@ -158,6 +159,8 @@ pub fn Street(
                         preserve_aspect_ratio: "xMidYMax meet",
                         if night {
                             Stars { width: plan.size.0 }
+                        } else {
+                            Clouds { width: plan.size.0 }
                         }
                         rect { x: -3000, y: plan.ground, width: 8000, height: 900, fill: "#ff5a36" }
                         rect { x: -3000, y: plan.ground, width: 8000, height: 30, fill: "#ff8a5c" }
@@ -183,7 +186,10 @@ pub fn Street(
                 },
             }
             div { class: if family.children().len() > 1 { "corner children several" } else { "corner children" },
-                button { class: "child-tag", aria_label: "{family.child().name}", onclick: move |_| waves += 1,
+                button { class: "child-tag", aria_label: "{family.child().name}", onclick: move |_| {
+                    waves += 1;
+                    play(Sound::Hop);
+                },
                     // A new key starts the hop again.
                     for n in [waves()] {
                         span { key: "{n}", class: if n > 0 { "hop" }, ChildTag { child: family.child().clone() } }
@@ -198,6 +204,7 @@ pub fn Street(
                         onclick: move |_| {
                             if !entering() {
                                 waves += 1;
+                                play(Sound::Hop);
                                 onplayas(id);
                             }
                         },
@@ -207,6 +214,24 @@ pub fn Street(
             }
             button { class: "corner grown-ups", aria_label: "Grown-ups", onclick: move |_| ongrownups(()),
                 GrownUpPeople { people: family.grown_ups().to_vec() }
+            }
+        }
+    }
+}
+
+/// Paper clouds, drifting slowly behind the houses.
+#[component]
+fn Clouds(width: f32) -> Element {
+    rsx! {
+        for (i , (y , size)) in [(120.0, 1.0), (10.0, 0.7)].into_iter().enumerate() {
+            g { transform: "translate({width * (0.34 + 0.42 * i as f32)} {y})",
+                g { class: "cloud",
+                    path {
+                        class: "paper",
+                        transform: "scale({size})",
+                        d: "M-84 34Q-118 30-112 2Q-104-24-74-18Q-62-60-20-54Q14-72 38-38Q84-46 92-8Q120 4 106 34Z",
+                    }
+                }
             }
         }
     }
@@ -270,6 +295,8 @@ fn Houses(
                         size: ((h.width - HINGE) / f32::from(h.cols) * 0.68).min(h.pitch - 32.0).min(70.0),
                         letter: LETTERS[first + usize::from(n)].ch,
                         lit: known.contains(&LETTERS[first + usize::from(n)].ch),
+                        order: known.iter().position(|&c| c == LETTERS[first + usize::from(n)].ch).unwrap_or_default(),
+                        open,
                         night,
                     }
                 }
@@ -311,25 +338,70 @@ fn Book(width: f32, height: f32) -> Element {
 }
 
 #[component]
-fn Window(x: f32, y: f32, size: f32, letter: char, lit: bool, night: bool) -> Element {
+fn Window(
+    x: f32,
+    y: f32,
+    size: f32,
+    letter: char,
+    lit: bool,
+    /// Its place among the lit ones, which light up one after another.
+    order: usize,
+    /// Whether it answers when pressed. Not while Wiz is resting.
+    open: bool,
+    night: bool,
+) -> Element {
+    let mut presses = use_signal(|| 0_u32);
+    let wait = if presses() > 0 { 0 } else { 150 + 45 * order };
     let half = size / 2.0;
     let fill = match (lit, night) {
         (false, _) => "var(--ink)",
         (true, false) => "#fff",
         (true, true) => "#ffe680",
     };
+    let shape = format!(
+        "M{} {half}V{1}A{half} {half} 0 0 1 {half} {1}V{half}Z",
+        -half,
+        -size * 0.12
+    );
+    let frame = rsx! {
+        path {
+            stroke_width: "9",
+            fill,
+            d: "{shape}",
+        }
+    };
+    let letter_in_it = rsx! {
+        svg { x: -half, y: -half * 0.98, width: size, height: size * 1.02, overflow: "visible",
+            LetterShape { text: letter }
+        }
+    };
     rsx! {
         g { transform: "translate({x} {y})",
-            path {
-                stroke_width: "9",
-                fill,
-                d: "M{-half} {half}V{-size * 0.12}A{half} {half} 0 0 1 {half} {-size * 0.12}V{half}Z",
-            }
-            if lit {
-                svg { x: -half, y: -half * 0.98, width: size, height: size * 1.02, overflow: "visible",
-                    LetterShape { text: letter }
+            if lit && open {
+                // A letter the child knows says its name and sound.
+                Spot {
+                    label: "Letter {letter}",
+                    onpress: move |()| {
+                        presses += 1;
+                        say([format!("name_{letter}"), format!("sound_{letter}")]);
+                    },
+                    // Dark until its turn to light up.
+                    path { stroke_width: "9", fill: "var(--ink)", d: "{shape}" }
+                    for n in [presses()] {
+                        g {
+                            key: "{n}",
+                            class: if n > 0 { "hop" } else { "lights" },
+                            style: "animation-delay: {wait}ms",
+                            {frame.clone()}
+                            {letter_in_it.clone()}
+                        }
+                    }
                 }
+            } else if lit {
+                {frame}
+                {letter_in_it}
             } else {
+                {frame}
                 path { style: "stroke: #4a3fa0", stroke_width: "5", d: "M0 {-size * 0.52}V{half - 6.0}M{6.0 - half} {size * 0.06}H{half - 6.0}" }
             }
         }
@@ -342,7 +414,7 @@ fn Door(height: f32, open: bool) -> Element {
     rsx! {
         rect { y: -h, width: w, height: h, fill: "#ffd21f" }
         if open {
-            path { class: "paper", d: "M{w * 0.34} {-h * 0.7}L{w * 0.8} {-h * 0.48}L{w * 0.34} {-h * 0.26}Z" }
+            path { class: "paper invite", d: "M{w * 0.34} {-h * 0.7}L{w * 0.8} {-h * 0.48}L{w * 0.34} {-h * 0.26}Z" }
             path { class: "back", d: "M0 0L{-w * 0.5} 26V{26.0 - h}L0 {-h}Z" }
             circle { cx: -w * 0.38, cy: -h * 0.42, r: 8, fill: "var(--ink)" }
         } else {

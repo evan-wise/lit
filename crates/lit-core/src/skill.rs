@@ -2,7 +2,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{letters::LETTERS, words::WORDS};
+use crate::{
+    letters::{LETTERS, TEAMS, is_team},
+    words::{LITTLE_WORDS, TEAM_WORDS, WORDS, has_team, sounds},
+};
 
 /// The stages of the path. Later stages open while earlier ones continue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -11,10 +14,21 @@ pub enum Stage {
     Sounds,
     Blending,
     Words,
+    /// Common words known by sight.
+    LittleWords,
+    /// `sh`, `ch`, `th` and `ck`, and words with them in.
+    Teams,
 }
 
 impl Stage {
-    pub const ALL: [Stage; 4] = [Self::Letters, Self::Sounds, Self::Blending, Self::Words];
+    pub const ALL: [Stage; 6] = [
+        Self::Letters,
+        Self::Sounds,
+        Self::Blending,
+        Self::Words,
+        Self::LittleWords,
+        Self::Teams,
+    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -31,6 +45,8 @@ pub enum Kind {
     SaySound,
     /// Hear a sound, tap the picture that starts with it.
     FirstSound,
+    /// Hear a little word, tap it.
+    FindWord,
     /// Hear a stretched word, tap the picture.
     BlendWord,
     /// See a word, tap the picture.
@@ -42,13 +58,14 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 10] = [
+    pub const ALL: [Kind; 11] = [
         Self::FindLetter,
         Self::NameLetter,
         Self::DrawLetter,
         Self::FindSound,
         Self::SaySound,
         Self::FirstSound,
+        Self::FindWord,
         Self::BlendWord,
         Self::ReadWord,
         Self::SayWord,
@@ -60,10 +77,12 @@ impl Kind {
         matches!(self, Self::NameLetter | Self::SaySound | Self::SayWord)
     }
 
-    pub fn stage(self) -> Stage {
+    /// Where this is first met. For one skill, ask `Skill::stage`.
+    fn stage(self) -> Stage {
         match self {
             Self::FindLetter | Self::NameLetter | Self::DrawLetter => Stage::Letters,
             Self::FindSound | Self::SaySound | Self::FirstSound => Stage::Sounds,
+            Self::FindWord => Stage::LittleWords,
             Self::BlendWord => Stage::Blending,
             Self::ReadWord | Self::SayWord | Self::SpellWord => Stage::Words,
         }
@@ -72,7 +91,7 @@ impl Kind {
     /// What must be settled, for the same letter or word, before this opens.
     fn follows(self) -> Option<Kind> {
         match self {
-            Self::FindLetter | Self::BlendWord => None,
+            Self::FindLetter | Self::FindWord | Self::BlendWord => None,
             Self::NameLetter | Self::DrawLetter | Self::FindSound => Some(Self::FindLetter),
             Self::SaySound | Self::FirstSound => Some(Self::FindSound),
             Self::ReadWord => Some(Self::BlendWord),
@@ -81,7 +100,7 @@ impl Kind {
     }
 }
 
-/// `target` is a single letter or a whole word, depending on `kind`.
+/// `target` is a letter, a team of letters or a whole word, depending on `kind`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Skill {
     pub kind: Kind,
@@ -101,15 +120,27 @@ impl Skill {
         self.target.chars().next().unwrap_or_default()
     }
 
+    pub fn stage(&self) -> Stage {
+        match self.kind.stage() {
+            Stage::LittleWords => Stage::LittleWords,
+            _ if has_team(&self.target) => Stage::Teams,
+            stage => stage,
+        }
+    }
+
     /// Skills that must be settled before this one is taught.
     pub fn needs(&self) -> Vec<Skill> {
+        let find_sound = |s: &str| Skill::new(Kind::FindSound, s);
         match self.kind.follows() {
+            // A team has no name of its own, but its letters are known apart.
+            _ if self.kind == Kind::FindSound && is_team(&self.target) => {
+                let letters = self.target.chars();
+                letters.map(|c| Skill::new(Kind::FindSound, c)).collect()
+            }
             Some(kind) => vec![Skill::new(kind, self.target.as_str())],
-            None if self.kind == Kind::BlendWord => self
-                .target
-                .chars()
-                .map(|c| Skill::new(Kind::FindSound, c))
-                .collect(),
+            None if self.kind == Kind::BlendWord => {
+                sounds(&self.target).into_iter().map(find_sound).collect()
+            }
             None => Vec::new(),
         }
     }
@@ -118,10 +149,17 @@ impl Skill {
     /// order means known letters turn into words before more letters arrive.
     pub fn all() -> impl Iterator<Item = Skill> {
         let of = |kind: Kind| {
-            let targets: Vec<String> = if kind.stage() >= Stage::Blending {
-                WORDS.iter().map(|w| w.text.to_owned()).collect()
-            } else {
-                LETTERS.iter().map(|l| l.ch.to_string()).collect()
+            let letters = LETTERS.iter().map(|l| l.ch.to_string());
+            let targets: Vec<String> = match kind {
+                Kind::FindWord => LITTLE_WORDS.map(str::to_owned).to_vec(),
+                Kind::FindSound | Kind::SaySound => {
+                    letters.chain(TEAMS.map(|t| t.text.to_owned())).collect()
+                }
+                _ if kind.stage() < Stage::Blending => letters.collect(),
+                _ => {
+                    let words = WORDS.iter().chain(&TEAM_WORDS);
+                    words.map(|w| w.text.to_owned()).collect()
+                }
             };
             targets.into_iter().map(move |t| Skill::new(kind, t))
         };
@@ -138,15 +176,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn teams_come_after_their_letters_and_before_their_words() {
+        let sh = Skill::new(Kind::FindSound, "sh");
+        let letters = ["s", "h"].map(|c| Skill::new(Kind::FindSound, c));
+        assert_eq!(sh.needs(), letters);
+        let ship = Skill::new(Kind::BlendWord, "ship");
+        assert!(ship.needs().contains(&sh));
+        assert_eq!(ship.needs().len(), 3);
+        assert_eq!((sh.stage(), ship.stage()), (Stage::Teams, Stage::Teams));
+        // "the" has a team in it, but is not sounded out.
+        assert_eq!(
+            Skill::new(Kind::FindWord, "the").stage(),
+            Stage::LittleWords
+        );
+    }
+
+    #[test]
     fn words_wait_for_all_their_sounds() {
         let needs = Skill::new(Kind::BlendWord, "man").needs();
         assert_eq!(needs.len(), 3);
         assert!(needs.iter().all(|s| s.kind == Kind::FindSound));
     }
 
+    /// Apart from the little words, which wait for reading (`Progress::ready_for`).
     #[test]
     fn letters_come_before_anything_else() {
-        let open: Vec<_> = Skill::all().filter(|s| s.needs().is_empty()).collect();
+        let open: Vec<_> = Skill::all()
+            .filter(|s| s.needs().is_empty() && s.kind != Kind::FindWord)
+            .collect();
         assert_eq!(open.len(), 26);
         assert!(open.iter().all(|s| s.kind == Kind::FindLetter));
         assert_eq!(open[0].target, "m");

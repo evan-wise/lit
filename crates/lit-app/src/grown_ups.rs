@@ -24,6 +24,8 @@ fn title(stage: Stage) -> &'static str {
         Stage::Sounds => "Letter sounds",
         Stage::Blending => "Blending sounds",
         Stage::Words => "Reading and spelling words",
+        Stage::LittleWords => "Little words, known by sight",
+        Stage::Teams => "Letter teams: sh, ch, th, ck",
     }
 }
 
@@ -146,6 +148,22 @@ pub fn GrownUps(
                             },
                         }
                         "Leave these questions out"
+                    }
+                }
+            }
+            Volume { title: "Sounds and movement", paint: "p2",
+                p {
+                    "Pressing things makes small, soft sounds, and the street and the pictures move a little. "
+                    "If that is too much for {name}, turn it down. Wiz still talks."
+                }
+                div { class: "choices",
+                    label {
+                        input {
+                            r#type: "checkbox",
+                            checked: p.calm,
+                            onchange: move |e| change(&|p| p.calm = e.checked()),
+                        }
+                        "Keep things calm"
                     }
                 }
             }

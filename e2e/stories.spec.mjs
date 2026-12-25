@@ -68,3 +68,27 @@ test("stories open as a child learns, and stopping early costs nothing", async (
   await expect(app.button("Play")).toBeVisible();
   await expect(app.button("Stories")).toBeVisible();
 });
+
+for (const title of [
+  "Wiz in a Mug",
+  "Wiz Can Not Nap",
+  "The Bug on the Rug",
+  "The Red Van",
+  "The Duck and the Sock",
+  "The Ship and the Fish",
+])
+  test(`${title} can be read to the end`, async ({ app, page }) => {
+    await app.setUp();
+    await app.grownUps(
+      () => app.open("Stories"),
+      () => page.getByLabel("Open every story now").check(),
+    );
+    await app.button("Stories").click();
+    await app.button(title).click();
+    for (let n = 1; n <= 6; n++) {
+      await page.locator(`[data-page="${n}"]`).waitFor();
+      await app.shot(`${title.replaceAll(" ", "")}-${n}`);
+      await app.button("Next").click();
+    }
+    await page.getByRole("img", { name: "The end" }).waitFor();
+  });

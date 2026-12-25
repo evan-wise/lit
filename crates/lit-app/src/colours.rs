@@ -6,7 +6,7 @@ use lit_core::palette::FAVOURITES;
 
 use crate::{
     art::{HomeButton, Icon, Mood, Sign},
-    platform::say,
+    platform::{Sound, play, say},
     strip::Strip,
 };
 
@@ -51,7 +51,10 @@ pub fn Colours(
                             style: "--front: {hex}",
                             aria_label: name,
                             aria_pressed: chosen.as_deref() == Some(hex),
-                            onclick: move |_| onpick(hex.to_owned()),
+                            onclick: move |_| {
+                                play(Sound::Hop);
+                                onpick(hex.to_owned());
+                            },
                             if chosen.as_deref() == Some(hex) {
                                 Icon { sign: Sign::Tick }
                             }

@@ -1,5 +1,8 @@
 import { expect, test } from "./app.mjs";
 
+// Whole days of questions. The other tests play with everything moving.
+test.use({ contextOptions: { reducedMotion: "reduce" } });
+
 test("a day is three sittings with breaks, unless a grown-up allows more", async ({
   app,
   page,

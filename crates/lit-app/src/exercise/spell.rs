@@ -2,12 +2,17 @@ use dioxus::prelude::*;
 use lit_core::{
     schedule::{Outcome, Tries},
     skill::Skill,
+    words,
 };
 
 use super::pictured;
-use crate::{art::Picture, letter_shape::LetterShape, platform::say};
+use crate::{
+    art::Picture,
+    letter_shape::LetterShape,
+    platform::{Sound, play, say},
+};
 
-/// Build the word from letter tiles, left to right.
+/// Build the word from tiles, left to right. A team of letters is one tile.
 #[component]
 pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) -> Element {
     let mut built = use_signal(String::new);
@@ -15,8 +20,9 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
     let mut wrong = use_signal(String::new);
 
     let mut place = move |tile: &str, target: &str| {
-        let wanted = &target[built.read().len()..][..1];
-        if tile == wanted {
+        let placed = words::sounds(&built.read()).len();
+        if words::sounds(target).get(placed) == Some(&tile) {
+            play(Sound::Step(placed));
             say([format!("sound_{tile}")]);
             built.write().push_str(tile);
             if *built.read() == target {
@@ -33,14 +39,16 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
         }
     };
 
-    let letters = skill.target.len();
+    let slots = words::sounds(&skill.target).len();
+    let so_far = built();
+    let placed = words::sounds(&so_far);
     rsx! {
         div { class: "slots",
             Picture { word: pictured(&skill.target) }
-            for i in 0..letters {
-                div { key: "{i}", class: if i == built.read().len() { "slot next" } else { "slot" },
-                    if let Some(ch) = built.read().chars().nth(i) {
-                        LetterShape { text: ch }
+            for i in 0..slots {
+                div { key: "{i}", class: if i == placed.len() { "slot next" } else { "slot" },
+                    if let Some(tile) = placed.get(i) {
+                        LetterShape { text: *tile }
                     }
                 }
             }
@@ -52,7 +60,7 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
                     class: if *wrong.read() == tile { "block p{i % 4} shake" } else { "block p{i % 4}" },
                     aria_label: "{tile}",
                     "data-choice": "{tile}",
-                    disabled: built.read().contains(&tile),
+                    disabled: placed.contains(&tile.as_str()),
                     onclick: {
                         let (tile, target) = (tile.clone(), skill.target.clone());
                         move |_| place(&tile, &target)

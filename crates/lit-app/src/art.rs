@@ -19,6 +19,24 @@ pub fn Drawings() -> Element {
 }
 
 /// The picture for a word. `class` adds movement.
+/// How the thing in a picture moves when it is celebrated: a fish swims, a bus
+/// drives in. Things that do not move by themselves have no entry.
+pub fn movement(word: &str) -> Option<&'static str> {
+    Some(match word {
+        "bus" | "van" => "drive",
+        "bat" | "jet" | "moth" => "fly",
+        "fish" | "octopus" | "duck" | "ship" => "swim",
+        "sun" | "moon" => "rise",
+        "rabbit" | "goat" | "cat" | "dog" | "tiger" | "lion" | "chick" | "hen" | "fox"
+        | "zebra" | "pig" => "leap",
+        "ant" | "bug" | "rat" => "scuttle",
+        "apple" | "nut" | "egg" => "drop",
+        "fan" | "yarn" => "whirl",
+        "key" | "lock" | "web" | "bag" => "swing",
+        _ => return None,
+    })
+}
+
 #[component]
 pub fn Picture(word: String, #[props(default)] class: String) -> Element {
     rsx! {
@@ -91,9 +109,9 @@ pub fn Track(done: usize, all: usize, what: &'static str) -> Element {
 #[component]
 pub fn Scraps() -> Element {
     rsx! {
-        for i in 0..16_u8 {
+        for i in 0..14_u8 {
             span {
-                class: "scrap p{i % 4}",
+                class: if i % 3 == 0 { "scrap round p{i % 4}" } else { "scrap p{i % 4}" },
                 left: "{(f32::from(i) * 61.8) % 100.0}%",
                 animation_delay: "{f32::from(i % 7) * 0.11}s",
             }
@@ -160,6 +178,11 @@ pub fn Wiz(
             g { class: "head",
                 g { transform: "translate({x} {y}) scale(1.15)",
                     g { class: "face", Face { mood } }
+                    if mood == Mood::Asleep {
+                        for i in 0..3_u8 {
+                            path { class: "snore", style: "animation-delay: {f32::from(i) * 1.3}s", d: "M70 -84h26l-26 30h26" }
+                        }
+                    }
                 }
             }
         }
@@ -232,10 +255,10 @@ fn Face(mood: Mood) -> Element {
                 if closed {
                     path { fill: "none", d: lid.clone() }
                 } else {
-                    g { class: "eye", stroke: "none", stroke_width: 0,
+                    g { class: "look", g { class: "eye", stroke: "none", stroke_width: 0,
                         circle { cx: 0.04 * r, cy: 0.07 * r, r: 0.2 * r, fill: "var(--ink)" }
                         circle { cx: 0.12 * r, cy: -0.01 * r, r: 0.065 * r, fill: "#fff" }
-                    }
+                    } }
                 }
             }
         }

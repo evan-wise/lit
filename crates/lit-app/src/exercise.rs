@@ -15,19 +15,20 @@ use lit_core::{
 };
 
 use crate::{
-    art::{HomeButton, Icon, Mood, Picture, Scraps, Sign},
+    art::{HomeButton, Icon, Mood, Picture, Scraps, Sign, movement},
     letter_shape::LetterShape,
-    platform::say,
+    platform::{Sound, play, say},
     strip::Strip,
 };
 
-/// The word that pictures this letter or word.
+/// The word that pictures this letter, team of letters or word.
 fn pictured(target: &str) -> &str {
-    let mut chars = target.chars();
-    match (chars.next(), chars.next()) {
-        (Some(ch), None) => letters::keyword(ch),
-        _ => target,
-    }
+    letters::pictured_by(target).unwrap_or(target)
+}
+
+/// The picture that goes with a skill. Little words, such as "the", have none.
+fn picture_of(skill: &Skill) -> Option<String> {
+    (skill.kind != Kind::FindWord).then(|| pictured(&skill.target).to_owned())
 }
 
 #[component]
@@ -93,6 +94,7 @@ pub fn Play(
     } else {
         match skill.kind {
             Kind::FindLetter
+            | Kind::FindWord
             | Kind::FindSound
             | Kind::FirstSound
             | Kind::BlendWord
@@ -120,13 +122,15 @@ pub fn Play(
     }
 }
 
-/// Shows a new letter with its name, sound and picture before any question.
+/// Shows something new, with its picture if it has one, before any question.
 #[component]
 fn Introduce(skill: Skill, onready: EventHandler<()>) -> Element {
     rsx! {
         div { class: "blocks",
             div { class: "block p0", LetterShape { text: skill.target.clone(), bold: true } }
-            div { class: "block white", Picture { word: pictured(&skill.target) } }
+            if let Some(word) = picture_of(&skill) {
+                div { class: "block white", Picture { word } }
+            }
         }
         Onward { onpress: onready }
     }
@@ -136,7 +140,10 @@ fn Introduce(skill: Skill, onready: EventHandler<()>) -> Element {
 pub fn Onward(onpress: EventHandler<()>) -> Element {
     rsx! {
         div { class: "bar",
-            button { class: "block p2", aria_label: "Next", onclick: move |_| onpress(()), Icon { sign: Sign::Go } }
+            button { class: "block p2", aria_label: "Next", onclick: move |_| {
+                play(Sound::Tap);
+                onpress(());
+            }, Icon { sign: Sign::Go } }
         }
     }
 }
@@ -144,30 +151,33 @@ pub fn Onward(onpress: EventHandler<()>) -> Element {
 /// The answer, filling the screen. A party if the child found it, calm if not.
 #[component]
 fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -> Element {
+    let picture = picture_of(&skill);
     let word = pictured(&skill.target).to_owned();
     let mut pokes = use_signal(|| 0_u32);
     let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);
-    let movement = if pokes() > 0 {
-        "poked".to_owned()
+    let trick = format!("trick{}", turn % 4);
+    let moves = movement(&word).map_or(trick, str::to_owned);
+    let moves = if pokes() > 0 {
+        format!("{moves} poked")
     } else {
-        format!("trick{}", turn % 4)
+        moves
     };
     rsx! {
         div { class: if cheer { "answer cheer" } else { "answer" },
             div { class: "half", LetterShape { text: skill.target.clone(), bold: cheer } }
-            button {
-                class: "half",
-                aria_label: "{word}",
-                onclick: {
-                    let word = word.clone();
-                    move |_| {
+            if let Some(picture) = picture {
+                button {
+                    class: "half",
+                    aria_label: "{word}",
+                    onclick: move |_| {
                         pokes += 1;
+                        play(Sound::Hop);
                         say([format!("word_{word}")]);
+                    },
+                    // A new key starts the movement again.
+                    for n in [pokes()] {
+                        Picture { key: "{n}", word: picture.clone(), class: moves.clone() }
                     }
-                },
-                // A new key starts the movement again.
-                for n in [pokes()] {
-                    Picture { key: "{n}", word: word.clone(), class: movement.clone() }
                 }
             }
             if outcome == Outcome::Unaided {

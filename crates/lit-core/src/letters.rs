@@ -45,6 +45,39 @@ pub const LETTERS: [Letter; 26] = [
     l('q', "queen"),
 ];
 
+/// Two letters that make one sound together, and a word with that sound in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Team {
+    pub text: &'static str,
+    pub keyword: &'static str,
+}
+
+const fn team(text: &'static str, keyword: &'static str) -> Team {
+    Team { text, keyword }
+}
+
+/// Taught once short words are going well. `th` is the quiet one, as in "moth".
+pub const TEAMS: [Team; 4] = [
+    team("sh", "ship"),
+    team("ck", "duck"),
+    team("ch", "chick"),
+    team("th", "moth"),
+];
+
+pub fn is_team(text: &str) -> bool {
+    TEAMS.iter().any(|t| t.text == text)
+}
+
+/// The word that pictures a letter or a team of letters.
+pub fn pictured_by(target: &str) -> Option<&'static str> {
+    let team = TEAMS.iter().find(|t| t.text == target);
+    team.map(|t| t.keyword).or_else(|| {
+        let mut chars = target.chars();
+        let only = chars.next().filter(|_| chars.next().is_none())?;
+        find(only).map(|l| l.keyword)
+    })
+}
+
 pub fn find(ch: char) -> Option<&'static Letter> {
     LETTERS.iter().find(|l| l.ch == ch)
 }
@@ -76,6 +109,16 @@ mod tests {
     fn keywords_start_with_their_letter() {
         for l in LETTERS.iter().filter(|l| l.ch != 'x') {
             assert!(l.keyword.starts_with(l.ch), "{}", l.keyword);
+        }
+    }
+
+    #[test]
+    fn letters_and_teams_have_pictures_but_words_do_not() {
+        assert_eq!(pictured_by("m"), Some("moon"));
+        assert_eq!(pictured_by("sh"), Some("ship"));
+        assert_eq!(pictured_by("cat"), None);
+        for t in TEAMS {
+            assert!(t.keyword.contains(t.text), "{}", t.keyword);
         }
     }
 

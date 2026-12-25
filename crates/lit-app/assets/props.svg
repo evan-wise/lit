@@ -110,4 +110,20 @@
   <ellipse cx="0" cy="16" rx="17" ry="12" fill="#1a1150"/>
   <path d="M0 28v12M0 40q-12 14-26 4M0 40q12 14 26 4" fill="none"/>
   <path d="M-10 47V62Q0 74 10 62V47" fill="#f5333f"/></g>
+<g id="prop-rug">
+  <path d="M-262-34L-290-46M-280 0L-310 0M262-34L290-46M280 0L310 0" fill="none"/>
+  <path d="M-236-60H236L300 34H-300Z" fill="#f5333f"/>
+  <path d="M-204-42H204L246 16H-246Z" fill="#2cc4f2"/>
+  <path d="M0-34L70-13L0 8L-70-13Z" fill="#fff"/></g>
+<g id="prop-scissors">
+  <path d="M-14 6L70-78M-14-24L70 52" fill="none" stroke-width="22"/>
+  <path d="M-14 6L70-78M-14-24L70 52" fill="none" stroke="#b9c0dc" stroke-width="9"/>
+  <circle cx="-42" cy="30" r="28" fill="none" stroke-width="24"/>
+  <circle cx="-42" cy="30" r="28" fill="none" stroke="#f5333f" stroke-width="10"/>
+  <circle cx="-42" cy="-48" r="28" fill="none" stroke-width="24"/>
+  <circle cx="-42" cy="-48" r="28" fill="none" stroke="#f5333f" stroke-width="10"/></g>
+<g id="prop-tear">
+  <path d="M0-30Q-28 14 0 26Q28 14 0-30Z" fill="#2a6bff"/></g>
+<g id="prop-heart">
+  <path d="M0 50Q-74 4-58-36Q-36-72 0-34Q36-72 58-36Q74 4 0 50Z" fill="#f5333f"/></g>
 </defs></svg>

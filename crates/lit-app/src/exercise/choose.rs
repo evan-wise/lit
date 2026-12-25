@@ -8,7 +8,7 @@ use super::pictured;
 use crate::{
     art::Picture,
     letter_shape::LetterShape,
-    platform::{say, wait},
+    platform::{Sound, play, say, wait},
 };
 
 /// Tap the right letter or picture. Each is a book cover that opens like a flap:
@@ -18,7 +18,12 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
     let mut wrong = use_signal(String::new);
     let mut tries = use_signal(Tries::default);
     let mut found = use_signal(|| false);
-    let pictures = !matches!(skill.kind, Kind::FindLetter | Kind::FindSound);
+    let pictures = matches!(
+        skill.kind,
+        Kind::FirstSound | Kind::BlendWord | Kind::ReadWord
+    );
+    // Behind the right flap. A little word has no picture, so it shows itself.
+    let little = skill.kind == Kind::FindWord;
 
     let mut pick = move |choice: String, target: &str| {
         if found() {
@@ -26,6 +31,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
         }
         if choice == target {
             found.set(true);
+            play(Sound::Right);
             spawn(async move {
                 wait(450).await;
                 ondone(tries().right());
@@ -63,7 +69,11 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
                                 move |_| pick(choice.clone(), &target)
                             },
                             if right && found() {
-                                Picture { word: pictured(&choice) }
+                                if little {
+                                    LetterShape { text: choice.clone() }
+                                } else {
+                                    Picture { word: pictured(&choice) }
+                                }
                             }
                             span { class: "leaf",
                                 if pictures {

@@ -5,10 +5,10 @@
 use std::collections::BTreeSet;
 
 use crate::{
-    letters::{self, LETTERS},
+    letters::{self, LETTERS, TEAMS, is_team},
     skill::{Kind, Skill},
     stories::{self, STORIES, TAUGHT_WHOLE},
-    words::WORDS,
+    words::{self, LITTLE_WORDS, TEAM_WORDS, WORDS},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -22,7 +22,7 @@ pub struct Clip {
 }
 
 /// The instructions. Each clip is called `say_` and the name here.
-const PROMPTS: [(&str, &str); 22] = [
+const PROMPTS: [(&str, &str); 26] = [
     ("hello", "Hello! I'm Wiz."),
     ("colour", "Which color do you like best?"),
     ("find", "Find"),
@@ -37,6 +37,10 @@ const PROMPTS: [(&str, &str); 22] = [
     ("spell", "Can you build the word"),
     ("this_is", "This is"),
     ("it_says", "It says"),
+    ("find_team", "Which letters say"),
+    ("team_says", "Together, these letters say"),
+    ("find_word", "Find the word"),
+    ("word_is", "This is the word"),
     ("yes", "Yes!"),
     ("great", "You did it!"),
     ("try_again", "Try again."),
@@ -77,6 +81,17 @@ fn sound_hint(ch: char) -> String {
     format!("The sound, as {place} {keyword}. {how}")
 }
 
+fn team_hint(team: &str) -> String {
+    let how = match team {
+        "sh" => "Quiet, as if hushing a baby. Hold it for about a second.",
+        "ch" => "Very short, like a sneeze. No “uh” after it.",
+        "th" => "Quiet, tongue between the teeth. Hold it for about a second.",
+        _ => SHORT,
+    };
+    let keyword = letters::pictured_by(team).unwrap_or_default();
+    format!("The one sound they make together, as in {keyword}. {how}")
+}
+
 fn clip(
     group: &'static str,
     name: String,
@@ -101,7 +116,7 @@ fn whole(group: &'static str, word: &str) -> Clip {
 }
 
 fn stretched(group: &'static str, word: &str) -> Clip {
-    let parts: Vec<String> = word.chars().map(String::from).collect();
+    let parts = words::sounds(word);
     clip(
         group,
         format!("slow_{word}"),
@@ -125,13 +140,17 @@ pub fn clips() -> Vec<Clip> {
 
     let taught: BTreeSet<&str> = WORDS
         .iter()
+        .chain(&TEAM_WORDS)
         .map(|w| w.text)
+        .chain(LITTLE_WORDS)
         .chain(LETTERS.iter().map(|l| l.keyword))
         .collect();
     let in_stories: BTreeSet<String> = STORIES.iter().flat_map(stories::words).collect();
     let only_whole = |w: &String| !taught.contains(w.as_str());
-    let only_stretched =
-        |w: &&String| !TAUGHT_WHOLE.contains(&w.as_str()) && !WORDS.iter().any(|t| t.text == **w);
+    let sounded_out = || WORDS.iter().chain(&TEAM_WORDS).map(|w| w.text);
+    let only_stretched = |w: &&String| {
+        !TAUGHT_WHOLE.contains(&w.as_str()) && !sounded_out().any(|t| t == w.as_str())
+    };
 
     let tales = STORIES.iter().flat_map(|s| {
         let title = clip(
@@ -155,7 +174,7 @@ pub fn clips() -> Vec<Clip> {
 
     prompts
         .chain(taught.iter().map(|w| whole("Words", w)))
-        .chain(WORDS.iter().map(|w| stretched("Stretched words", w.text)))
+        .chain(sounded_out().map(|w| stretched("Stretched words", w)))
         .chain(tales)
         .chain(
             in_stories
@@ -178,6 +197,10 @@ pub fn clips() -> Vec<Clip> {
             )
         }))
         .chain(alphabet().map(|c| clip("Letter sounds", format!("sound_{c}"), c, sound_hint(c))))
+        .chain(TEAMS.iter().map(|t| {
+            let name = format!("sound_{}", t.text);
+            clip("Letter sounds", name, t.text, team_hint(t.text))
+        }))
         .collect()
 }
 
@@ -188,6 +211,8 @@ pub fn prompt(skill: &Skill) -> Vec<String> {
         Kind::FindLetter => &["say_find", &format!("name_{t}")],
         Kind::NameLetter => &["say_name_it"],
         Kind::DrawLetter => &["say_draw", &format!("name_{t}")],
+        Kind::FindSound if is_team(t) => &["say_find_team", &format!("sound_{t}")],
+        Kind::FindWord => &["say_find_word", &format!("word_{t}")],
         Kind::FindSound => &["say_find_sound", &format!("sound_{t}")],
         Kind::SaySound => &["say_say_sound"],
         Kind::FirstSound => &["say_starts_with", &format!("sound_{t}")],
@@ -209,15 +234,26 @@ pub fn answer(skill: &Skill) -> Vec<String> {
             format!("sound_{t}"),
             format!("word_{}", letters::keyword(skill.letter())),
         ],
+        Kind::FindWord => vec![format!("word_{t}")],
         Kind::BlendWord | Kind::ReadWord | Kind::SayWord | Kind::SpellWord => {
             vec![format!("slow_{t}"), format!("word_{t}")]
         }
     }
 }
 
-/// What to say when showing a new letter, before any question.
+/// What to say when showing a new letter, team or little word, before any question.
 pub fn introduction(skill: &Skill) -> Vec<String> {
     let t = &skill.target;
+    if skill.kind == Kind::FindWord {
+        return vec!["say_word_is".to_owned(), format!("word_{t}")];
+    }
+    if let Some(keyword) = letters::pictured_by(t).filter(|_| is_team(t)) {
+        return vec![
+            "say_team_says".to_owned(),
+            format!("sound_{t}"),
+            format!("word_{keyword}"),
+        ];
+    }
     vec![
         "say_this_is".to_owned(),
         format!("name_{t}"),
@@ -268,7 +304,10 @@ mod tests {
         for skill in Skill::all() {
             let mut said = prompt(&skill);
             said.extend(answer(&skill));
-            if skill.kind == Kind::FindLetter {
+            if skill.kind == Kind::FindLetter
+                || skill.kind == Kind::FindWord
+                || is_team(&skill.target)
+            {
                 said.extend(introduction(&skill));
             }
             for clip in said {

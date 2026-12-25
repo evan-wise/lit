@@ -8,7 +8,7 @@ use lit_core::{
 use crate::{
     art::{Icon, Sign},
     letter_shape::LetterShape,
-    platform::say,
+    platform::{Sound, play, say},
 };
 
 /// Say the letter's name or sound, or read the word, out loud to a grown-up.
@@ -36,7 +36,10 @@ pub fn Speak(skill: Skill, ondone: EventHandler<Outcome>) -> Element {
                 Icon { sign: Sign::Ear }
             }
             button { class: "block p1", aria_label: "Not yet", onclick: move |_| ondone(Outcome::Missed), Icon { sign: Sign::Later } }
-            button { class: "block p2", aria_label: "Yes", onclick: move |_| ondone(tries().right()), Icon { sign: Sign::Tick } }
+            button { class: "block p2", aria_label: "Yes", onclick: move |_| {
+                play(Sound::Right);
+                ondone(tries().right());
+            }, Icon { sign: Sign::Tick } }
         }
     }
 }

@@ -35,6 +35,8 @@ fn main() {
 #[component]
 fn App() -> Element {
     use_hook(platform::prepare_voice);
+    use_hook(platform::prepare_sounds);
+    use_hook(platform::steady_the_page);
     let saved = use_resource(platform::load);
     use_hook(platform::keep_offline);
     rsx! {
@@ -309,10 +311,11 @@ fn Main(offset_mins: i32, family: Option<Family>, players: Vec<Player>) -> Eleme
         .or_else(|| adults.then(|| NO_FAVOURITE_YET.to_owned()));
     rsx! {
         // `cover` lets the page draw behind a phone's camera; see --cut-top in lit.css.
+        // Zooming is off because a child who zooms in by accident cannot get back out.
         document::Meta {
             name: "viewport",
-            content: "width=device-width, initial-scale=1, viewport-fit=cover",
+            content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
         }
-        div { class: "app", style: colours(favourite.as_deref()), {view} }
+        div { class: if player.read().progress.calm && !adults { "app calm" } else { "app" }, style: colours(favourite.as_deref()), {view} }
     }
 }
