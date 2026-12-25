@@ -21,29 +21,40 @@ The app is the place to judge and change the look. This page says what it means.
 - **Every word has a drawing** in `crates/lit-app/assets/pictures.svg`.
 - **Celebrations** come after the answer and show what it means (m for moon).
 - **Rest** is a closed door and a sleeping Wiz; the end of the day is night.
-- **The family lives on the street.** The child stands by the shelf with their
-  name, and the grown-ups' portrait leads to their page. Every choice of skin,
-  hair, beard, headwear and glasses is open to anyone
-  (`crates/lit-app/assets/people.svg`).
+- **The family lives on the street.** They peek over a ledge along the bottom,
+  holding on to it. The child's name is at the top, clear of the camera, and the
+  grown-ups lead to their page. Every choice of skin, hair, beard, headwear and
+  glasses is open to anyone (`crates/lit-app/assets/people.svg`).
 - **Brothers and sisters stand there too**, always in sight. The one whose turn
-  it is stands in front, bigger and named, and the street wears their colour.
-  Pressing another child makes it their turn, with no PIN and nothing to read.
-- **The grown-ups' page is a stack of books lying flat**, one for each subject.
-  It has the same paints and outlines as the rest, with words.
+  it is comes first, bigger, with their name at the top, and the street wears
+  their colour. Pressing another child makes it their turn, with no PIN and
+  nothing to read.
+- **The grown-ups' pages are a notebook**: ruled paper on a coil, with a tab
+  down the right side for each subject, taped-in photos and highlighted titles.
+  The cover opens after the PIN, sheets lift away going on, and a page is laid
+  back down going back (`notebook.rs`).
 - **An open book appears** on the house Wiz stands on once a story can be read.
   Story scenes are put together in `crates/lit-app/src/scenes.rs`.
 - **Things move the way they do in life.** In a celebration a bus drives in, a
   fish swims and the moon rises (`movement` in `art.rs`), and the letters hop in
   the order they are read. In story pictures steam rises and the sun turns.
   Nothing in a story picture answers to being pressed.
-- **The street is quietly alive.** Clouds drift, the arrow in the door breathes,
-  windows light up one by one, and a lit window says its letter. Wiz looks where
-  the child touches.
+- **The street is quietly alive.** Clouds drift, windows light up one by one,
+  and a lit window says its letter. Wiz looks where the child touches.
 - **Sounds are small and soft**, made in `platform/sounds.js`, and quieter than
   the voice. A wrong answer has no sound of its own, so that it is never the
   more interesting one.
 - **Calm is a choice.** “Keep things calm” on the grown-ups' page stops the
   sounds and anything that moves by itself.
+- **Things to press wiggle now and then**, one at a time and never on a beat.
+  The way in comes up most. Answers wiggle together, so that none is a hint, and
+  ways out, words being read and what a grown-up judges do not
+  (`platform/press.js`).
+- **Every press gets the same answer**: the thing sinks under the finger with a
+  ring around it, and springs back.
+- **A light touch is enough.** On the child's screens a press counts when the
+  finger lifts, even if it slid, rested, just missed, or another hand is on the
+  glass. A browser's own click is dropped in each of those cases.
 - **Small hands slip.** Nothing zooms, a long press opens nothing, and new
   buttons wait a third of a second, so that a double tap on “Next” does not
   answer the next question.
