@@ -96,7 +96,7 @@ Android. It is in use, so saved progress is real. The owner's brief is
 ## Android
 
 - Build for phones with `scripts/android.sh`. A phone may refuse an update built
-  elsewhere, and uninstalling erases the child's progress. Never hand over an APK
-  built with `--unchecked`.
+  elsewhere, and uninstalling erases the child's progress. Never hand over an
+  APK built with `--unchecked`.
 - Keep `allowBackup` off in the manifest: it would copy the child's data to
   Google.
