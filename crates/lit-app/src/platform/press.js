@@ -109,6 +109,23 @@ const presses = () => {
       { duration: 380 },
     );
   };
+  /** Things that are only there for fun do something of their own: `data-poke`.
+   *  Empty, it is a thing that is heard again, and moves by itself if at all. */
+  const TRICKS = {
+    hop: [
+      "none",
+      "scale(1.1, 0.86)",
+      "translateY(-22%) scale(0.95, 1.08)",
+      "scale(1.06, 0.92)",
+      "none",
+    ],
+    spin: ["none", "rotate(200deg) scale(1.15)", "rotate(360deg)"],
+    puff: ["none", "scale(1.25, 0.8)", "scale(0.9, 1.15)", "none"],
+  };
+  const poke = (el) => {
+    const trick = TRICKS[el.dataset.poke];
+    if (trick && !still.matches) move(el, trick, { duration: 620 });
+  };
   /** A ring where the finger landed. It outlives a change of screen. */
   const ring = (x, y, soft) => {
     if (still.matches) return;
@@ -163,7 +180,9 @@ const presses = () => {
     // One press at a time: other fingers still down do not count as well.
     for (const other of held.values()) spring(other);
     held.clear();
-    hold(AGAIN);
+    // What is only for fun changes nothing, so it can be pressed as fast as they like.
+    if (el.dataset.poke === undefined) hold(AGAIN);
+    poke(el);
     el.dispatchEvent(
       new MouseEvent("click", { bubbles: true, cancelable: true }),
     );

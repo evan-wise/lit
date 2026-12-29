@@ -44,12 +44,32 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
     let placed = words::sounds(&so_far);
     rsx! {
         div { class: "slots",
-            Picture { word: pictured(&skill.target) }
+            button {
+                class: "clue",
+                "data-poke": "hop",
+                aria_label: "Hear {skill.target}",
+                onclick: {
+                    let word = skill.target.clone();
+                    move |_| say([Line::Slow(word.clone()), Line::Word(word.clone())])
+                },
+                Picture { word: pictured(&skill.target) }
+            }
             for i in 0..slots {
-                div { key: "{i}", class: if i == placed.len() { "slot next" } else { "slot" },
-                    if let Some(tile) = placed.get(i) {
+                if let Some(tile) = placed.get(i) {
+                    button {
+                        key: "{i}",
+                        class: "slot",
+                        "data-wiggle": "no",
+                        "data-poke": "hop",
+                        aria_label: "Hear {tile}",
+                        onclick: {
+                            let tile = (*tile).to_owned();
+                            move |_| say([Line::Sound(tile.clone())])
+                        },
                         LetterShape { text: *tile }
                     }
+                } else {
+                    div { key: "{i}", class: if i == placed.len() { "slot next" } else { "slot" } }
                 }
             }
         }

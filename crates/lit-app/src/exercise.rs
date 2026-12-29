@@ -8,6 +8,7 @@ mod spell;
 use dioxus::prelude::*;
 use lit_core::{
     exercise::Exercise,
+    family::Family,
     letters,
     schedule::Outcome,
     skill::{Kind, Skill},
@@ -16,7 +17,9 @@ use lit_core::{
 
 use crate::{
     art::{HomeButton, Icon, Mood, Picture, Scraps, Sign, movement},
+    hand::Splash,
     letter_shape::LetterShape,
+    people::Person,
     platform::{Sound, play, quiet, say, wait},
     strip::Strip,
 };
@@ -42,6 +45,7 @@ pub fn Play(
     /// Answers given in this sitting. Wiz unfolds a little further with each.
     done: u8,
     calm: bool,
+    family: Family,
     onanswer: EventHandler<(Exercise, Outcome)>,
     onhome: EventHandler<()>,
 ) -> Element {
@@ -97,7 +101,7 @@ pub fn Play(
     let choices = exercise.choices.clone();
     let stage = if let Some(outcome) = result() {
         rsx! {
-            Answer { skill, outcome, turn, onnext: move |()| onanswer((exercise.clone(), outcome)) }
+            Answer { skill, outcome, turn, family, onnext: move |()| onanswer((exercise.clone(), outcome)) }
         }
     } else if introducing() {
         rsx! {
@@ -143,11 +147,36 @@ pub fn Play(
 /// Shows something new, with its picture if it has one, before any question.
 #[component]
 fn Introduce(skill: Skill, onready: EventHandler<()>) -> Element {
+    let picture = picture_of(&skill);
     rsx! {
         div { class: "blocks",
-            div { class: "block p0", LetterShape { text: skill.target.clone(), bold: true } }
-            if let Some(word) = picture_of(&skill) {
-                div { class: "block white", Picture { word, alive: true } }
+            button {
+                class: "block p0",
+                "data-poke": "",
+                aria_label: "Hear {skill.target}",
+                onclick: {
+                    let skill = skill.clone();
+                    move |_| {
+                        play(Sound::Hop);
+                        say(voice::answer(&skill));
+                    }
+                },
+                LetterShape { text: skill.target.clone(), bold: true }
+            }
+            if let Some(word) = picture {
+                button {
+                    class: "block white",
+                    "data-poke": "",
+                    aria_label: "{word}",
+                    onclick: {
+                        let word = word.clone();
+                        move |_| {
+                            play(Sound::Hop);
+                            say([Line::Word(word.clone())]);
+                        }
+                    },
+                    Picture { word: word.clone(), alive: true }
+                }
             }
         }
         Onward { onpress: onready }
@@ -166,32 +195,153 @@ pub fn Onward(onpress: EventHandler<()>) -> Element {
     }
 }
 
-/// The answer, filling the screen. A party if the child found it, calm if not.
+/// What goes on around an answer found without help. They take turns, so that none
+/// is a prize for anything. The picture and what it means stay the main thing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Party {
+    /// The people the child lives with jump up to see.
+    Family,
+    /// The picture lands in a splash of paint.
+    Paint,
+    /// Scraps of paper come down.
+    Paper,
+}
+
+impl Party {
+    /// Questions go round in threes too (`Progress::next_skill`), new ones among them.
+    /// Shifting by one each round keeps any party from belonging to one sort.
+    fn at(turn: u32) -> Self {
+        match (turn + turn / 3) % 3 {
+            0 => Self::Family,
+            1 => Self::Paint,
+            _ => Self::Paper,
+        }
+    }
+
+    fn class(self) -> &'static str {
+        match self {
+            Self::Family => "family",
+            Self::Paint => "paint",
+            Self::Paper => "",
+        }
+    }
+}
+
+/// Everyone from the street, looking over the bar.
 #[component]
-fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -> Element {
+fn Crowd(family: Family) -> Element {
+    let children = family.children().iter().map(|c| (c.look, true));
+    let grown_ups = family.grown_ups().iter().map(|g| (g.look, false));
+    rsx! {
+        div { class: "crowd",
+            for (i , (look , child)) in children.chain(grown_ups).enumerate() {
+                button {
+                    class: "fan",
+                    style: "--i: {i}",
+                    "data-wiggle": "crowd",
+                    "data-poke": "hop",
+                    aria_label: "Hooray",
+                    onclick: move |_| play(Sound::Hop),
+                    Person { look, child, peeking: true }
+                }
+            }
+        }
+    }
+}
+
+/// The answer, filling the screen. A party if the child found it, calm if not. The
+/// word and the picture can be pressed as often as the child likes: each says itself
+/// and does its trick again.
+#[component]
+fn Answer(
+    skill: Skill,
+    outcome: Outcome,
+    turn: u32,
+    family: Family,
+    onnext: EventHandler<()>,
+) -> Element {
+    let mut heard = use_signal(|| 0_u32);
+    let mut seen = use_signal(|| 0_u32);
+    let party = (outcome == Outcome::Unaided).then(|| Party::at(turn));
+    let around = party.map_or("", Party::class);
     let picture = picture_of(&skill);
     let word = pictured(&skill.target).to_owned();
     let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);
+    // White letters need a colour behind them, and paint lands on white paper.
+    let bold = cheer && party != Some(Party::Paint);
+    let tone = if cheer { "cheer" } else { "" };
     let trick = format!("trick{}", turn % 4);
     let moves = movement(&word).map_or(trick, str::to_owned);
     rsx! {
-        div { class: if cheer { "answer cheer" } else { "answer" },
-            div { class: "half", LetterShape { text: skill.target.clone(), bold: cheer } }
+        div { class: "answer {tone} {around}",
+            button {
+                class: "half",
+                "data-poke": "",
+                aria_label: "Hear {skill.target}",
+                onclick: {
+                    let skill = skill.clone();
+                    move |_| {
+                        heard += 1;
+                        play(Sound::Hop);
+                        say(voice::answer(&skill));
+                    }
+                },
+                // A new key does it afresh.
+                for n in [heard()] {
+                    LetterShape { key: "{n}", text: skill.target.clone(), bold }
+                }
+            }
             if let Some(picture) = picture {
                 button {
                     class: "half",
+                    "data-poke": "",
                     aria_label: "{word}",
                     onclick: move |_| {
+                        seen += 1;
                         play(Sound::Hop);
                         say([Line::Word(word.clone())]);
                     },
-                    Picture { word: picture, class: moves, alive: true }
+                    if party == Some(Party::Paint) {
+                        Splash { seed: 3, class: "p0 under" }
+                    }
+                    for n in [seen()] {
+                        Picture { key: "{n}", word: picture.clone(), class: moves.clone(), alive: true }
+                    }
                 }
             }
-            if outcome == Outcome::Unaided {
-                Scraps {}
+            match party {
+                Some(Party::Family) => rsx! {
+                    Crowd { family }
+                },
+                Some(Party::Paint) => rsx! {
+                    for i in 0..4_u8 {
+                        Splash { seed: i + 4, class: "p{(i + 1) % 4} corner{i}" }
+                    }
+                },
+                Some(Party::Paper) => rsx! {
+                    Scraps {}
+                },
+                None => rsx! {},
             }
         }
         Onward { onpress: onnext }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_sort_of_question_gets_every_party() {
+        for sort in 0..3 {
+            let seen: Vec<Party> = (0..3).map(|round| Party::at(round * 3 + sort)).collect();
+            for party in [Party::Family, Party::Paint, Party::Paper] {
+                assert!(seen.contains(&party), "{party:?} never comes for {sort}");
+            }
+        }
+        // Not the same one twice within a round either.
+        assert_ne!(Party::at(0), Party::at(1));
+        assert_ne!(Party::at(1), Party::at(2));
     }
 }

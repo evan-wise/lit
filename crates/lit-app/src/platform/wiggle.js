@@ -8,7 +8,7 @@
 const wiggles = () => {
   /** What moves: what is drawn on it, as blocks have no room to turn. */
   const PARTS =
-    ".disc, .frame, .peeper, .arrow, .lights, .wiz .face, .icon, .letters, .picture";
+    ".disc, .frame, .critter, .peeper, .arrow, .lights, .wiz .face, .icon, .letters, .picture";
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const shown = (el) => el.getClientRects().length > 0;
   const any = (list) => list[Math.floor(Math.random() * list.length)];

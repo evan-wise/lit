@@ -5,6 +5,7 @@ mod colours;
 mod exercise;
 mod game;
 mod grown_ups;
+mod hand;
 mod letter_shape;
 mod notebook;
 mod people;
@@ -34,6 +35,7 @@ fn main() {
 /// all of them, so it may be used only once.
 const STYLES: &str = concat!(
     include_str!("../assets/css/base.css"),
+    include_str!("../assets/css/print.css"),
     include_str!("../assets/css/street.css"),
     include_str!("../assets/css/questions.css"),
     include_str!("../assets/css/joints.css"),
@@ -229,6 +231,7 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                             _ => 0,
                         },
                         calm: game.progress(|p| p.calm),
+                        family: game.family(),
                         onanswer: move |(exercise, outcome)| {
                             if game.answer(&exercise, outcome) {
                                 rest();

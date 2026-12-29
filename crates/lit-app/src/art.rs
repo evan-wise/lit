@@ -2,6 +2,8 @@
 
 use dioxus::prelude::*;
 
+use crate::hand::{Print, cut};
+
 /// The drawings themselves, placed in the page once and referred to by name.
 #[component]
 pub fn Drawings() -> Element {
@@ -69,6 +71,23 @@ pub fn Picture(
     rsx! {
         svg { class: "picture {class}", role: "img", "aria-label": "{word}", pointer_events: "none",
             r#use { href: "#pic-{word}" }
+        }
+    }
+}
+
+/// A living picture inside a bigger drawing, centred on 0,0.
+#[component]
+pub fn Critter(word: &'static str, size: f32) -> Element {
+    rsx! {
+        svg {
+            class: "critter alive",
+            x: -size / 2.0,
+            y: -size / 2.0,
+            width: size,
+            height: size,
+            view_box: "-110 -110 220 220",
+            fill: "none",
+            dangerous_inner_html: drawing(word),
         }
     }
 }
@@ -178,17 +197,17 @@ pub fn Wiz(
     let half = WIDTH / 2.0;
     let strips = (-before..folds).map(|i| {
         let ((x1, y1), (x2, y2)) = (at(i), at(i + 1));
-        let d = format!(
-            "M{} {y1}H{}L{} {y2}H{}Z",
-            x1 - half,
-            x1 + half,
-            x2 + half,
-            x2 - half
-        );
+        let fold = [
+            (x1 - half, y1),
+            (x1 + half, y1),
+            (x2 + half, y2),
+            (x2 - half, y2),
+        ];
+        let d = cut(&fold, 1.6, i.unsigned_abs() as u8);
         (if i % 2 == 0 { "front" } else { "back" }, d)
     });
     let (x, y) = at(folds);
-    let y = y + dir * WIDTH * 0.42;
+    let y = y + dir * WIDTH * if up { 0.42 } else { 0.56 };
     let class = match mood {
         Mood::Happy => "",
         Mood::Joy => "joy",
@@ -216,7 +235,8 @@ pub fn Wiz(
     }
 }
 
-/// A folded square of ribbon with one corner turned down, and round glasses.
+/// A folded square of ribbon with one corner turned down, and round glasses. Brows
+/// and a mouth do the talking, as he has no arms: is he a bookmark or a worm?
 #[component]
 fn Face(mood: Mood) -> Element {
     let r = HEAD;
@@ -241,7 +261,7 @@ fn Face(mood: Mood) -> Element {
             0.52 * r
         ),
         Mood::Asleep => format!("M{} {}h{}", -0.1 * r, 0.6 * r, 0.2 * r),
-        Mood::Leaning => format!("M{} {}a9 9 0 1 0 0.1 0Z", 0.0, 0.52 * r),
+        Mood::Leaning => format!("M{} {}a10 12 0 1 0 0.1 0Z", 0.06 * r, 0.5 * r),
         Mood::Joy => format!(
             "M{} {}H{}Q{} {} 0 {}Q{} {} {} {}Z",
             -0.34 * r,
@@ -257,28 +277,35 @@ fn Face(mood: Mood) -> Element {
         ),
     };
     let open_mouth = matches!(mood, Mood::Joy | Mood::Leaning);
+    // One brow goes up to listen, both for joy, and they sink in sleep.
+    let brows = match mood {
+        Mood::Happy => [0.0, 0.0],
+        Mood::Joy => [-0.07, -0.07],
+        Mood::Leaning => [0.02, -0.12],
+        Mood::Asleep => [0.05, 0.05],
+    };
     let head = format!(
         "M{0} {1}H{2}L{3} {4}V{2}Q{3} {5} {6} {5}H{7}Q{0} {5} {0} {2}Z",
         -r,
-        -0.78 * r,
+        -0.96 * r,
         0.62 * r,
         r,
-        -0.42 * r,
+        -0.6 * r,
         0.94 * r,
         0.68 * r,
         -0.68 * r
     );
     rsx! {
-        path { class: "front", d: head }
+        Print { d: head }
         path {
             fill: "var(--pale)",
-            d: "M{0.62 * r} {-0.78 * r}V{-0.42 * r}H{r}Z",
+            d: "M{0.62 * r} {-0.96 * r}V{-0.6 * r}H{r}Z",
         }
-        path { fill: "none", d: "M{-0.12 * r} {-0.16 * r}q{0.12 * r} {-0.1 * r} {0.24 * r} 0" }
+        path { fill: "none", d: "M{-0.12 * r} {-0.1 * r}q{0.12 * r} {-0.1 * r} {0.24 * r} 0" }
         for side in [-0.46, 0.46] {
-            g { transform: "translate({side * r} {-0.12 * r})",
-                circle { r: 0.41 * r, fill: "#fff", stroke_width: 24 }
-                circle { r: 0.41 * r, fill: "#fff", style: "stroke: var(--p1)", stroke_width: 10 }
+            g { transform: "translate({side * r} {-0.04 * r})",
+                circle { r: 0.38 * r, fill: "#fff", stroke_width: 23 }
+                circle { r: 0.38 * r, fill: "#fff", style: "stroke: var(--p1)", stroke_width: 10 }
                 if closed {
                     path { fill: "none", d: lid.clone() }
                 } else {
@@ -289,7 +316,19 @@ fn Face(mood: Mood) -> Element {
                 }
             }
         }
+        for (side , up) in [-0.46_f32, 0.46].into_iter().zip(brows) {
+            g { transform: "translate({side * r} {(up - 0.68) * r})",
+                path { class: "brow", fill: "none", d: "M{-0.17 * r} 0q{0.17 * r} {-0.13 * r} {0.34 * r} 0" }
+            }
+        }
         path { d: mouth, fill: if open_mouth { "var(--ink)" } else { "none" } }
+        if mood == Mood::Joy {
+            path {
+                fill: "#f5333f",
+                stroke: "none",
+                d: "M{-0.19 * r} {0.75 * r}Q0 {0.52 * r} {0.19 * r} {0.75 * r}Q0 {0.88 * r} {-0.19 * r} {0.75 * r}Z",
+            }
+        }
     }
 }
 

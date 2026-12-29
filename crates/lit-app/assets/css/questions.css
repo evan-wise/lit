@@ -10,25 +10,29 @@
   min-height: 0;
   /* In front of the page as it turns. */
   z-index: 1;
+  display: flex;
+  flex-direction: column-reverse;
 }
 .strip .hear {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  height: 100%;
 }
 .strip .hear .tall {
   overflow: visible;
 }
+/* The way out is in the top corner, where no hand rests. Wiz hangs below it. */
 .child .small {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--round) + var(--cut-bottom));
+  flex: none;
+  align-self: center;
   width: max(14vmin, 64px);
   height: max(14vmin, 64px);
-  transform: translateX(-50%);
+  margin: calc(var(--round) * 0.6) 0 1.5vmin;
 }
 .child .small.big {
-  width: 22vmin;
-  height: 22vmin;
+  width: 20vmin;
+  height: 20vmin;
 }
 .main {
   display: flex;
@@ -88,11 +92,10 @@
     border-top: var(--line) solid var(--ink);
   }
   .child .small {
-    left: auto;
+    position: absolute;
     right: calc(var(--round) + var(--cut-right));
-    bottom: auto;
     top: var(--round);
-    transform: none;
+    margin: 0;
   }
 }
 
@@ -146,75 +149,136 @@
   height: min(84cqw, 88cqh);
 }
 
-/* A book cover that opens like a flap */
+/* Toy blocks, piled on a shelf. `--s` is the side of one. */
+.toys {
+  flex: 1;
+  container-type: size;
+  position: relative;
+  overflow: hidden;
+  background: var(--pale);
+  display: grid;
+  place-items: end center;
+}
+.toys::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 9%;
+  background: var(--p3);
+  border-top: var(--line) solid var(--ink);
+}
+.pile {
+  --s: min(41cqw, 42cqh);
+  display: grid;
+  grid-template-columns: repeat(2, var(--s));
+  gap: calc(var(--s) * 0.02) calc(var(--s) * 0.19);
+  margin: 0 calc(var(--s) * 0.13) 5cqh 0;
+}
 .cover {
-  background: var(--page);
-  perspective: 260cqw;
+  position: relative;
+  width: var(--s);
+  height: var(--s);
+  container-type: size;
+  display: grid;
+  place-items: center;
+  perspective: calc(var(--s) * 2.6);
+  transform: rotate(-0.8deg);
+  animation: stacked 0.42s cubic-bezier(0.3, 1.2, 0.5, 1) backwards;
+}
+.cover:nth-child(2) {
+  transform: rotate(0.9deg);
+  animation-delay: 0.06s;
+}
+/* On top of the other two. */
+.cover:nth-child(3) {
+  grid-area: 1 / 1 / 2 / 3;
+  justify-self: center;
+  z-index: 1;
+  animation-delay: 0.12s;
+}
+@keyframes stacked {
+  from {
+    transform: translateY(-110cqh) rotate(-5deg);
+  }
+}
+/* Room for a row, or only for a tower. */
+@container (aspect-ratio > 1.6) {
+  .pile {
+    --s: min(26cqw, 76cqh);
+    grid-template-columns: repeat(3, var(--s));
+  }
+  .cover:nth-child(3) {
+    grid-area: auto;
+  }
+}
+@container (aspect-ratio < 0.7) {
+  .pile {
+    --s: min(72cqw, 29cqh);
+    grid-template-columns: var(--s);
+    row-gap: 0;
+  }
+  .cover:nth-child(1) {
+    z-index: 2;
+  }
+  .cover:nth-child(2) {
+    z-index: 1;
+    left: 5%;
+  }
+  .cover:nth-child(3) {
+    grid-area: auto;
+    z-index: 0;
+  }
+}
+.box,
+.lid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-width: 9;
+}
+.lid .rim {
+  stroke: #fff;
+  stroke-width: 5;
+  opacity: 0.6;
+}
+.cover .letters {
+  position: relative;
+  height: 84cqh;
+  max-width: 80cqw;
+}
+.cover > .picture {
+  position: relative;
+  width: 80%;
+  height: 80%;
 }
 .leaf {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  background: var(--front);
   transform-origin: left;
-  transition:
-    transform 0.5s cubic-bezier(0.5, 0, 0.3, 1),
-    background 0.3s;
-}
-.leaf::before {
-  content: "";
-  position: absolute;
-  left: 5cqmin;
-  top: 4cqh;
-  bottom: 4cqh;
-  width: 3cqmin;
-  border-radius: 9px;
-  background: var(--back);
-}
-.leaf::after {
-  content: "";
-  position: absolute;
-  right: 4cqmin;
-  bottom: 4cqmin;
-  width: 9cqmin;
-  height: 9cqmin;
-  border-radius: 50%;
-  background: var(--gold);
-  border: calc(var(--line) * 0.8) solid var(--ink);
-}
-/* Books slide on to the shelf one by one, and open when pressed. */
-.cover > .leaf {
-  animation: shelve 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
-}
-.cover:nth-child(2) > .leaf {
-  animation-delay: 0.06s;
-}
-.cover:nth-child(3) > .leaf {
-  animation-delay: 0.12s;
-}
-@keyframes shelve {
-  from {
-    transform: translateY(100%);
-  }
+  transition: transform 0.5s cubic-bezier(0.5, 0, 0.3, 1);
 }
 .open > .picture,
 .open > .letters {
   animation: pop 0.4s;
 }
 .open .leaf {
-  transform: rotateY(80deg);
-  background: var(--back);
-  border-right: var(--line) solid var(--ink);
+  transform: rotateY(-104deg);
 }
-.open .leaf > *,
-.open .leaf::before,
-.open .leaf::after {
+.open .lid .front {
+  fill: var(--back);
+}
+.open .leaf > :not(.lid),
+.open .rim {
   visibility: hidden;
 }
 .disc {
-  width: min(82cqw, 84cqh);
-  height: min(82cqw, 84cqh);
+  position: relative;
+  width: 80cqmin;
+  height: 80cqmin;
   border-radius: 50%;
   background: var(--page);
   border: var(--line) solid var(--ink);
@@ -222,8 +286,8 @@
   place-items: center;
 }
 .disc .picture {
-  width: 82%;
-  height: 82%;
+  width: 66cqmin;
+  height: 66cqmin;
 }
 .sign {
   flex: 0 0 29%;
@@ -253,6 +317,10 @@
 }
 
 /* Spelling */
+.clue > .picture {
+  width: 100%;
+  height: 100%;
+}
 .slots {
   flex: 1.25;
   display: flex;
@@ -263,7 +331,7 @@
   padding: 2%;
   container-type: size;
 }
-.slots > .picture {
+.slots > .clue {
   width: min(34cqw, 84cqh);
   height: min(34cqw, 84cqh);
   flex: none;
@@ -291,7 +359,7 @@
     align-content: center;
     gap: 3cqh 4%;
   }
-  .slots > .picture {
+  .slots > .clue {
     width: 96cqw;
     height: 50cqh;
   }
@@ -322,9 +390,6 @@
 }
 .block[disabled] > .letters {
   visibility: hidden;
-}
-.cover[disabled] {
-  background: var(--page);
 }
 @keyframes shake {
   25% {
@@ -391,14 +456,15 @@
 }
 .answer > .half {
   flex: 1;
+  position: relative;
+  z-index: 1;
   container-type: size;
   display: grid;
   place-items: center;
 }
 /* The word stays readable while things drive and fly past behind it. */
 .answer > .half:first-child {
-  position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 .answer .letters {
   height: min(74cqh, 120cqw);
@@ -589,6 +655,80 @@
   }
   86% {
     transform: none;
+  }
+}
+/* Parties (`Party` in exercise.rs) */
+.answer.family {
+  padding-bottom: 15vmin;
+}
+.crowd {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 1.5vmin;
+  padding: 0 3vmin;
+  pointer-events: none;
+}
+.fan {
+  flex: 0 1 21vmin;
+  min-width: 0;
+  pointer-events: auto;
+  animation:
+    pop-up 0.5s calc(0.35s + var(--i) * 0.1s) cubic-bezier(0.3, 1.3, 0.6, 1)
+    backwards,
+    hooray 0.3s calc(0.9s + var(--i) * 0.07s) 4 alternate ease-in-out;
+}
+@keyframes pop-up {
+  from {
+    transform: translateY(110%);
+  }
+}
+@keyframes hooray {
+  to {
+    transform: translateY(-9%) rotate(2deg);
+  }
+}
+.answer.paint {
+  background: var(--page);
+}
+.splash {
+  position: absolute;
+  width: 56vmin;
+  height: 56vmin;
+  animation: splat 0.35s 0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1) backwards;
+}
+.splash.under {
+  position: static;
+  grid-area: 1 / 1;
+  width: min(108cqw, 104cqh);
+  height: min(108cqw, 104cqh);
+  animation-delay: 0.1s;
+}
+.splash.under + .picture {
+  grid-area: 1 / 1;
+  width: min(66cqw, 62cqh);
+  height: min(66cqw, 62cqh);
+}
+.corner0 {
+  left: -14vmin;
+  top: -16vmin;
+}
+.corner1 {
+  right: -20vmin;
+  top: -24vmin;
+}
+.corner2 {
+  left: -22vmin;
+  bottom: -22vmin;
+}
+.corner3 {
+  right: -24vmin;
+  bottom: -26vmin;
+}
+@keyframes splat {
+  from {
+    transform: scale(0) rotate(-20deg);
   }
 }
 .scrap {

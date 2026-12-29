@@ -13,12 +13,12 @@ pub fn Strip(folds: u8, mood: Mood, onhear: EventHandler<()>, children: Element)
     let few = 2 + folds / 4;
     rsx! {
         div { class: "strip",
-            button { class: "hear", "data-rest": "no", aria_label: "Hear it again", onclick: move |_| {
+            button { class: "hear", "data-rest": "no", "data-poke": "", aria_label: "Hear it again", onclick: move |_| {
                     play(Sound::Hop);
                     onhear(());
                 },
-                svg { class: "wide", view_box: "-120 0 240 800", preserve_aspect_ratio: "xMidYMin meet",
-                    g { transform: "translate({shift(folds)} -12)", Wiz { folds, rise: (640.0 / f32::from(folds)).min(38.0), mood } }
+                svg { class: "wide", view_box: "-120 0 240 660", preserve_aspect_ratio: "xMidYMin meet",
+                    g { transform: "translate({shift(folds)} -12)", Wiz { folds, rise: (500.0 / f32::from(folds)).min(38.0), mood } }
                 }
                 svg { class: "tall", view_box: "-120 0 240 250", preserve_aspect_ratio: "xMidYMin meet",
                     g { transform: "translate({shift(few)} -12)", Wiz { folds: few, rise: 84.0 / f32::from(few), mood, before: 6 } }
