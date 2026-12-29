@@ -8,6 +8,8 @@
   position: relative;
   min-width: 0;
   min-height: 0;
+  /* In front of the page as it turns. */
+  z-index: 1;
 }
 .strip .hear {
   width: 100%;
@@ -20,8 +22,8 @@
   position: absolute;
   left: 50%;
   bottom: calc(var(--round) + var(--cut-bottom));
-  width: 14vmin;
-  height: 14vmin;
+  width: max(14vmin, 64px);
+  height: max(14vmin, 64px);
   transform: translateX(-50%);
 }
 .child .small.big {
@@ -53,7 +55,7 @@
   transform-origin: left;
   pointer-events: none;
   visibility: hidden;
-  animation: page-turn 0.45s cubic-bezier(0.35, 0, 0.7, 0.8);
+  animation: page-turn 0.42s cubic-bezier(0.2, 0.5, 0.5, 1);
 }
 @keyframes page-turn {
   from {
@@ -310,9 +312,6 @@
 .tiles > .block:nth-child(3n) {
   animation-delay: 0.13s;
 }
-.tiles > .block.shake {
-  animation: shake 0.45s;
-}
 @keyframes hop-in {
   from {
     transform: translateY(100%);
@@ -326,9 +325,6 @@
 }
 .cover[disabled] {
   background: var(--page);
-}
-.shake {
-  animation: shake 0.45s;
 }
 @keyframes shake {
   25% {
