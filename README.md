@@ -33,8 +33,8 @@ through setup again, clear the site's data in your browser.
 
 ### Skip ahead while testing
 
-The app allows three short sittings a day, with an hour between them. To get
-past that, press the grown-ups' picture on the street and enter the PIN:
+The app allows three sittings a day, with an hour between them. To get past
+that, press the grown-ups' picture on the street and enter the PIN:
 
 - **Time limits** skips the break.
 - **Progress** starts at a later stage.
@@ -57,10 +57,25 @@ scripts/check.sh --browser  # the same, then builds the app and plays it in a br
 npm test -- stories         # only some browser tests, on the app as last built
 ```
 
-Set `SHOTS` to a folder to save screenshots of the screens as the browser tests
-play. GitHub Actions runs the same checks on every pull request and push to
-`main`. Changes to `main` need a pull request that passes them and that the
-owner approves. What passes on `main` is published to
+### See how it looks
+
+```sh
+npm run look                       # every screen, on one sheet, in seconds
+npm run look -- home letters       # only these; --list names them all
+npm run look -- home --watch       # again whenever a style or drawing changes
+npm run look -- right-bus --film   # how it moves, as a strip of moments
+npm run look -- home --with a.css --with b.css   # variants, side by side
+```
+
+Styles and drawings are read from disk, so changing them needs no build. After
+changing Rust, build first, or add `--rust`. The sheet is
+`target/look/sheet.png`. `scripts/look/look.mjs` lists the other options.
+
+### On GitHub
+
+GitHub Actions runs the same checks on every pull request and push to `main`.
+Changes to `main` need a pull request that passes them and that the owner
+approves. What passes on `main` is published to
 <https://evan-wise.github.io/lit/>, a trial address: see
 [docs/migration.md](docs/migration.md) before changing it.
 

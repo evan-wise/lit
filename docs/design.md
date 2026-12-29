@@ -56,9 +56,17 @@ The app is the place to judge and change the look. This page says what it means.
 - **A light touch is enough.** On the child's screens a press counts when the
   finger lifts, even if it slid, rested, just missed, or another hand is on the
   glass. A browser's own click is dropped in each of those cases.
-- **Small hands slip.** Nothing zooms, a long press opens nothing, and new
-  buttons wait a third of a second, so that a double tap on “Next” does not
-  answer the next question.
+- **Small hands slip, tap twice and keep tapping.** Nothing zooms and a long
+  press opens nothing. Nothing can be pressed while a screen arrives, for two
+  thirds of a second, or just after a press. A tap in that time gets a soft
+  ring, and puts the end off a little, so a run of taps never answers a question
+  unseen (`press.js`).
+- **A page turns before each question**, and is gone in under half a second.
+- **Pictures have joints**: ears, wings, wheels and tails, by the classes on
+  them in `pictures.svg`, moved by `joints.css`. They move once the child has
+  answered and when something new is shown, never in the choices.
+- **Nobody is left stuck.** If nothing is touched for 14 seconds, Wiz leans in
+  and asks again, twice at most.
 - **Everyone can use it.** Motion is cut short when the device asks for reduced
   motion, and everything that can be pressed works with a keyboard.
 

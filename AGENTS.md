@@ -45,6 +45,8 @@ Android. It is in use, so saved progress is real. The owner's brief is
 
 ## Teaching
 
+- Sittings grow from 10 questions to 16 as new kinds of question open, unless a
+  grown-up keeps them short (`sittings.rs`).
 - Teaching rules live in `lit-core`, which stays free of UI, clock and storage.
 - `sh`, `ch`, `th` and `ck` are one sound and one spelling tile. Split words
   with `words::sounds`, never by character.
@@ -91,8 +93,12 @@ Android. It is in use, so saved progress is real. The owner's brief is
   `platform/press.js` makes their clicks and movement, and swallows the
   browser's own clicks, which are lost when a small finger slides or rests.
 - `data-wiggle` says whether a thing wiggles (`wiggle.js`). Ways out do not.
-- New buttons in `.main` ignore presses for a moment (`settle` in
-  `questions.css`), or a double tap on "Next" would answer the next question.
+- Nothing on a child's screen can be pressed while it arrives or just after a
+  press (`hold` in `press.js`), or a double tap on "Next" would answer the next
+  question. Call `platform::hold` where something else happens that should be
+  seen.
+- To see a change, run `npm run look` and open `target/look/sheet.png`; `--film`
+  shows movement. Names of `@keyframes` are shared by every stylesheet.
 - Nothing may zoom.
 - Browser tests start from what setup saves (`setUp` in `e2e/app.mjs`). A test
   compares that with setup done by hand, so change both together.
