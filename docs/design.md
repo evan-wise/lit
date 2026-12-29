@@ -3,14 +3,25 @@
 The app is the place to judge and change the look. This page says what it means.
 
 - **The street** is home. Books stand as houses, a window lights up for each
-  letter learned, and the open door starts a sitting.
-- **Questions** come from walking in through that door. The books are now so
-  close that their covers fill the screen, and each cover is one answer.
-- **Answers** open like flaps. The right one shows its picture, and then the
-  answer fills the screen. A wrong one opens on a blank page.
+  letter learned, and the open door starts a sitting. The houses lean, but stand
+  still, as a door that moves is hard to press.
+- **Most things can be poked, for no reason but fun.** The cat and the sun say
+  their names, clouds rain, and somebody peeps out of a dark window. A word, its
+  picture and Wiz's hint can be heard again as often and as fast as a child
+  likes (`data-poke`). None of it leads anywhere, counts, or is kept.
+- **It is printed with a potato, just a little.** Lines waver, colour lands
+  slightly to one side of them, and there are specks where the paint did not
+  take (`hand.rs`, `print.css`). Letters are left alone, as their shapes are the
+  lesson.
+- **Questions** come from walking in through that door. The answers are on toy
+  blocks, all of one size: a pile, a tower or a row, whichever fits the screen.
+- **Answers** open. The right one has its picture inside, and then the answer
+  fills the screen. A wrong one is empty.
 - **Wiz** is a folded ribbon bookmark in the child's favourite colour. He hangs
   in his own strip, apart from the answers, so that he never hints at one. He
-  unfolds a little with each answer in a sitting, most visibly on wide screens.
+  has eyebrows and a mouth to talk with, and no arms: whether he is a bookmark
+  or a bookworm is left open, and a bit silly. He unfolds a little with each
+  answer in a sitting, most visibly on wide screens.
 - **The first thing a child does is choose a favourite colour.** Wiz is blank
   paper until he is given one. The palette on the street leads back there.
 - **One colour sets the rest.** It paints Wiz, the house with the door and one
@@ -20,6 +31,10 @@ The app is the place to judge and change the look. This page says what it means.
   name that cannot be drawn that way uses the device's font.
 - **Every word has a drawing** in `crates/lit-app/assets/pictures.svg`.
 - **Celebrations** come after the answer and show what it means (m for moon).
+  Around an answer found without help there is also a party: the family pops up,
+  paint splashes, or paper falls. They take turns, whatever the question was.
+- **The way home is in the top corner**, away from resting palms. On wide
+  screens Wiz hangs from a rail below it.
 - **Rest** is a closed door and a sleeping Wiz; the end of the day is night.
 - **The family lives on the street.** They look over a ledge along the bottom,
   holding on to it, their clothes in sight. The child's name is at the top,

@@ -269,7 +269,15 @@ test("things to press wiggle now and then, unless all is calm", async ({
   expect(seen.length).toBeLessThan(36);
   seen.forEach((on, i) => {
     if (i % 2 === 0) expect(on, "the way in comes up most").toBe("Play");
-    else expect(["Zara", "Wiz", "Choose a colour"]).toContain(on);
+    else
+      expect([
+        "Zara",
+        "Wiz",
+        "Choose a colour",
+        "Cloud",
+        "cat",
+        "sun",
+      ]).toContain(on);
   });
 
   await app.patchProgress((p) => {
@@ -404,4 +412,63 @@ test("teams of letters are met, and spelled as one tile", async ({ app }) => {
       await app.answer("right");
     }
   }
+});
+
+test("the street answers a poke, and nothing starts", async ({ app, page }) => {
+  await app.setUp();
+  for (const [thing, clip] of [
+    ["cat", "word_cat"],
+    ["sun", "word_sun"],
+  ]) {
+    const said = heard(page, clip);
+    await app.ready();
+    // They never keep quite still, which `click` would wait for.
+    await app.button(thing).click({ force: true });
+    await said;
+  }
+  // However fast they come.
+  await page.evaluate(() => {
+    window.pokes = 0;
+    document.querySelector("#main").addEventListener("click", (e) => {
+      if (e.target.closest('[aria-label="cat"]')) window.pokes++;
+    });
+  });
+  const box = await app.button("cat").boundingBox();
+  for (let i = 0; i < 4; i++) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(90);
+  }
+  expect(await page.evaluate(() => window.pokes)).toBe(4);
+  await app.button("Cloud").first().click({ force: true });
+  await expect(page.locator(".drip:visible").first()).toBeAttached();
+  await app.button("Dark window").first().click();
+  await expect(page.locator(".peep")).toHaveCount(1);
+  await expect(app.button("Play")).toBeVisible();
+  expect((await app.progress()).history).toEqual([]);
+});
+
+test("words and pictures can be heard again, as often as wanted", async ({
+  app,
+  page,
+}) => {
+  await app.setUp();
+  await app.onlyAsk("SpellWord", { level: 1, daysAgo: 1 });
+  await app.button("Play").click();
+  const { target } = await app.question();
+  const slow = heard(page, `slow_${target}`);
+  await app.button(`Hear ${target}`).click();
+  await slow;
+  const tiles = target.match(/sh|ch|th|ck|./g);
+  await page.locator(`[data-choice="${tiles[0]}"]`).click();
+  await app.button(`Hear ${tiles[0]}`).click();
+  for (const t of tiles.slice(1))
+    await page.locator(`[data-choice="${t}"]`).click();
+  // On the answer, the word and its picture each say themselves and stay put.
+  await app.button("Next").waitFor();
+  for (let i = 0; i < 2; i++) {
+    await app.button(`Hear ${target}`).click();
+    await app.button(target).click();
+  }
+  await expect(app.button("Next")).toBeVisible();
+  expect((await app.progress()).history).toHaveLength(0);
 });

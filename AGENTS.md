@@ -92,6 +92,11 @@ Android. It is in use, so saved progress is real. The owner's brief is
 - On the child's screens, things to press must be a `button` or a `Spot`.
   `platform/press.js` makes their clicks and movement, and swallows the
   browser's own clicks, which are lost when a small finger slides or rests.
+- `data-poke` is for things that are only fun or can be heard again. They skip
+  the wait after a press, so never put it on anything that answers, leaves or
+  goes on.
+- Nothing that must be pressed may keep moving: small fingers miss it, and
+  Playwright waits for it to stop.
 - `data-rest="no"` is for the way out and Wiz, where hands lie: a press longer
   than 0.7 seconds on them is a resting hand, and does nothing. Answers have no
   such limit.
