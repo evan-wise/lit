@@ -160,8 +160,9 @@ test.describe("small hands", () => {
     const wrong = page.locator(
       `[data-kind] [data-choice]:not([data-choice="${target}"])`,
     );
-    const [a, b] = [await middle(wrong.first()), await middle(wrong.last())];
+    // Not before the blocks have landed, or the fingers would aim at thin air.
     await app.ready();
+    const [a, b] = [await middle(wrong.first()), await middle(wrong.last())];
     const touch = await fingers(page);
     await touch("touchStart", [...a, 1]);
     await touch("touchStart", [...a, 1], [...b, 2]);
