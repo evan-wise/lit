@@ -152,6 +152,7 @@ fn Keypad(
             for digit in "1234567890".chars() {
                 button {
                     class: if digit == '0' { "block p0 zero" } else { "block p0" },
+                    "data-now": "",
                     aria_label: "{digit}",
                     onclick: move |_| press(digit),
                     LetterShape { text: digit, bold: true }
@@ -159,6 +160,7 @@ fn Keypad(
             }
             button {
                 class: "block back",
+                "data-now": "",
                 aria_label: "Delete",
                 onclick: move |_| {
                     typed.write().pop();

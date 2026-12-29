@@ -1,7 +1,8 @@
-// Presses on the child's screens. A browser's own click is lost if the finger
-// slides a little, rests too long, or is not the only one on the glass, and small
-// children do all three. Here a finger that lands on something counts when it
-// lifts, unless it has gone well away. Grown-ups' pages scroll, and keep clicks.
+// Presses, on every page. A browser's own click is lost if the finger slides a
+// little, rests too long, or is not the only one on the glass. Small children do all
+// three, and so do quick thumbs on a PIN. Here a finger that lands on something
+// counts when it lifts, unless it has gone well away or turned out to be scrolling.
+// Keys to type on (`data-now`) count as they are touched, each finger by itself.
 const presses = () => {
   const THINGS = "button, .tap";
   /** How far a finger may miss by, and how far it may slide off, in pixels. */
@@ -59,10 +60,12 @@ const presses = () => {
       look();
     });
 
-  const live = (el) => el?.closest(".child") && !el.disabled;
+  const live = (el) => el?.closest(".child, .adult") && !el.disabled;
   const under = (target, x, y) => {
     const own = target.closest(THINGS);
     if (own || target.closest("#draw")) return own;
+    // Grown-ups aim, so only their keys are found by a finger that misses.
+    if (!target.closest(".child, .keypad")) return;
     for (const far of [NEAR / 2, NEAR])
       for (let a = 0; a < 8; a++) {
         const [dx, dy] = [
@@ -140,11 +143,17 @@ const presses = () => {
     ).onfinish = () => el.remove();
   };
 
+  const click = (el) =>
+    el.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+
   document.addEventListener("pointerdown", (e) => {
     latest = performance.now();
     if (e.isPrimary) ours = false;
-    if (e.button || !e.target.closest?.(".child")) return;
-    if (holding() && !e.target.closest("#draw")) {
+    if (e.button || !e.target.closest?.(".child, .adult")) return;
+    const child = e.target.closest(".child");
+    if (child && holding() && !e.target.closest("#draw")) {
       ours = true;
       ring(e.clientX, e.clientY, true);
       return hold(MORE);
@@ -152,14 +161,17 @@ const presses = () => {
     const el = under(e.target, e.clientX, e.clientY);
     if (!live(el)) return;
     ours = true;
-    held.set(e.pointerId, { el, down: sink(el), since: latest });
-    ring(e.clientX, e.clientY);
+    const now = el.dataset.now !== undefined;
+    held.set(e.pointerId, { el, down: sink(el), since: latest, done: now });
+    if (child) ring(e.clientX, e.clientY);
+    if (now) click(el);
   });
   const lift = (e) => {
     const press = held.get(e.pointerId);
     held.delete(e.pointerId);
     if (!press) return;
     spring(press);
+    if (press.done) return;
     // The way out and Wiz are where hands rest. An answer pressed slowly still counts.
     const rested = performance.now() - press.since > REST;
     if (!rested || press.el.dataset.rest !== "no") return press.el;
@@ -181,11 +193,9 @@ const presses = () => {
     for (const other of held.values()) spring(other);
     held.clear();
     // What is only for fun changes nothing, so it can be pressed as fast as they like.
-    if (el.dataset.poke === undefined) hold(AGAIN);
+    if (el.dataset.poke === undefined && el.closest(".child")) hold(AGAIN);
     poke(el);
-    el.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true }),
-    );
+    click(el);
   });
   // A key that is held down repeats, and is no more meant than a double tap.
   document.addEventListener(
