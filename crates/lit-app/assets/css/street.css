@@ -44,6 +44,46 @@ g:nth-child(even) > .cloud {
     transform: translateX(80px);
   }
 }
+.street .critter {
+  stroke-width: 11;
+}
+.drip {
+  fill: var(--p3);
+  stroke-width: 6;
+  animation: drip 0.8s ease-in both;
+}
+@keyframes drip {
+  from {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 150px;
+  }
+}
+.peep {
+  animation: peep 1.5s both;
+}
+@keyframes peep {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  40%,
+  52%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  46% {
+    opacity: 1;
+    transform: scaleY(0.1);
+  }
+}
 .arrow,
 .tap {
   transform-box: fill-box;

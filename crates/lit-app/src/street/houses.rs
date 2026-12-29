@@ -4,9 +4,10 @@ use dioxus::prelude::*;
 use lit_core::{letters::LETTERS, voice::Line};
 
 use crate::{
-    art::{Mood, Wiz},
+    art::{Critter, Mood, Wiz},
+    hand::{Print, cut},
     letter_shape::LetterShape,
-    platform::say,
+    platform::{Sound, play, say},
 };
 
 const DEPTH: f32 = 46.0;
@@ -24,6 +25,8 @@ struct House {
     rows: u8,
     /// Distance from one row of windows to the next.
     pitch: f32,
+    /// How far it leans to the right, in degrees.
+    lean: f32,
 }
 
 const fn house(
@@ -33,6 +36,7 @@ const fn house(
     cols: u8,
     rows: u8,
     pitch: f32,
+    lean: f32,
 ) -> House {
     House {
         paint,
@@ -41,6 +45,14 @@ const fn house(
         cols,
         rows,
         pitch,
+        lean,
+    }
+}
+
+impl House {
+    /// How far its lean carries something at this height.
+    fn carries(&self, height: f32) -> f32 {
+        height * self.lean.to_radians().tan()
     }
 }
 
@@ -53,6 +65,9 @@ pub struct Plan {
     door: f32,
     /// The house Wiz stands on, with his folds and their height.
     wiz: (usize, u8, f32),
+    /// The house the cat sits on, and where the sun is.
+    cat: usize,
+    sun: (f32, f32),
 }
 
 /// Each plan has 26 windows, one for each letter. The second house has the door.
@@ -62,24 +77,28 @@ pub static PLANS: [Plan; 2] = [
         size: (1150.0, 862.0),
         ground: 700.0,
         houses: &[
-            house("p1", 238.0, 420.0, 2, 3, 110.0),
-            house("p0", 300.0, 560.0, 3, 3, 104.0),
-            house("p2", 250.0, 300.0, 3, 1, 100.0),
-            house("p3", 210.0, 510.0, 2, 4, 102.0),
+            house("p1", 238.0, 420.0, 2, 3, 110.0, -1.8),
+            house("p0", 300.0, 560.0, 3, 3, 104.0, 1.2),
+            house("p2", 250.0, 300.0, 3, 1, 100.0, -1.5),
+            house("p3", 210.0, 510.0, 2, 4, 102.0, 1.6),
         ],
         door: 190.0,
         wiz: (2, 4, 34.0),
+        cat: 0,
+        sun: (1085.0, 70.0),
     },
     Plan {
         class: "tall",
         size: (740.0, 1420.0),
         ground: 1290.0,
         houses: &[
-            house("p1", 300.0, 620.0, 3, 4, 110.0),
-            house("p0", 330.0, 1000.0, 2, 7, 92.0),
+            house("p1", 300.0, 620.0, 3, 4, 110.0, -1.6),
+            house("p0", 330.0, 1000.0, 2, 7, 92.0, 1.0),
         ],
         door: 240.0,
         wiz: (0, 6, 46.0),
+        cat: 1,
+        sun: (420.0, 175.0),
     },
 ];
 
@@ -89,6 +108,8 @@ fn Spot(
     label: String,
     /// How it takes part in wiggling (`wiggle.js`).
     wiggle: Option<&'static str>,
+    /// What it does when pressed, if it is only there for fun (`press.js`).
+    poke: Option<&'static str>,
     onpress: EventHandler<()>,
     children: Element,
 ) -> Element {
@@ -99,6 +120,7 @@ fn Spot(
             tabindex: "0",
             "aria-label": "{label}",
             "data-wiggle": wiggle,
+            "data-poke": poke,
             onclick: move |_| onpress(()),
             onkeydown: move |e| {
                 if e.key() == Key::Enter || e.key() == Key::Character(" ".into()) {
@@ -123,6 +145,7 @@ pub fn Scenery(
     onstories: Option<EventHandler<()>>,
 ) -> Element {
     let (width, height) = plan.size;
+    let sky = if night { "moon" } else { "sun" };
     rsx! {
         svg {
             class: plan.class,
@@ -131,7 +154,10 @@ pub fn Scenery(
             if night {
                 Stars { width }
             } else {
-                Clouds { width }
+                Clouds { width, open }
+            }
+            g { transform: "translate({plan.sun.0} {plan.sun.1})",
+                Neighbour { word: sky, size: 170.0, poke: "spin", open }
             }
             rect { x: -3000, y: plan.ground, width: 8000, height: 900, fill: "#ff5a36" }
             rect { x: -3000, y: plan.ground, width: 8000, height: 30, fill: "#ff8a5c" }
@@ -140,19 +166,70 @@ pub fn Scenery(
     }
 }
 
-/// Paper clouds, drifting slowly behind the houses.
+/// An animal, or the sun, that lives on the street. It stands on 0,0 and says its
+/// name when pressed, for no reason but fun.
 #[component]
-fn Clouds(width: f32) -> Element {
+fn Neighbour(word: &'static str, size: f32, poke: &'static str, open: bool) -> Element {
+    let drawn = rsx! {
+        Critter { word, size }
+    };
+    if !open {
+        return drawn;
+    }
     rsx! {
-        for (i , (y , size)) in [(120.0, 1.0), (10.0, 0.7)].into_iter().enumerate() {
-            g { transform: "translate({width * (0.34 + 0.42 * i as f32)} {y})",
-                g { class: "cloud",
+        Spot { label: word, wiggle: "neighbours", poke, onpress: move |()| {
+                play(Sound::Hop);
+                say([Line::Word(word.to_owned())]);
+            },
+            {drawn}
+        }
+    }
+}
+
+/// A cloud that rains when it is pressed.
+#[component]
+fn Cloud(size: f32, open: bool) -> Element {
+    let mut showers = use_signal(|| 0_u32);
+    let shape = rsx! {
+        path {
+            class: "paper",
+            transform: "scale({size})",
+            d: "M-84 34Q-118 30-112 2Q-104-24-74-18Q-62-60-20-54Q14-72 38-38Q84-46 92-8Q120 4 106 34Z",
+        }
+    };
+    if !open {
+        return shape;
+    }
+    rsx! {
+        // A new key makes it rain afresh.
+        for n in (1..=showers()).rev().take(1) {
+            g { key: "{n}",
+                for i in 0..5_u8 {
                     path {
-                        class: "paper",
-                        transform: "scale({size})",
-                        d: "M-84 34Q-118 30-112 2Q-104-24-74-18Q-62-60-20-54Q14-72 38-38Q84-46 92-8Q120 4 106 34Z",
+                        class: "drip",
+                        style: "animation-delay: {f32::from(i * 3 % 5) * 0.09}s",
+                        transform: "translate({(f32::from(i) - 2.0) * 36.0 * size} {52.0 * size})",
+                        d: "M0 -14Q12 4 0 9Q-12 4 0 -14Z",
                     }
                 }
+            }
+        }
+        Spot { label: "Cloud", wiggle: "neighbours", poke: "puff", onpress: move |()| {
+                showers += 1;
+                play(Sound::Hop);
+            },
+            {shape}
+        }
+    }
+}
+
+/// Paper clouds, drifting slowly behind the houses.
+#[component]
+fn Clouds(width: f32, open: bool) -> Element {
+    rsx! {
+        for (i , (y , size)) in [(120.0, 1.0), (10.0, 0.7)].into_iter().enumerate() {
+            g { transform: "translate({width * (0.34 + 0.35 * i as f32)} {y})",
+                g { class: "cloud", Cloud { size, open } }
             }
         }
     }
@@ -200,13 +277,20 @@ fn Houses(
     let (on, folds, rise) = plan.wiz;
     let (wx, _, under) = placed[on];
     let wiz_at = (
-        wx + under.width / 2.0 + DEPTH / 2.0,
+        wx + under.width / 2.0 + DEPTH / 2.0 + under.carries(under.height),
         plan.ground - under.height - LIFT / 2.0,
     );
     rsx! {
         for (i , (x , first , h)) in placed.into_iter().enumerate() {
             g { class: h.paint, transform: "translate({x} {plan.ground})",
-                Book { width: h.width, height: h.height }
+              g { g { transform: "skewX({-h.lean})",
+                // Behind the roof, so that only the head shows.
+                if i == plan.cat {
+                    g { transform: "translate({h.width * 0.62} {-h.height - LIFT - 34.0})",
+                        Neighbour { word: "cat", size: 118.0, poke: "hop", open }
+                    }
+                }
+                Book { width: h.width, height: h.height, seed: i as u8 }
                 for n in 0..h.cols * h.rows {
                     Window {
                         x: HINGE + (h.width - HINGE) / f32::from(h.cols) * (f32::from(n % h.cols) + 0.5),
@@ -231,6 +315,7 @@ fn Houses(
                         }
                     }
                 }
+              } }
             }
         }
         g { transform: "translate({wiz_at.0} {wiz_at.1})",
@@ -246,16 +331,18 @@ fn Houses(
 
 /// A closed book standing up, its corner at 0,0.
 #[component]
-fn Book(width: f32, height: f32) -> Element {
+fn Book(width: f32, height: f32, seed: u8) -> Element {
     let (w, h) = (width, height);
     let top = -h - LIFT;
+    let far = w + DEPTH;
+    let by_hand = |corners: &[(f32, f32)]| cut(corners, 3.0, seed);
     rsx! {
-        path { class: "paper", d: "M0 {-h}L{DEPTH} {top}H{w + DEPTH}L{w} {-h}Z" }
+        path { class: "paper", d: by_hand(&[(0.0, -h), (DEPTH, top), (far, top), (w, -h)]) }
         for k in [0.3, 0.6] {
             path { class: "fine", d: "M{DEPTH * k + 12.0} {-h - LIFT * k}H{w + DEPTH * k - 12.0}" }
         }
-        path { class: "back", d: "M{w} {-h}L{w + DEPTH} {top}V{-LIFT}L{w} 0Z" }
-        path { class: "front", d: "M0 0V{-h}H{w}V0Z" }
+        path { class: "back", d: by_hand(&[(w, -h), (far, top), (far, -LIFT), (w, 0.0)]) }
+        Print { d: by_hand(&[(0.0, 0.0), (0.0, -h), (w, -h), (w, 0.0)]) }
         path { style: "stroke: var(--back)", d: "M{HINGE} {14.0 - h}V-14" }
     }
 }
@@ -272,6 +359,7 @@ fn Window(
     open: bool,
     night: bool,
 ) -> Element {
+    let mut peeps = use_signal(|| 0_u32);
     let half = size / 2.0;
     let fill = match (lit.is_some(), night) {
         (false, _) => "var(--ink)",
@@ -290,13 +378,17 @@ fn Window(
             d: "{shape}",
         }
     };
+    let bars = rsx! {
+        path { style: "stroke: #4a3fa0", stroke_width: "5", d: "M0 {-size * 0.52}V{half - 6.0}M{6.0 - half} {size * 0.06}H{half - 6.0}" }
+    };
     let letter_in_it = rsx! {
         svg { x: -half, y: -half * 0.98, width: size, height: size * 1.02, overflow: "visible",
             LetterShape { text: letter }
         }
     };
     rsx! {
-        g { transform: "translate({x} {y})",
+        // Nobody hung them with a ruler.
+        g { transform: "translate({x} {y}) rotate({f32::from(letter as u8 % 5) - 2.0})",
             if let Some(order) = lit.filter(|_| open) {
                 // A letter the child knows says its name and sound.
                 Spot {
@@ -315,9 +407,27 @@ fn Window(
             } else if lit.is_some() {
                 {frame}
                 {letter_in_it}
+            } else if open {
+                // Somebody is in there, waiting to be learned.
+                Spot { label: "Dark window", wiggle: "no", onpress: move |()| {
+                        peeps += 1;
+                        play(Sound::Tap);
+                    },
+                    {frame}
+                    {bars}
+                    for n in (1..=peeps()).rev().take(1) {
+                        g { key: "{n}", class: "peep",
+                            path { stroke: "none", fill: "var(--ink)", transform: "scale(0.9)", d: "{shape}" }
+                            for side in [-0.2, 0.2] {
+                                circle { cx: side * size, r: size * 0.16, fill: "#fff", stroke: "none" }
+                                circle { cx: (side + 0.03) * size, cy: size * 0.03, r: size * 0.075, fill: "var(--ink)", stroke: "none" }
+                            }
+                        }
+                    }
+                }
             } else {
                 {frame}
-                path { style: "stroke: #4a3fa0", stroke_width: "5", d: "M0 {-size * 0.52}V{half - 6.0}M{6.0 - half} {size * 0.06}H{half - 6.0}" }
+                {bars}
             }
         }
     }
