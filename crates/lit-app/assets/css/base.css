@@ -85,27 +85,35 @@ button {
 .p0 {
   --front: var(--p0);
   --back: var(--b0);
+  --front-ink: url(#ink-p0) var(--p0);
+  --back-ink: url(#ink-b0) var(--b0);
 }
 .p1 {
   --front: var(--p1);
   --back: var(--b1);
+  --front-ink: url(#ink-p1) var(--p1);
+  --back-ink: url(#ink-b1) var(--b1);
 }
 .p2 {
   --front: var(--p2);
   --back: var(--b2);
+  --front-ink: url(#ink-p2) var(--p2);
+  --back-ink: url(#ink-b2) var(--b2);
 }
 .p3 {
   --front: var(--p3);
   --back: var(--b3);
+  --front-ink: url(#ink-p3) var(--p3);
+  --back-ink: url(#ink-b3) var(--b3);
 }
 .front {
-  fill: var(--front);
+  fill: var(--front-ink, var(--front));
 }
 .back {
-  fill: var(--back);
+  fill: var(--back-ink, var(--back));
 }
 .paper {
-  fill: var(--page);
+  fill: url(#ink-page) var(--page);
 }
 .wide,
 .tall {

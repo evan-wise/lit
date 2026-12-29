@@ -35,7 +35,6 @@ fn main() {
 /// all of them, so it may be used only once.
 const STYLES: &str = concat!(
     include_str!("../assets/css/base.css"),
-    include_str!("../assets/css/print.css"),
     include_str!("../assets/css/street.css"),
     include_str!("../assets/css/questions.css"),
     include_str!("../assets/css/joints.css"),
@@ -43,6 +42,7 @@ const STYLES: &str = concat!(
     include_str!("../assets/css/people.css"),
     include_str!("../assets/css/notebook.css"),
     include_str!("../assets/css/recording.css"),
+    include_str!("../assets/css/print.css"),
     include_str!("../assets/css/calm.css"),
 );
 
@@ -54,7 +54,9 @@ fn App() -> Element {
     let saved = use_resource(platform::load);
     use_hook(platform::keep_offline);
     rsx! {
+        document::Link { rel: "icon", href: art::icon() }
         style { {STYLES} }
+        style { {hand::grain_style()} }
         art::Drawings {}
         if let Some((offset_mins, players)) = &*saved.read() {
             Main { offset_mins: *offset_mins, start: players.clone() }
@@ -272,7 +274,10 @@ fn Main(offset_mins: i32, start: Players) -> Element {
             name: "viewport",
             content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
         }
-        div { class: if calm { "app calm" } else { "app" }, style: colours(favourite.as_deref()), {view} }
+        div { class: if calm { "app calm" } else { "app" }, style: colours(favourite.as_deref()),
+            hand::Inks {}
+            {view}
+        }
     }
 }
 

@@ -333,6 +333,12 @@
   box-shadow: var(--line) 0 var(--ink);
 }
 
+/* Nothing here scrolls, so a finger that slides is still pressing. */
+:is(.keypad, .ways, .households) {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .keypad {
   display: grid;
   grid: minmax(0, 1.1fr) repeat(4, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
@@ -368,6 +374,10 @@
 }
 .spot .letters {
   height: 80%;
+}
+/* Letters leave room for tails, which numbers do not have. */
+.keypad .block .letters {
+  translate: 0 11%;
 }
 .keypad .zero {
   grid-column: span 2;

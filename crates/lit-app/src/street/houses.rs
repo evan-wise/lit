@@ -159,7 +159,7 @@ pub fn Scenery(
             g { transform: "translate({plan.sun.0} {plan.sun.1})",
                 Neighbour { word: sky, size: 170.0, poke: "spin", open }
             }
-            rect { x: -3000, y: plan.ground, width: 8000, height: 900, fill: "#ff5a36" }
+            rect { x: -3000, y: plan.ground, width: 8000, height: 900, fill: "url(#ink-ff5a36)" }
             rect { x: -3000, y: plan.ground, width: 8000, height: 30, fill: "#ff8a5c" }
             Houses { plan, known, open, night, onpress, onstories }
         }
@@ -283,7 +283,7 @@ fn Houses(
     rsx! {
         for (i , (x , first , h)) in placed.into_iter().enumerate() {
             g { class: h.paint, transform: "translate({x} {plan.ground})",
-              g { g { transform: "skewX({-h.lean})",
+              g { transform: "skewX({-h.lean})",
                 // Behind the roof, so that only the head shows.
                 if i == plan.cat {
                     g { transform: "translate({h.width * 0.62} {-h.height - LIFT - 34.0})",
@@ -315,7 +315,7 @@ fn Houses(
                         }
                     }
                 }
-              } }
+              }
             }
         }
         g { transform: "translate({wiz_at.0} {wiz_at.1})",
@@ -437,14 +437,14 @@ fn Window(
 fn Door(height: f32, open: bool) -> Element {
     let (w, h) = (132.0, height);
     rsx! {
-        rect { y: -h, width: w, height: h, fill: "#ffd21f" }
+        rect { y: -h, width: w, height: h, fill: "url(#ink-ffd21f)" }
         if open {
             path { class: "paper arrow", d: "M{w * 0.34} {-h * 0.7}L{w * 0.8} {-h * 0.48}L{w * 0.34} {-h * 0.26}Z" }
             path { class: "back", d: "M0 0L{-w * 0.5} 26V{26.0 - h}L0 {-h}Z" }
             circle { cx: -w * 0.38, cy: -h * 0.42, r: 8, fill: "var(--ink)" }
         } else {
             rect { class: "back", y: -h, width: w, height: h }
-            circle { cx: w * 0.8, cy: -h * 0.42, r: 9, fill: "#ffd21f" }
+            circle { cx: w * 0.8, cy: -h * 0.42, r: 9, fill: "url(#ink-ffd21f)" }
         }
     }
 }
@@ -454,7 +454,7 @@ fn Door(height: f32, open: bool) -> Element {
 fn OpenBook() -> Element {
     rsx! {
         rect { x: -105, y: -62, width: 210, height: 124, fill: "transparent", stroke: "none" }
-        path { fill: "#ffd21f", d: "M-96 -38V50Q-44 34 0 56Q44 34 96 50V-38" }
+        path { fill: "url(#ink-ffd21f)", d: "M-96 -38V50Q-44 34 0 56Q44 34 96 50V-38" }
         path { class: "paper", d: "M0 -34Q-40 -62 -84 -48V36Q-40 22 0 46Q40 22 84 36V-48Q40 -62 0 -34ZV46" }
         path { class: "fine", fill: "none", d: "M-62 -24Q-42 -30 -20 -18M-62 0Q-42 -6 -20 6M62 -24Q42 -30 20 -18M62 0Q42 -6 20 6" }
     }

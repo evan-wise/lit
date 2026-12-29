@@ -55,6 +55,65 @@ fn splash(seed: u8) -> String {
     d
 }
 
+/// Where a potato left no paint, and where it left too much, on a square this wide.
+const GRAIN: &str = include_str!("../assets/grain.txt");
+const TILE: u8 = 240;
+
+fn grain() -> (&'static str, &'static str) {
+    GRAIN.trim_end().split_once('\n').unwrap_or_default()
+}
+
+/// The colours that drawings are filled with, which each have an ink of their own.
+/// White and the ink of the lines are left clean.
+const DRAWN: [&str; 13] = [
+    "ffd21f", "ff7d1f", "17b26a", "f5333f", "2a6bff", "8a4b2a", "b9c0dc", "ffc48a", "8247f5",
+    "2cc4f2", "ff7ab8", "cfe6ff", "ff5a36",
+];
+
+/// Paint with grain in it, to fill shapes in an SVG with: `url(#ink-p0)` and so on.
+/// Each shape is filled in its own space, so its grain turns, leans and hops with it,
+/// as if printed on it. Must be inside whatever sets the colours of the screen.
+#[component]
+pub fn Inks() -> Element {
+    let (bare, thick) = grain();
+    let paints = ["p0", "p1", "p2", "p3", "b0", "b1", "b2", "b3", "page"];
+    let paints = paints.map(|p| (p, format!("var(--{p})")));
+    let drawn = DRAWN.map(|hex| (hex, format!("#{hex}")));
+    rsx! {
+        svg { width: "0", height: "0", style: "position: absolute", "aria-hidden": "true",
+            for (name , colour) in paints.into_iter().chain(drawn) {
+                pattern { id: "ink-{name}", width: "{TILE}", height: "{TILE}", "patternUnits": "userSpaceOnUse", "patternTransform": "translate(-70 -70) scale(0.62)", stroke: "none",
+                    rect { width: "{TILE}", height: "{TILE}", style: "fill: {colour}" }
+                    if name != "page" {
+                        path { fill: "#fff", opacity: "0.55", d: bare }
+                    }
+                    path { fill: "#1a1150", opacity: "0.13", d: thick }
+                }
+            }
+        }
+    }
+}
+
+/// Fills a drawing with inks in place of flat colours.
+pub fn inked(drawing: &str) -> String {
+    DRAWN.iter().fold(drawing.to_owned(), |d, hex| {
+        d.replace(
+            &format!("fill=\"#{hex}\""),
+            &format!("fill=\"url(#ink-{hex})\""),
+        )
+    })
+}
+
+/// The same grain for what is not an SVG, as `--grain`, to lay over its colour.
+pub fn grain_style() -> String {
+    let (bare, thick) = grain();
+    format!(
+        ":root {{ --grain: url(\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' \
+         width='{TILE}' height='{TILE}'><path fill='%23fff' opacity='.55' d='{bare}'/>\
+         <path fill='%231a1150' opacity='.13' d='{thick}'/></svg>\") }}"
+    )
+}
+
 /// A shape printed in the paint around it, its colour a little to one side of its
 /// line, so that a sliver of paper shows. Goes inside an SVG.
 #[component]
@@ -136,5 +195,21 @@ mod tests {
         assert_ne!(cut(&square, 2.0, 1), cut(&square, 2.0, 2));
         assert_eq!(cut(&square, 2.0, 1), cut(&square, 2.0, 1), "never flickers");
         assert_eq!(cut(&[], 2.0, 1), "");
+    }
+
+    #[test]
+    fn every_colour_in_the_drawings_has_an_ink() {
+        for drawn in [
+            include_str!("../assets/pictures.svg"),
+            include_str!("../assets/props.svg"),
+            include_str!("../assets/icons.svg"),
+        ] {
+            let drawn = inked(drawn);
+            for flat in drawn.split("fill=\"#").skip(1) {
+                let hex = flat.split('"').next().unwrap_or_default();
+                assert!(["fff", "1a1150", "ffb3d6"].contains(&hex), "{hex}");
+            }
+        }
+        assert!(!grain().1.is_empty());
     }
 }

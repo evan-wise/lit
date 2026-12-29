@@ -2,7 +2,22 @@
 
 use dioxus::prelude::*;
 
-use crate::hand::{Print, cut};
+use std::sync::LazyLock;
+
+use crate::hand::{Print, cut, inked};
+
+static PICTURES: LazyLock<String> = LazyLock::new(|| inked(include_str!("../assets/pictures.svg")));
+
+/// Everything drawn, in one piece.
+static DRAWINGS: LazyLock<String> = LazyLock::new(|| {
+    [
+        &PICTURES,
+        inked(include_str!("../assets/icons.svg")).as_str(),
+        include_str!("../assets/people.svg"),
+        inked(include_str!("../assets/props.svg")).as_str(),
+    ]
+    .concat()
+});
 
 /// The drawings themselves, placed in the page once and referred to by name.
 #[component]
@@ -10,14 +25,18 @@ pub fn Drawings() -> Element {
     rsx! {
         div {
             position: "absolute",
-            dangerous_inner_html: concat!(
-                include_str!("../assets/pictures.svg"),
-                include_str!("../assets/icons.svg"),
-                include_str!("../assets/people.svg"),
-                include_str!("../assets/props.svg"),
-            ),
+            dangerous_inner_html: DRAWINGS.as_str(),
         }
     }
+}
+
+/// The app's icon for a browser's tab, as an address that holds the drawing itself.
+/// Android's are made from the same drawing by `scripts/icon.mjs`.
+pub fn icon() -> String {
+    let drawing = include_str!("../assets/icon.svg")
+        .replace('"', "'")
+        .replace('#', "%23");
+    format!("data:image/svg+xml,{}", drawing.replace('\n', " "))
 }
 
 /// How the thing in a picture moves when it is celebrated: a fish swims, a bus
@@ -40,7 +59,7 @@ pub fn movement(word: &str) -> Option<&'static str> {
 
 /// What is drawn for a word, without its frame.
 fn drawing(word: &str) -> &'static str {
-    let rest = include_str!("../assets/pictures.svg").split_once(&format!("\"pic-{word}\""));
+    let rest = PICTURES.split_once(&format!("\"pic-{word}\""));
     rest.and_then(|(_, r)| r.split_once('>'))
         .and_then(|(_, r)| r.split_once("</symbol>"))
         .map_or("", |(inside, _)| inside)
