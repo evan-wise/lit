@@ -28,6 +28,11 @@ body,
 html {
   touch-action: pan-x pan-y;
 }
+/* Something is arriving, so nothing can be pressed yet (`press.js`). The page to
+   draw on is let through, as a stray mark on it does no harm. */
+.hold .child :is(button, .tap) {
+  pointer-events: none;
+}
 body {
   color: var(--ink);
   font:

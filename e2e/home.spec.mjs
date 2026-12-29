@@ -84,6 +84,8 @@ test("everything works from a keyboard", async ({ app, page }) => {
   await app.setUp();
   await app.button("Zara").click(); // A press before must not get in the way.
   const press = async (thing, key) => {
+    await thing.waitFor();
+    await app.ready();
     await thing.focus();
     await page.keyboard.press(key);
   };

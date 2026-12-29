@@ -9,7 +9,7 @@ use super::pictured;
 use crate::{
     art::Picture,
     letter_shape::LetterShape,
-    platform::{Sound, play, say, wait},
+    platform::{Sound, hold, play, say, wait},
 };
 
 /// Tap the right letter or picture. Each is a book cover that opens like a flap:
@@ -43,6 +43,8 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
                 ondone(outcome);
             } else {
                 wrong.set(choice);
+                // Time to see what is behind it before trying another.
+                hold(700);
                 say([Prompt::TryAgain]);
             }
         }

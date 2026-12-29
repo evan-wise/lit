@@ -72,6 +72,7 @@ test.describe("small hands", () => {
   }) => {
     await app.setUp();
     await count(page);
+    await app.ready();
     const touch = await fingers(page);
     const zara = app.button("Zara");
     const [x, y] = await middle(zara);
@@ -80,16 +81,19 @@ test.describe("small hands", () => {
     await touch("touchEnd");
     expect(await pressed(page), "a quick tap, once only").toEqual(["Zara"]);
 
+    await app.ready();
     await touch("touchStart", [x - 20, y]);
     for (let d = -20; d <= 25; d += 5) await touch("touchMove", [x + d, y]);
     await touch("touchEnd");
     expect(await pressed(page), "a slide").toHaveLength(2);
 
+    await app.ready();
     await touch("touchStart", [x, y]);
     await page.waitForTimeout(1200);
     await touch("touchEnd");
     expect(await pressed(page), "a long rest").toHaveLength(3);
 
+    await app.ready();
     // The other hand holds the phone by the sky.
     const thumb = [380, 300, 1];
     await touch("touchStart", thumb);
@@ -98,11 +102,13 @@ test.describe("small hands", () => {
     await touch("touchEnd");
     expect(await pressed(page), "a thumb on the edge").toHaveLength(4);
 
+    await app.ready();
     const box = await zara.boundingBox();
     await touch("touchStart", [x, box.y - 12]);
     await touch("touchEnd");
     expect(await pressed(page), "a near miss").toEqual(Array(5).fill("Zara"));
 
+    await app.ready();
     await touch("touchStart", [x, y]);
     await touch("touchMove", [x + 40, y - 300]);
     await touch("touchEnd");
@@ -118,7 +124,7 @@ test.describe("small hands", () => {
       `[data-kind] [data-choice]:not([data-choice="${target}"])`,
     );
     const [a, b] = [await middle(wrong.first()), await middle(wrong.last())];
-    await page.waitForTimeout(500);
+    await app.ready();
     const touch = await fingers(page);
     await touch("touchStart", [...a, 1]);
     await touch("touchStart", [...a, 1], [...b, 2]);
@@ -134,11 +140,43 @@ test.describe("small hands", () => {
     await expect(app.button("Next")).toHaveCount(0);
   });
 
+  test("a run of taps never gets past the answer unseen", async ({
+    app,
+    page,
+  }) => {
+    await app.setUp();
+    await app.onlyAsk("FindSound", { level: 1, daysAgo: 1 });
+    await app.button("Play").click();
+    const { target } = await app.question();
+    await page.locator(`[data-choice="${target}"]`).waitFor();
+    await app.ready();
+    const touch = await fingers(page);
+    const tap = async (at) => {
+      await touch("touchStart", at);
+      await touch("touchEnd");
+      await page.waitForTimeout(90);
+    };
+    // Where "Next" will be, on a screen this tall.
+    const next = [TALL.width / 2, TALL.height - 40];
+    await tap(await middle(page.locator(`[data-choice="${target}"]`)));
+    const until = Date.now() + 1500;
+    while (Date.now() < until) await tap(next);
+    await expect(app.button("Next"), "still on the answer").toBeVisible();
+    expect((await app.progress()).history, "not yet counted").toHaveLength(0);
+    // And it gives in to somebody who means it.
+    await app.ready();
+    await tap(next);
+    await expect
+      .poll(async () => (await app.progress()).history.length)
+      .toBe(1);
+  });
+
   test("a press never lands on the next screen as well", async ({
     app,
     page,
   }) => {
     await app.setUp();
+    await app.ready();
     const touch = await fingers(page);
     await touch("touchStart", await middle(app.button("Grown-ups")));
     await touch("touchEnd");

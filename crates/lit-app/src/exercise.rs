@@ -17,7 +17,7 @@ use lit_core::{
 use crate::{
     art::{HomeButton, Icon, Mood, Picture, Scraps, Sign, movement},
     letter_shape::LetterShape,
-    platform::{Sound, play, say},
+    platform::{Sound, play, quiet, say, wait},
     strip::Strip,
 };
 
@@ -31,6 +31,9 @@ fn picture_of(skill: &Skill) -> Option<String> {
     (skill.kind != Kind::FindWord).then(|| pictured(&skill.target).to_owned())
 }
 
+/// How long to leave a child to think before asking again.
+const LOST_MS: u32 = 14_000;
+
 #[component]
 pub fn Play(
     exercise: Exercise,
@@ -38,6 +41,7 @@ pub fn Play(
     turn: u32,
     /// Answers given in this sitting. Wiz unfolds a little further with each.
     done: u8,
+    calm: bool,
     onanswer: EventHandler<(Exercise, Outcome)>,
     onhome: EventHandler<()>,
 ) -> Element {
@@ -59,6 +63,22 @@ pub fn Play(
         }
     });
     use_hook(|| ask(()));
+    // A child who has drifted off, or missed it, hears it again. Twice at most, and
+    // not when a grown-up has asked for calm.
+    use_future(move || async move {
+        for _ in 0..2 {
+            quiet(LOST_MS).await;
+            if calm || result.peek().is_some() {
+                break;
+            }
+            mood.set(Mood::Leaning);
+            ask(());
+            wait(2_500).await;
+            if *mood.peek() == Mood::Leaning {
+                mood.set(Mood::Happy);
+            }
+        }
+    });
 
     let finish = use_callback({
         let skill = skill.clone();
@@ -127,7 +147,7 @@ fn Introduce(skill: Skill, onready: EventHandler<()>) -> Element {
         div { class: "blocks",
             div { class: "block p0", LetterShape { text: skill.target.clone(), bold: true } }
             if let Some(word) = picture_of(&skill) {
-                div { class: "block white", Picture { word } }
+                div { class: "block white", Picture { word, alive: true } }
             }
         }
         Onward { onpress: onready }
@@ -165,7 +185,7 @@ fn Answer(skill: Skill, outcome: Outcome, turn: u32, onnext: EventHandler<()>) -
                         play(Sound::Hop);
                         say([Line::Word(word.clone())]);
                     },
-                    Picture { word: picture, class: moves }
+                    Picture { word: picture, class: moves, alive: true }
                 }
             }
             if outcome == Outcome::Unaided {

@@ -6,6 +6,7 @@
     .lights,
     .snore,
     .one,
+    .alive *,
     .scene .is,
     .wiz .folds,
     .wiz .head,
@@ -15,6 +16,11 @@
 }
 .calm .scrap {
   display: none;
+}
+/* No page turning either: the question is simply there. */
+.calm .main::after,
+.calm .bar {
+  animation: none;
 }
 .calm .cheer .picture {
   animation: pop 0.4s;
@@ -28,10 +34,6 @@
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
-  }
-  /* Not a movement: see `settle` in questions.css. */
-  .main > :not(#draw) {
-    animation: settle 0.35s !important;
   }
   .scrap {
     display: none;

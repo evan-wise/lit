@@ -7,7 +7,6 @@ export { expect };
 export const WIDE = { width: 1024, height: 768 };
 export const TALL = { width: 390, height: 844 };
 export const PIN = "2580";
-const QUESTIONS = 10;
 
 /** Where "Start here" is found for each stage on the Progress page. */
 const STAGES = {
@@ -87,11 +86,12 @@ const progress = (name) => ({
   listener: "GrownUp",
   all_stories: false,
   calm: false,
+  short_sittings: false,
   initial: name[0].toLowerCase(),
   cards: [],
   history: [],
   trial: 0,
-  today: { day: 0, sessions: 0, done: 0, rest_until: 0 },
+  today: { day: 0, sessions: 0, done: 0, rest_until: 0, length: 0 },
 });
 
 export class App {
@@ -104,6 +104,12 @@ export class App {
 
   button(name) {
     return this.page.getByRole("button", { name, exact: true });
+  }
+
+  /** Waits until things can be pressed: not while a screen arrives, nor just after
+   *  a press. Playwright's own clicks wait by themselves; keys and touches do not. */
+  async ready() {
+    await this.page.locator("html:not(.hold)").waitFor();
   }
 
   stored(key) {
@@ -321,9 +327,15 @@ export class App {
   async sitting(hows = ["right"], pen) {
     const kinds = [];
     await this.button("Play").click();
-    for (let i = 0; i < QUESTIONS; i++)
-      kinds.push(await this.answer(hows[i % hows.length], pen));
-    await this.button("Grown-ups").waitFor();
+    // As many as there are: sittings grow with the kinds of question.
+    const home = this.button("Grown-ups");
+    const next = this.page.locator("[data-kind]");
+    await next.waitFor();
+    while (await next.count()) {
+      kinds.push(await this.answer(hows[kinds.length % hows.length], pen));
+      await next.or(home).first().waitFor();
+    }
+    await home.waitFor();
     return kinds;
   }
 

@@ -30,11 +30,13 @@ fn main() {
     dioxus::launch(App);
 }
 
-/// One stylesheet, in this order: later rules win.
+/// One stylesheet, in this order: later rules win. A name for `@keyframes` is shared by
+/// all of them, so it may be used only once.
 const STYLES: &str = concat!(
     include_str!("../assets/css/base.css"),
     include_str!("../assets/css/street.css"),
     include_str!("../assets/css/questions.css"),
+    include_str!("../assets/css/joints.css"),
     include_str!("../assets/css/stories.css"),
     include_str!("../assets/css/people.css"),
     include_str!("../assets/css/notebook.css"),
@@ -226,6 +228,7 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                             Availability::Ready { done } => done,
                             _ => 0,
                         },
+                        calm: game.progress(|p| p.calm),
                         onanswer: move |(exercise, outcome)| {
                             if game.answer(&exercise, outcome) {
                                 rest();
@@ -267,5 +270,23 @@ fn Main(offset_mins: i32, start: Players) -> Element {
             content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover",
         }
         div { class: if calm { "app calm" } else { "app" }, style: colours(favourite.as_deref()), {view} }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_two_movements_share_a_name() {
+        let mut names: Vec<&str> = STYLES
+            .split("@keyframes ")
+            .skip(1)
+            .filter_map(|s| s.split_whitespace().next())
+            .collect();
+        let all = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), all, "the last of the two would win");
     }
 }

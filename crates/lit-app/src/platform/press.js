@@ -10,6 +10,53 @@ const presses = () => {
   const held = new Map();
   let ours = false;
 
+  // Nothing can be pressed while a screen is arriving, or just after a press, as
+  // small children tap twice and keep tapping. A tap then only gets a soft ring, and
+  // puts off the end a little, so that a run of taps never carries on into the next
+  // question. `.hold` in base.css is what stops the presses.
+  const [AGAIN, ARRIVE, MORE, LONGEST] = [250, 650, 500, 1600];
+  let [began, until, waking] = [0, 0, 0];
+  const holding = () => performance.now() < until;
+  const hold = (ms, afresh) => {
+    const now = performance.now();
+    if (afresh || !holding()) began = now;
+    until = Math.max(
+      until,
+      Math.min(now + ms, Math.max(began + LONGEST, until)),
+    );
+    document.documentElement.classList.add("hold");
+    clearTimeout(waking);
+    waking = setTimeout(function wake() {
+      const left = until - performance.now();
+      if (left > 0) waking = setTimeout(wake, left);
+      else document.documentElement.classList.remove("hold");
+    }, until - now);
+  };
+  window.litHold = hold;
+  new MutationObserver((changes) => {
+    for (const { target, addedNodes } of changes)
+      for (const el of addedNodes)
+        if (
+          el.nodeType === 1 &&
+          (target.matches(".main") ||
+            el.matches(".child") ||
+            el.querySelector(".child"))
+        )
+          return hold(ARRIVE, true);
+  }).observe(document.body, { childList: true, subtree: true });
+
+  // Resolves once nobody has touched anything for so long.
+  let latest = performance.now();
+  window.litQuiet = (ms) =>
+    new Promise((done) => {
+      const look = () => {
+        const left = Math.max(latest, asked) + ms - performance.now();
+        left > 0 ? setTimeout(look, left) : done(true);
+      };
+      const asked = performance.now();
+      look();
+    });
+
   const live = (el) => el?.closest(".child") && !el.disabled;
   const under = (target, x, y) => {
     const own = target.closest(THINGS);
@@ -61,10 +108,10 @@ const presses = () => {
     );
   };
   /** A ring where the finger landed. It outlives a change of screen. */
-  const ring = (x, y) => {
+  const ring = (x, y, soft) => {
     if (still.matches) return;
     const el = document.createElement("div");
-    el.className = "ring";
+    el.className = soft ? "ring soft" : "ring";
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     document.body.append(el);
@@ -75,8 +122,14 @@ const presses = () => {
   };
 
   document.addEventListener("pointerdown", (e) => {
+    latest = performance.now();
     if (e.isPrimary) ours = false;
     if (e.button || !e.target.closest?.(".child")) return;
+    if (holding() && !e.target.closest("#draw")) {
+      ours = true;
+      ring(e.clientX, e.clientY, true);
+      return hold(MORE);
+    }
     const el = under(e.target, e.clientX, e.clientY);
     if (!live(el)) return;
     ours = true;
@@ -105,10 +158,24 @@ const presses = () => {
     // One press at a time: other fingers still down do not count as well.
     for (const other of held.values()) spring(other);
     held.clear();
+    hold(AGAIN);
     el.dispatchEvent(
       new MouseEvent("click", { bubbles: true, cancelable: true }),
     );
   });
+  // A key that is held down repeats, and is no more meant than a double tap.
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (!["Enter", " "].includes(e.key) || !e.target.closest?.(".child"))
+        return;
+      latest = performance.now();
+      if (!e.repeat && !holding()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
   // The browser's own click for the same press comes later, and could land on
   // whatever has appeared there since. Those from a keyboard have no `detail`.
   document.addEventListener(

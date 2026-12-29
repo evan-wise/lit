@@ -38,15 +38,43 @@
 .main > * {
   min-height: 0;
 }
-/* "Next" is where the next question's buttons appear, so a double tap would answer
-   it unseen. New buttons wait a moment before they can be pressed. */
-.main > :not(#draw) {
-  animation: settle 0.35s;
+/* Each question is under a page, which turns as soon as it is there. */
+.main {
+  position: relative;
+  perspective: 180vmax;
 }
-@keyframes settle {
-  0%,
-  99% {
-    pointer-events: none;
+.main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--page);
+  border-right: var(--line) solid var(--ink);
+  transform-origin: left;
+  pointer-events: none;
+  visibility: hidden;
+  animation: page-turn 0.45s cubic-bezier(0.35, 0, 0.7, 0.8);
+}
+@keyframes page-turn {
+  from {
+    visibility: visible;
+  }
+  60% {
+    background: var(--pale);
+  }
+  to {
+    visibility: visible;
+    transform: rotateY(-88deg);
+    background: var(--pale);
+  }
+}
+/* What comes after an answer rises into place. */
+.main > .bar {
+  animation: up 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+@keyframes up {
+  from {
+    transform: translateY(100%);
   }
 }
 @media (orientation: portrait) {
@@ -273,6 +301,23 @@
 .tiles {
   flex: 1;
 }
+.tiles > .block {
+  animation: hop-in 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
+}
+.tiles > .block:nth-child(2n) {
+  animation-delay: 0.07s;
+}
+.tiles > .block:nth-child(3n) {
+  animation-delay: 0.13s;
+}
+.tiles > .block.shake {
+  animation: shake 0.45s;
+}
+@keyframes hop-in {
+  from {
+    transform: translateY(100%);
+  }
+}
 .block[disabled] {
   background: var(--back);
 }
@@ -346,15 +391,18 @@
 }
 .answer.cheer {
   background: var(--stage);
-  animation:
-    grow 0.45s cubic-bezier(0.3, 1.3, 0.6, 1),
-    settle 0.35s;
+  animation: grow 0.45s cubic-bezier(0.3, 1.3, 0.6, 1);
 }
 .answer > .half {
   flex: 1;
   container-type: size;
   display: grid;
   place-items: center;
+}
+/* The word stays readable while things drive and fly past behind it. */
+.answer > .half:first-child {
+  position: relative;
+  z-index: 1;
 }
 .answer .letters {
   height: min(74cqh, 120cqw);

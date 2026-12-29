@@ -10,7 +10,7 @@ use super::pictured;
 use crate::{
     art::Picture,
     letter_shape::LetterShape,
-    platform::{Sound, play, say},
+    platform::{Sound, hold, play, say},
 };
 
 /// Build the word from tiles, left to right. A team of letters is one tile.
@@ -35,6 +35,7 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
             if let Some(outcome) = over {
                 ondone(outcome);
             } else {
+                hold(500);
                 say([Prompt::TryAgain.into(), Line::Slow(target.to_owned())]);
             }
         }

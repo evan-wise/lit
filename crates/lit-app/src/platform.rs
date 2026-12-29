@@ -34,6 +34,18 @@ pub async fn wait(ms: u32) {
     let _ = document::eval(&script).join::<bool>().await;
 }
 
+/// Keeps anything from being pressed for a moment, while something happens that
+/// the child should see. New screens do this by themselves (`press.js`).
+pub fn hold(ms: u32) {
+    document::eval(&format!("window.litHold({ms});"));
+}
+
+/// Waits until nobody has touched the screen for this long.
+pub async fn quiet(ms: u32) {
+    let script = format!("return await window.litQuiet({ms});");
+    let _ = document::eval(&script).join::<bool>().await;
+}
+
 /// On the web, stores the app and every clip so it works with no connection.
 /// Installed apps already have everything.
 pub fn keep_offline() {
