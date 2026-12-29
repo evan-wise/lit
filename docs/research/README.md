@@ -7,7 +7,7 @@
 | [stories.md](stories.md)                     | Which public domain stories can we use, and when?                  | Original decodables first, classics later                 |
 | [speech.md](speech.md)                       | Can the app talk and listen offline?                               | Bundled clips; no automatic marking of speech             |
 | [business.md](business.md)                   | How can this pay for itself without ads or data?                   | Free core, one-time family purchase                       |
-| [engineering.md](engineering.md)             | How should we work in Rust, Dioxus and Claude Code?                | Pure core crate, short CLAUDE.md, enforced checks         |
+| [engineering.md](engineering.md)             | How should we work in Rust, Dioxus and Claude Code?                | Pure core crate, short AGENTS.md, enforced checks         |
 
 ## How far to trust this
 

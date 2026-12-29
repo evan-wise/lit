@@ -50,9 +50,9 @@ From the
 
 | Advice                                            | What we do                                                                                         |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Write down only what cannot be read from the code | `CLAUDE.md` holds commands, decisions and traps, and little else                                   |
+| Write down only what cannot be read from the code | `AGENTS.md` holds commands, decisions and traps; `CLAUDE.md` imports it                            |
 | Give Claude a check that passes or fails          | `scripts/check.sh` runs formatting, lints and tests; `--browser` also builds and plays the web app |
-| Enforce rules that have no exceptions             | Use a hook or deny rule, not a sentence in `CLAUDE.md`                                             |
+| Enforce rules that have no exceptions             | Use a hook or deny rule, not a sentence in `AGENTS.md`                                             |
 | Ask for evidence, not claims                      | Expect command output or a screenshot                                                              |
 | Put procedures in skills                          | None yet                                                                                           |
 
