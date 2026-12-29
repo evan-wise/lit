@@ -10,7 +10,8 @@
     .scene .is,
     .wiz .folds,
     .wiz .head,
-    .wiz .face
+    .wiz .face,
+    .wiz .eye
   ) {
   animation: none;
 }

@@ -18,7 +18,6 @@ use crate::{
 pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) -> Element {
     let mut built = use_signal(String::new);
     let mut tries = use_signal(Tries::default);
-    let mut wrong = use_signal(String::new);
 
     let mut place = move |tile: &str, target: &str| {
         let placed = words::sounds(&built.read()).len();
@@ -30,7 +29,6 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
                 ondone(tries().right());
             }
         } else {
-            wrong.set(tile.to_owned());
             let over = tries.write().slip();
             if let Some(outcome) = over {
                 ondone(outcome);
@@ -59,7 +57,7 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
             for (i , tile) in tiles.into_iter().enumerate() {
                 button {
                     key: "{tile}",
-                    class: if *wrong.read() == tile { "block p{i % 4} shake" } else { "block p{i % 4}" },
+                    class: "block p{i % 4}",
                     aria_label: "{tile}",
                     "data-choice": "{tile}",
                     "data-wiggle": "answers",
