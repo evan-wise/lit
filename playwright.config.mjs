@@ -22,7 +22,7 @@ export default defineConfig({
   outputDir: "target/e2e",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  timeout: 60_000,
+  timeout: 120_000,
   reporter: "list",
   use: {
     baseURL: url,

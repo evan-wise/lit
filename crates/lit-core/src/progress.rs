@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     schedule::{Card, Now, Outcome},
-    sittings::{Availability, Clock, Today},
+    sittings::{Availability, Clock, SHORTEST_SITTING, Today, sitting_length},
     skill::{Kind, Skill, Stage},
     stories::{self, Story},
 };
@@ -56,6 +56,9 @@ pub struct Progress {
     /// Fewer things move, and nothing but the voice makes a sound.
     #[serde(default)]
     pub calm: bool,
+    /// A grown-up wants sittings to stay short, however much there is to do.
+    #[serde(default)]
+    pub short_sittings: bool,
     /// The child's first initial, taught first because it matters most to them.
     pub initial: Option<char>,
     cards: Vec<(Skill, Card)>,
@@ -71,6 +74,7 @@ impl Default for Progress {
             listener: Listener::default(),
             all_stories: false,
             calm: false,
+            short_sittings: false,
             initial: None,
             cards: Vec::new(),
             history: Vec::new(),
@@ -141,6 +145,19 @@ impl Progress {
         (done, all.len())
     }
 
+    /// How many exercises there are in this sitting, or in the next.
+    pub fn sitting_length(&self, clock: Clock) -> u8 {
+        self.today.length(clock, self.next_length())
+    }
+
+    fn next_length(&self) -> u8 {
+        if self.short_sittings {
+            return SHORTEST_SITTING;
+        }
+        let met = |kind: &Kind| self.cards.iter().any(|(s, _)| s.kind == *kind);
+        sitting_length(Kind::ALL.iter().filter(|k| met(k)).count())
+    }
+
     pub fn availability(&self, clock: Clock) -> Availability {
         self.today.availability(clock)
     }
@@ -157,6 +174,7 @@ impl Progress {
             listener: self.listener,
             all_stories: self.all_stories,
             calm: self.calm,
+            short_sittings: self.short_sittings,
             initial: self.initial,
             ..Self::default()
         };
@@ -179,6 +197,7 @@ impl Progress {
     /// Records an answer. Returns whether that finished the sitting.
     pub fn record(&mut self, skill: &Skill, outcome: Outcome, clock: Clock) -> bool {
         let now = self.now(clock);
+        let length = self.next_length();
         match self.cards.iter_mut().find(|(s, _)| s == skill) {
             Some((_, card)) => card.record(outcome, now),
             None => self.cards.push((skill.clone(), Card::first(outcome, now))),
@@ -192,7 +211,7 @@ impl Progress {
         self.history.drain(..too_many);
         self.trial += 1;
 
-        self.today.answered(clock)
+        self.today.answered(clock, length)
     }
 
     /// Reading a story to the end takes the place of the rest of a sitting, so

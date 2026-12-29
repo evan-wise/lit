@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use lit_core::{
     family::Child,
     progress::{Listener, Progress},
-    sittings::{SESSION_LENGTH, SESSIONS_PER_DAY},
+    sittings::{LONGEST_SITTING, SESSIONS_PER_DAY, SHORTEST_SITTING},
     skill::Stage,
     stories::STORIES,
 };
@@ -255,11 +255,19 @@ fn Time(game: Game) -> Element {
     let several = family.children().len() > 1;
     // Who is about to lose everything, so that a yes is never for another.
     let mut erasing = use_signal(|| None::<u32>);
+    let length = game.progress(|p| p.sitting_length(game.clock()));
     rsx! {
                 p {
-                    "{SESSIONS_PER_DAY} sittings of {SESSION_LENGTH} questions a day, at least an hour apart. "
+                    "{SESSIONS_PER_DAY} sittings a day, at least an hour apart. They start at {SHORTEST_SITTING} "
+                    "questions and grow to {LONGEST_SITTING}, about five minutes, as new kinds of question open. "
+                    if several { "{name}'s are now {length}. " } else { "They are now {length}. " }
                     "Little and often works better than one long go. You can start one now, even once "
                     "the day's are used up."
+                }
+                Tick {
+                    label: "Keep sittings short",
+                    on: game.progress(|p| p.short_sittings),
+                    onchange: move |on| game.change(|p| p.short_sittings = on),
                 }
                 div { class: "choices",
                     button { onclick: move |_| game.change(Progress::skip_break),

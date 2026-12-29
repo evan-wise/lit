@@ -3,8 +3,22 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Exercises in one sitting, around three minutes for a small child.
-pub const SESSION_LENGTH: u8 = 10;
+/// Exercises in a first sitting, around three minutes for a small child.
+pub const SHORTEST_SITTING: u8 = 10;
+/// And in the longest, around five.
+pub const LONGEST_SITTING: u8 = 16;
+/// Kinds of exercise a child meets before sittings begin to grow.
+const KINDS_BEFORE_GROWING: usize = 5;
+
+/// How many exercises make a sitting for a child who has met this many kinds. One
+/// more for each new kind: variety holds attention for longer, and there is more to
+/// go over.
+pub fn sitting_length(kinds_met: usize) -> u8 {
+    let more = kinds_met.saturating_sub(KINDS_BEFORE_GROWING);
+    let longest = LONGEST_SITTING - SHORTEST_SITTING;
+    SHORTEST_SITTING + u8::try_from(more).unwrap_or(longest).min(longest)
+}
+
 /// Sittings in a day. Together with the break this is the daily screen limit.
 pub const SESSIONS_PER_DAY: u8 = 3;
 /// Several short sittings only help if they are genuinely apart.
@@ -44,6 +58,11 @@ pub struct Today {
     sessions: u8,
     done: u8,
     rest_until: i64,
+    /// Exercises in the sitting that is under way. Settled as it begins, so that it
+    /// never moves away from a child who is nearly there. Zero between sittings, and
+    /// in what older versions saved.
+    #[serde(default)]
+    length: u8,
 }
 
 impl Today {
@@ -70,11 +89,24 @@ impl Today {
         self.sessions = self.sessions.min(SESSIONS_PER_DAY - 1);
     }
 
-    /// Counts an answer. Returns whether that finished the sitting.
-    pub fn answered(&mut self, clock: Clock) -> bool {
+    /// How many exercises the sitting under way has, or `next` if none is.
+    pub fn length(&self, clock: Clock, next: u8) -> u8 {
+        if self.day == clock.day() && self.length > 0 {
+            self.length
+        } else {
+            next
+        }
+    }
+
+    /// Counts an answer. `length` is for a sitting that begins with it. Returns
+    /// whether that finished the sitting.
+    pub fn answered(&mut self, clock: Clock, length: u8) -> bool {
         self.begin(clock.day());
+        if self.length == 0 {
+            self.length = length;
+        }
         self.done += 1;
-        let finished = self.done >= SESSION_LENGTH;
+        let finished = self.done >= self.length;
         if finished {
             self.end_sitting(clock);
         }
@@ -84,6 +116,7 @@ impl Today {
     pub fn end_sitting(&mut self, clock: Clock) {
         self.begin(clock.day());
         self.done = 0;
+        self.length = 0;
         self.sessions += 1;
         self.rest_until = clock.unix_secs + BREAK_SECS;
     }
@@ -118,9 +151,39 @@ mod tests {
     }
 
     fn sitting(p: &mut Today, clock: Clock) {
-        for n in 1..=SESSION_LENGTH {
-            assert_eq!(p.answered(clock), n == SESSION_LENGTH, "answer {n}");
+        for n in 1..=SHORTEST_SITTING {
+            let over = p.answered(clock, SHORTEST_SITTING);
+            assert_eq!(over, n == SHORTEST_SITTING, "answer {n}");
         }
+    }
+
+    #[test]
+    fn sittings_grow_with_what_there_is_to_do() {
+        assert_eq!([0, 1, 5].map(sitting_length), [10; 3]);
+        assert_eq!([6, 8, 11].map(sitting_length), [11, 13, 16]);
+        assert_eq!(sitting_length(400), LONGEST_SITTING);
+    }
+
+    #[test]
+    fn a_sitting_keeps_the_length_it_began_with() {
+        let mut p = Today::default();
+        assert_eq!(p.length(NOW, 12), 12);
+        for n in 1..=12 {
+            // By now the child has met more, which is for next time.
+            let length = if n == 1 { 12 } else { 16 };
+            assert_eq!(p.answered(NOW, length), n == 12, "answer {n}");
+        }
+        assert_eq!(p.length(NOW, 16), 16);
+        p.answered(NOW, 16);
+        assert_eq!(p.length(after(DAY), 11), 11, "yesterday's is over");
+    }
+
+    #[test]
+    fn half_a_sitting_saved_before_they_grew_can_be_finished() {
+        let old = r#"{"day":10,"sessions":1,"done":9,"rest_until":0}"#;
+        let mut p: Today = serde_json::from_str(old).unwrap();
+        assert_eq!(p.availability(NOW), Availability::Ready { done: 9 });
+        assert!(p.answered(NOW, SHORTEST_SITTING));
     }
 
     #[test]
@@ -142,7 +205,7 @@ mod tests {
     fn a_sitting_is_followed_by_a_break_that_counts_down() {
         let mut p = Today::default();
         assert_eq!(p.availability(NOW), READY);
-        p.answered(NOW);
+        p.answered(NOW, SHORTEST_SITTING);
         assert_eq!(p.availability(NOW), Availability::Ready { done: 1 });
         p = Today::default();
         sitting(&mut p, NOW);
@@ -189,9 +252,9 @@ mod tests {
     #[test]
     fn half_a_sitting_left_from_yesterday_is_forgotten() {
         let mut p = Today::default();
-        p.answered(NOW);
+        p.answered(NOW, SHORTEST_SITTING);
         assert_eq!(p.availability(after(DAY)), READY);
-        p.answered(after(DAY));
+        p.answered(after(DAY), SHORTEST_SITTING);
         let done = Availability::Ready { done: 1 };
         assert_eq!(p.availability(after(DAY)), done);
     }

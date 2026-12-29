@@ -4,7 +4,7 @@
 use lit_core::{
     progress::{Listener, Progress},
     schedule::Outcome,
-    sittings::{Availability, Clock, SESSION_LENGTH, SESSIONS_PER_DAY},
+    sittings::{Availability, Clock, LONGEST_SITTING, SESSIONS_PER_DAY, SHORTEST_SITTING},
     skill::{Kind, Skill},
     stories::STORIES,
 };
@@ -68,11 +68,32 @@ fn play(days: i64, accuracy: f32, listener: Listener) -> Report {
 
 #[test]
 fn the_daily_limit_holds() {
-    let per_day = usize::from(SESSION_LENGTH * SESSIONS_PER_DAY);
-    assert_eq!(
-        play(4, 0.8, Listener::GrownUp).progress.history().len(),
-        4 * per_day
-    );
+    let report = play(40, 0.8, Listener::GrownUp);
+    let per_day = |day: i64| {
+        let history = report.progress.history().iter();
+        history.filter(|a| a.unix_secs / 86_400 == day).count()
+    };
+    let least = usize::from(SHORTEST_SITTING * SESSIONS_PER_DAY);
+    let most = usize::from(LONGEST_SITTING * SESSIONS_PER_DAY);
+    assert_eq!(per_day(0), least, "short to begin with");
+    assert_eq!(per_day(39), most, "long once every kind has been met");
+    for day in 1..40 {
+        assert!(per_day(day) >= per_day(day - 1), "never shorter: day {day}");
+    }
+}
+
+#[test]
+fn a_grown_up_can_keep_sittings_short() {
+    let mut progress = play(40, 0.8, Listener::GrownUp).progress;
+    let clock = Clock {
+        unix_secs: 41 * 86_400,
+        offset_mins: 0,
+    };
+    assert_eq!(progress.sitting_length(clock), LONGEST_SITTING);
+    progress.short_sittings = true;
+    assert_eq!(progress.sitting_length(clock), SHORTEST_SITTING);
+    progress.erase();
+    assert!(progress.short_sittings, "a setting, not something learned");
 }
 
 #[test]
@@ -123,7 +144,7 @@ fn progress_from_when_wiz_listened_still_loads() {
 #[test]
 fn only_the_latest_answers_are_kept() {
     let progress = play(100, 0.8, Listener::GrownUp).progress;
-    assert_eq!(progress.answers(), 3000);
+    assert!(progress.answers() > 3000);
     assert_eq!(progress.history().len(), 2000);
     let last_day = progress.history().last().unwrap().unix_secs / 86_400;
     assert_eq!(last_day, 99);
@@ -137,8 +158,8 @@ fn every_kind_of_exercise_appears_in_the_first_two_weeks() {
             .history()
             .to_vec();
         for kind in Kind::ALL {
-            let first = history.iter().position(|a| a.skill.kind == kind);
-            let day = first.map(|i| i / usize::from(SESSION_LENGTH * SESSIONS_PER_DAY) + 1);
+            let first = history.iter().find(|a| a.skill.kind == kind);
+            let day = first.map(|a| a.unix_secs / 86_400 + 1);
             println!("accuracy {accuracy}: {kind:?} from day {day:?}");
             assert!(day.is_some(), "{kind:?}");
         }

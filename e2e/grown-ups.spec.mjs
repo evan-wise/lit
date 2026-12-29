@@ -158,7 +158,7 @@ test("questions said out loud can be left out", async ({ app, page }) => {
     () => app.button("Erase all progress").click(),
     () => app.button("No, keep it").click(),
   );
-  expect((await app.progress()).history).toHaveLength(10);
+  expect((await app.progress()).history).toHaveLength(kinds.length);
   await app.grownUps(app.erase);
   expect((await app.progress()).history).toHaveLength(0);
   await page.reload();
