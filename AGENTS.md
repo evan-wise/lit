@@ -92,6 +92,9 @@ Android. It is in use, so saved progress is real. The owner's brief is
 - On the child's screens, things to press must be a `button` or a `Spot`.
   `platform/press.js` makes their clicks and movement, and swallows the
   browser's own clicks, which are lost when a small finger slides or rests.
+- `data-rest="no"` is for the way out and Wiz, where hands lie: a press longer
+  than 0.7 seconds on them is a resting hand, and does nothing. Answers have no
+  such limit.
 - `data-wiggle` says whether a thing wiggles (`wiggle.js`). Ways out do not.
 - Nothing on a child's screen can be pressed while it arrives or just after a
   press (`hold` in `press.js`), or a double tap on "Next" would answer the next

@@ -115,6 +115,43 @@ test.describe("small hands", () => {
     expect(await pressed(page), "dragged well away").toHaveLength(5);
   });
 
+  test("a hand resting on the way out or on the paper does nothing", async ({
+    app,
+    page,
+  }) => {
+    await app.setUp();
+    await app.onlyAsk("DrawLetter", { level: 1, daysAgo: 1 });
+    await app.button("Play").click();
+    await page.locator("#draw").waitFor();
+    await app.ready();
+    const touch = await fingers(page);
+    const home = await middle(app.button("Home"));
+    await touch("touchStart", home);
+    await page.waitForTimeout(900);
+    await touch("touchEnd");
+    await expect(page.locator("#draw"), "still drawing").toBeVisible();
+
+    const cdp = await page.context().newCDPSession(page);
+    const [x, y] = await middle(page.locator("#draw"));
+    for (const [radius, lines] of [
+      [60, 0],
+      [12, 1],
+    ]) {
+      const at = { x, y, radiusX: radius, radiusY: radius };
+      for (const [type, touchPoints] of [
+        ["touchStart", [at]],
+        ["touchMove", [{ ...at, y: y + 40 }]],
+        ["touchEnd", []],
+      ])
+        await cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+      await expect(page.locator("#draw .ink")).toHaveCount(lines);
+    }
+
+    await touch("touchStart", home);
+    await touch("touchEnd");
+    await expect(app.button("Play"), "a tap still leaves").toBeVisible();
+  });
+
   test("two fingers on two answers count as one", async ({ app, page }) => {
     await app.setUp();
     await app.onlyAsk("FindSound", { level: 1, daysAgo: 1 });

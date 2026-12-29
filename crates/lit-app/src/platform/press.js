@@ -6,6 +6,8 @@ const presses = () => {
   const THINGS = "button, .tap";
   /** How far a finger may miss by, and how far it may slide off, in pixels. */
   const [NEAR, SLIP] = [24, 48];
+  /** A palm rests for longer than this, in milliseconds. See `data-rest`. */
+  const REST = 700;
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const held = new Map();
   let ours = false;
@@ -133,14 +135,17 @@ const presses = () => {
     const el = under(e.target, e.clientX, e.clientY);
     if (!live(el)) return;
     ours = true;
-    held.set(e.pointerId, { el, down: sink(el) });
+    held.set(e.pointerId, { el, down: sink(el), since: latest });
     ring(e.clientX, e.clientY);
   });
   const lift = (e) => {
     const press = held.get(e.pointerId);
     held.delete(e.pointerId);
-    if (press) spring(press);
-    return press?.el;
+    if (!press) return;
+    spring(press);
+    // The way out and Wiz are where hands rest. An answer pressed slowly still counts.
+    const rested = performance.now() - press.since > REST;
+    if (!rested || press.el.dataset.rest !== "no") return press.el;
   };
   document.addEventListener("pointercancel", lift);
   document.addEventListener("pointerup", (e) => {

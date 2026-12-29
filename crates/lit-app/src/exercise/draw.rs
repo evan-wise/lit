@@ -17,6 +17,9 @@ fn point(e: &PointerEvent) -> Point {
     (p.x as f32, p.y as f32)
 }
 
+/// Wider than any fingertip, in pixels: a hand resting on the paper.
+const PALM: f64 = 70.0;
+
 fn points_attr(stroke: &Stroke) -> String {
     stroke
         .iter()
@@ -66,6 +69,9 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
         svg {
             id: "draw",
             onpointerdown: move |e| {
+                if e.width() > PALM {
+                    return;
+                }
                 lift(e.clone());
                 fingers.write().push((e.pointer_id(), ink.read().len()));
                 ink.write().push(vec![point(&e)]);

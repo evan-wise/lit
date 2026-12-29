@@ -13,7 +13,7 @@ pub fn Strip(folds: u8, mood: Mood, onhear: EventHandler<()>, children: Element)
     let few = 2 + folds / 4;
     rsx! {
         div { class: "strip",
-            button { class: "hear", aria_label: "Hear it again", onclick: move |_| {
+            button { class: "hear", "data-rest": "no", aria_label: "Hear it again", onclick: move |_| {
                     play(Sound::Hop);
                     onhear(());
                 },

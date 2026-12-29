@@ -117,7 +117,7 @@ pub fn Icon(sign: Sign) -> Element {
 #[component]
 pub fn HomeButton(class: &'static str, onpress: EventHandler<()>) -> Element {
     rsx! {
-        button { class, "data-wiggle": "no", aria_label: "Home", onclick: move |_| onpress(()), Icon { sign: Sign::Home } }
+        button { class, "data-wiggle": "no", "data-rest": "no", aria_label: "Home", onclick: move |_| onpress(()), Icon { sign: Sign::Home } }
     }
 }
 
