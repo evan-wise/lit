@@ -36,9 +36,36 @@ pub fn movement(word: &str) -> Option<&'static str> {
     })
 }
 
-/// The picture for a word. `class` adds movement.
+/// What is drawn for a word, without its frame.
+fn drawing(word: &str) -> &'static str {
+    let rest = include_str!("../assets/pictures.svg").split_once(&format!("\"pic-{word}\""));
+    rest.and_then(|(_, r)| r.split_once('>'))
+        .and_then(|(_, r)| r.split_once("</symbol>"))
+        .map_or("", |(inside, _)| inside)
+}
+
+/// The picture for a word. `class` moves it as a whole, and `alive` its joints
+/// (`joints.css`): ears, wings and wheels. Never where the child has to choose,
+/// where whatever moves most would be pressed most.
 #[component]
-pub fn Picture(word: String, #[props(default)] class: String) -> Element {
+pub fn Picture(
+    word: String,
+    #[props(default)] class: String,
+    #[props(default)] alive: bool,
+) -> Element {
+    if alive {
+        // Drawn out in full, as what is shown by reference cannot move in parts.
+        return rsx! {
+            svg {
+                class: "picture alive {class}",
+                role: "img",
+                "aria-label": "{word}",
+                view_box: "-110 -110 220 220",
+                pointer_events: "none",
+                dangerous_inner_html: drawing(&word),
+            }
+        };
+    }
     rsx! {
         svg { class: "picture {class}", role: "img", "aria-label": "{word}", pointer_events: "none",
             r#use { href: "#pic-{word}" }
@@ -269,6 +296,24 @@ fn Face(mood: Mood) -> Element {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_joint_moves() {
+        let styles = include_str!("../assets/css/joints.css");
+        let drawn = include_str!("../assets/pictures.svg");
+        let joints: Vec<&str> = drawn
+            .split("class=\"")
+            .skip(1)
+            .filter_map(|s| s.split('"').next())
+            .flat_map(str::split_whitespace)
+            .collect();
+        assert!(joints.len() > 40);
+        for joint in joints {
+            assert!(styles.contains(&format!(".{joint} ")), "{joint}");
+        }
+        assert!(drawing("fish").contains("tail"));
+        assert_eq!(drawing("no such word"), "");
+    }
 
     #[test]
     fn every_sign_is_drawn() {

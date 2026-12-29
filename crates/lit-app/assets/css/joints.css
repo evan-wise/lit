@@ -1,0 +1,154 @@
+/* The moving parts of a picture, by the classes on them in pictures.svg. Each part
+   turns about the point given there. They only move in a picture that is `alive`,
+   and start once it has arrived. */
+.alive .eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 2.9s 0.6s infinite;
+}
+.alive .ear-l {
+  animation: ear-l 1.7s 1s ease-in-out infinite;
+}
+.alive .ear-r {
+  animation: ear-r 1.7s 1.08s ease-in-out infinite;
+}
+@keyframes ear-l {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(16deg);
+  }
+  26% {
+    transform: rotate(-7deg);
+  }
+}
+@keyframes ear-r {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(-16deg);
+  }
+  26% {
+    transform: rotate(7deg);
+  }
+}
+.alive .arm-l {
+  animation: arm 0.9s ease-in-out infinite alternate;
+}
+.alive .arm-r {
+  animation: arm 0.9s ease-in-out infinite alternate-reverse;
+}
+@keyframes arm {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(11deg);
+  }
+}
+.alive .wing-l {
+  animation: wing 0.34s ease-in-out infinite alternate;
+}
+.alive .wing-r {
+  animation: wing 0.34s ease-in-out infinite alternate;
+}
+@keyframes wing {
+  from {
+    transform: scaleX(1.06);
+  }
+  to {
+    transform: scaleX(0.55);
+  }
+}
+.alive .tail {
+  animation: tail 0.42s ease-in-out infinite alternate;
+}
+@keyframes tail {
+  from {
+    transform: rotate(-11deg);
+  }
+  to {
+    transform: rotate(11deg);
+  }
+}
+.alive .wheel {
+  animation: wheel 1.3s 0.2s cubic-bezier(0.2, 0.8, 0.4, 1) backwards;
+}
+@keyframes wheel {
+  from {
+    transform: rotate(-900deg);
+  }
+}
+.alive .spin {
+  animation: wheel 60s linear infinite;
+}
+.alive .mane {
+  animation: tail 1.5s ease-in-out infinite alternate;
+}
+.alive .nod {
+  animation: nod-off 1.2s 1s ease-in-out infinite alternate;
+}
+@keyframes nod-off {
+  to {
+    transform: rotate(-9deg) translateY(3px);
+  }
+}
+.alive .lick {
+  animation: lick 0.5s 1s ease-in-out infinite alternate;
+}
+@keyframes lick {
+  to {
+    transform: scaleY(1.45);
+  }
+}
+.alive .twitch {
+  animation: twitch 0.7s 1s ease-in-out infinite alternate;
+}
+@keyframes twitch {
+  to {
+    transform: rotate(3deg) scaleY(0.9);
+  }
+}
+.alive .lid {
+  animation: lid 0.8s 0.9s ease-in-out infinite alternate;
+}
+@keyframes lid {
+  to {
+    transform: translateY(-7px) rotate(-7deg);
+  }
+}
+.alive .flap-l {
+  animation: ear-l 1.5s 0.9s ease-in-out infinite;
+}
+.alive .flap-r {
+  animation: ear-r 1.5s 0.9s ease-in-out infinite;
+}
+.alive .swell {
+  animation: swell 1.4s ease-in-out infinite alternate;
+}
+@keyframes swell {
+  to {
+    transform: translateX(-9px) scaleY(1.25);
+  }
+}
+.alive .bubble {
+  animation: bubble 1.9s 0.5s ease-out infinite;
+}
+@keyframes bubble {
+  from {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
