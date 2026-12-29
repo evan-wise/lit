@@ -40,9 +40,23 @@ test("with no connection, the app still opens and speaks", async ({
   await page.reload();
   await app.button("Play").click();
   const size = await page.evaluate(async () => {
-    const reply = await fetch("/assets/voice/word_web.mp3");
+    const reply = await fetch("assets/voice/word_web.mp3");
     return reply.ok && (await reply.blob()).size;
   });
   expect(size).toBeGreaterThan(1000);
   await app.answer("right");
+});
+
+test("a file that an update took away still comes from the copy", async ({
+  app,
+  page,
+}) => {
+  await app.setUp();
+  const text = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const cache = await caches.open("lit");
+    await cache.put("assets/old.js", new Response("kept"));
+    return (await fetch("assets/old.js")).text();
+  });
+  expect(text).toBe("kept");
 });

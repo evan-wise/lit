@@ -1,6 +1,6 @@
 // Serves the built web app. Started by playwright.config.mjs, and by the offline
 // test, which needs a server of its own to switch off.
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,12 +17,22 @@ const TYPES = {
   ".css": "text/css",
 };
 
-/** Port 0 picks a free one. */
+/** The folder of its site that the app was built for, such as "/lit/", or "/". */
+function base() {
+  const page = join(ROOT, "index.html");
+  if (!existsSync(page)) return "/";
+  return readFileSync(page, "utf8").match(/src="(\/.*?)(\.\/)?assets\//)[1];
+}
+
+/** Port 0 picks a free one. Anything outside the app's folder is not found. */
 export async function serve(port = 0) {
+  const folder = base();
   const server = createServer((req, res) => {
+    const { pathname } = new URL(req.url, "http://x");
+    if (!pathname.startsWith(folder)) return res.writeHead(404).end();
     const path = join(
       ROOT,
-      new URL(req.url, "http://x").pathname.replace(/\/$/, "/index.html"),
+      pathname.slice(folder.length - 1).replace(/\/$/, "/index.html"),
     );
     if (!path.startsWith(ROOT) || !existsSync(path) || !statSync(path).isFile())
       return res.writeHead(404).end();
@@ -34,7 +44,7 @@ export async function serve(port = 0) {
   await new Promise((done) => server.listen(port, done));
   return {
     port: server.address().port,
-    url: `http://localhost:${server.address().port}`,
+    url: `http://localhost:${server.address().port}${folder}`,
     stop() {
       const stopped = new Promise((done) => server.close(done));
       server.closeAllConnections();
@@ -46,7 +56,7 @@ export async function serve(port = 0) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!existsSync(join(ROOT, "index.html"))) {
     console.error(
-      "Build the app first: cd crates/lit-app && dx build --platform web --release",
+      "Build the app first: cd crates/lit-app && dx build --platform web --release --base-path lit",
     );
     process.exit(1);
   }

@@ -1,6 +1,6 @@
 // Plays the built web app in a real browser, the way a child would.
 //
-//   (cd crates/lit-app && dx build --platform web --release)
+//   (cd crates/lit-app && dx build --platform web --release --base-path lit)
 //   npm install && npx playwright install chromium && npm test
 //
 // Set SHOTS to a folder to save screenshots of each screen, both ways round.
@@ -13,8 +13,9 @@ if (!process.env.LIT_E2E_PORT) {
   const probe = await serve();
   await probe.stop();
   process.env.LIT_E2E_PORT = String(probe.port);
+  process.env.LIT_E2E_URL = probe.url;
 }
-const url = `http://localhost:${process.env.LIT_E2E_PORT}`;
+const url = process.env.LIT_E2E_URL;
 
 export default defineConfig({
   testDir: "e2e",

@@ -11,7 +11,7 @@ cargo clippy -q -p lit-app --target wasm32-unknown-unknown -- -D warnings
 cargo test -q
 
 if [[ "${1:-}" == "--browser" ]]; then
-  (cd crates/lit-app && dx build --platform web --release)
+  (cd crates/lit-app && dx build --platform web --release --base-path lit)
   npm test
 fi
 echo "All checks passed."

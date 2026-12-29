@@ -28,8 +28,12 @@ self.addEventListener("fetch", (e) => {
       const cache = await open();
       try {
         const fresh = await fetch(e.request);
-        if (fresh.ok) await cache.put(e.request, fresh.clone());
-        return fresh;
+        if (fresh.ok) {
+          await cache.put(e.request, fresh.clone());
+          return fresh;
+        }
+        // Just after an update, an old page may ask for files that are gone.
+        return (await cache.match(e.request, { ignoreSearch: true })) ?? fresh;
       } catch (offline) {
         const copy = await cache.match(e.request, { ignoreSearch: true });
         if (copy) return copy;

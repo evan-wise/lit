@@ -41,10 +41,11 @@ pub fn keep_offline() {
         return;
     }
     let clips = json(&voice::built_in_clips());
+    // Found from the page, as the app may be in a folder of its site.
     document::eval(&format!(
         r"
         if (!('serviceWorker' in navigator)) return;
-        await navigator.serviceWorker.register('/offline.js');
+        await navigator.serviceWorker.register('offline.js');
         const worker = (await navigator.serviceWorker.ready).active;
         const loaded = performance.getEntriesByType('resource').map((r) => r.name);
         worker.postMessage([location.href, ...loaded, ...{clips}]);

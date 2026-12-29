@@ -4,7 +4,7 @@ test("a grown-up sets the app up, then the child picks a colour", async ({
   app,
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("./");
   await app.button("Mom and Dad").waitFor();
   await app.shot("Setup-household");
   await app.button("Mom and Dad").click();

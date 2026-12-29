@@ -152,13 +152,13 @@ export class App {
     await this.page.route("**/blank", (r) =>
       r.fulfill({ contentType: "text/html", body: "" }),
     );
-    await this.page.goto("/blank");
+    await this.page.goto("blank");
     await this.page.evaluate((entries) => {
       localStorage.clear();
       for (const [k, v] of Object.entries(entries))
         localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
     }, entries);
-    await this.page.goto("/");
+    await this.page.goto("./");
   }
 
   /** Starts on the street, with what `setUpByHand` leaves saved. */
@@ -173,7 +173,7 @@ export class App {
 
   /** The quickest way through setup, to the street. */
   async setUpByHand(name = "Zara") {
-    await this.page.goto("/");
+    await this.page.goto("./");
     await this.button("Mom and Dad").click();
     await this.button("Next").click();
     await this.type(PIN);
