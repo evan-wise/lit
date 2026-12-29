@@ -1,94 +1,104 @@
 # Lit
 
-Reading app for children aged about 3 to 6. The owner's brief is
-`docs/BRIEF.md`.
+Reading app for children aged about 3 to 6, in Rust and Dioxus, for the web and
+Android. It is in use, so saved progress is real. The owner's brief is
+`docs/BRIEF.md`; `README.md` has setup and a map of the code.
 
 ## Commands
 
-- `scripts/check.sh`: formatting, lints, tests. Run before every commit.
-- `scripts/check.sh --browser`: also plays the built app in a browser.
-- `npm test -- stories`: plays only the browser tests in `e2e/stories.spec.mjs`,
-  on the app as last built. Page and console errors fail a test.
-- `npm install` sets up a pre-commit hook that formats what is staged: Rust with
-  rustfmt, the rest with Biome. In a worktree use `HUSKY=0 npm install`: the
-  hook setting is shared by every checkout.
+- `scripts/check.sh`: formatting, lints, tests. Run before every commit. Add
+  `--browser` to also build the app and play it in a browser.
+- `npm test -- stories`: only `e2e/stories.spec.mjs`, on the app as last built.
+  Page and console errors fail a test.
 - `cd crates/lit-app && dx serve`: run the app. `dx` must be the same version as
   the `dioxus` library (0.7.10).
-- `scripts/android.sh`: build `target/lit.apk`. Our manifest, activity and icon
-  are in `crates/lit-app/android/`.
+- `scripts/android.sh`: build `target/lit.apk`.
+- `cd scripts/voice && npm run generate -- --missing`: make the voice clips that
+  have no file yet.
+- `npm install`: also sets up the pre-commit formatter. In a worktree use
+  `HUSKY=0 npm install`, as every checkout shares the hook setting.
 
-## Decisions
+## Working style
+
+- Small commits, ideally under 100 lines, directly on main. Don't wait for
+  permission. Branches and worktrees are fine for independent streams of work,
+  but replay them onto main in small commits.
+- Encode state and invariants in types. Use proof types, so that invalid
+  computations do not compile.
+- After the first download everything must work locally, with slow or no
+  internet, and feel smooth and responsive.
+- Research documents mark how each source was read. Keep doing that.
+
+## Product decisions
 
 - No ads, no analytics, no accounts. Nothing about a child leaves the device.
 - Lit will be a B Corp: for-profit, with early literacy as its mission. Nothing
   that helps a child learn to read is ever behind a payment.
-- No coins, streaks or promised rewards. Reasons in
-  `docs/research/early-reading.md`.
-- Teaching rules live in `lit-core`, which must stay free of UI, clock and
-  storage.
+- No coins, streaks or promised rewards (`docs/research/early-reading.md`). A
+  wrong answer never gets a sound or a funny movement of its own.
 - The child's screens use pictures and sound. Words on screen are for grown-ups,
   or are the thing being taught.
-- A grown-up judges spoken answers. Lit is made to be used together, so the
-  device never listens. It did once, and was too slow for small children
+- A grown-up judges spoken answers; the device never listens. Lit is made to be
+  used together, and listening was too slow for small children
   (`docs/research/speech.md`).
-- A backwards letter that makes a different letter (`b`/`d`, `p`/`q`) never
-  counts: the child gets the letter to copy. A backwards `s` is still an `s`.
-- Letters are always drawn from `letter-strokes.txt`, not a font: most fonts
-  have a two-storey `a` and `g`, which is not what children write.
 - A grown-up sets the app up: household, PIN, the child's name and pictures. The
-  PIN only keeps small children out; it is not security, so it is stored as is.
-- Research documents mark how each source was read. Keep doing that.
+  PIN only keeps small children out. It is not security, so it is stored as is.
 
-## Traps
+## Teaching
 
-- The app's look is Book Street (`docs/design.md`). Colours come from the
-  child's favourite through `palette.rs`, as CSS variables; never hard-code a
-  paint in a screen.
-- A new letter keyword or word needs a drawing in `pictures.svg` and voice
-  clips: in `scripts/voice`, `npm run generate -- --missing`. If its picture
-  looks like another's, add both to `LOOK_ALIKE` in `words.rs`.
+- Teaching rules live in `lit-core`, which stays free of UI, clock and storage.
 - `sh`, `ch`, `th` and `ck` are one sound and one spelling tile. Split words
   with `words::sounds`, never by character.
-- Every voice clip is listed in `lit-core/src/clips.rs`; the app and the scripts
-  read it there. A test checks that each has a file.
-- A new story needs a scene for every page in `scenes.rs`, and clips: in
-  `scripts/voice`, `npm run generate -- --missing`. Story words must be ones a
-  child can sound out. Tests check the scenes and the words.
-- Screens change progress, colours and the family through `Game` (`game.rs`),
-  which also saves. Whose turn it is lives in `Players`, without any UI.
-- What is said is a `voice::Line`, never a clip name typed by hand.
-- Browser tests start from what setup saves (`setUp` in `e2e/app.mjs`). A test
-  compares that with setup done by hand, so change both together.
-- Each child's progress and colour are saved under their number: `lit-progress`
-  for the first child, then `lit-progress-1` and so on. A `Player` keeps them
-  together with that number. Numbers are never used again.
-- New buttons in `.main` ignore presses for a moment (`settle` in
-  `questions.css`), or a double tap on "Next" would answer the next question.
-  Nothing may zoom.
-- On the child's screens `platform/press.js` makes the clicks, and swallows the
-  browser's own, which are lost when a small finger slides or rests. Things to
-  press must be a `button` or a `Spot`. Movement on a press comes from there
-  too. `data-wiggle` says whether a thing wiggles (`wiggle.js`); ways out do
-  not.
-- A wrong answer never gets a sound or a funny movement of its own.
+- `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.
+- A backwards letter that makes a different letter (`b`/`d`, `p`/`q`) never
+  counts: the child gets the letter to copy. A backwards `s` is still an `s`.
+- Draw letters from `letter-strokes.txt`, never a font: most fonts have a
+  two-storey `a` and `g`, which is not what children write.
+
+## Adding words, stories and speech
+
+- A new letter keyword or word needs a drawing in `pictures.svg` and voice
+  clips. If its picture looks like another's, add both to `LOOK_ALIKE` in
+  `words.rs`.
+- A new story needs a scene for every page in `scenes.rs`, and voice clips. Its
+  words must be ones a child can sound out.
+- `lit-core/src/clips.rs` lists every voice clip, for the app and the scripts.
+  In code, what is said is a `voice::Line`, never a clip name typed by hand.
+
+## Saved data
+
+- Every change must still load what older versions saved. A save that does not
+  parse is silently treated as missing, which loses the child's progress. Give
+  new fields `#[serde(default)]` and renamed ones an `alias`, and test with an
+  old save.
 - Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
   add to the end of those lists.
-- `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.
+- Progress and colour are saved under the child's number: `lit-progress` for the
+  first child, then `lit-progress-1` and so on. A `Player` keeps them together
+  with that number. Never reuse a number.
+- Screens change progress, colours and the family through `Game` (`game.rs`),
+  which also saves. Whose turn it is lives in `Players`, without any UI.
+
+## Screens
+
+- The look is Book Street (`docs/design.md`). Colours come from the child's
+  favourite through `palette.rs`, as CSS variables. Never hard-code a paint in a
+  screen.
+- On the child's screens, things to press must be a `button` or a `Spot`.
+  `platform/press.js` makes their clicks and movement, and swallows the
+  browser's own clicks, which are lost when a small finger slides or rests.
+- `data-wiggle` says whether a thing wiggles (`wiggle.js`). Ways out do not.
+- New buttons in `.main` ignore presses for a moment (`settle` in
+  `questions.css`), or a double tap on "Next" would answer the next question.
+- Nothing may zoom.
+- Browser tests start from what setup saves (`setUp` in `e2e/app.mjs`). A test
+  compares that with setup done by hand, so change both together.
+
+## Android
+
+- Our manifest, activity and icon are in `crates/lit-app/android/`.
 - Build for phones with `scripts/android.sh`. A phone may refuse an update built
   elsewhere, and uninstalling erases the child's progress. Never hand over an APK
   built with `--unchecked`.
-- Keep `allowBackup` off in the Android manifest: it would copy the child's data
-  to Google.
-
-## Engineering Considerations
-
-- Small commits, ideally under 100 lines.
-- Commit directly to main. You can use branches and worktrees to stage
-  independent streams of work, but replay these onto main in small commits.
-  Don't wait for permission.
-- Encode program state and invariants into types.
-- Use proof types to stop invalid computations at compile time.
-- Strict performance constraints: things must work locally, with slow or no
-  internet after initial download, app must feel smooth and responsive.
-- Take care to ensure forward-safe migrations from now on. The app is in active
-  use, albeit for testing.
+- Keep `allowBackup` off in the manifest: it would copy the child's data to
+  Google.
