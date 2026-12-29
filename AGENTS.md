@@ -77,6 +77,10 @@ Android. It is in use, so saved progress is real. The owner's brief is
   number.
 - Screens change progress, colours and the family only through `Game`, which
   also saves. Whose turn it is lives in `Players`, without any UI.
+- Saved data belongs to one web address and one Android key. Never set a custom
+  domain on GitHub Pages, or change either, outside the plan in
+  `docs/migration.md`.
+- The app is served from `/lit/`. Never write an address that starts with `/`.
 
 ## Screens
 

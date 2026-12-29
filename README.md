@@ -60,7 +60,11 @@ npm test -- stories         # only some browser tests, on the app as last built
 Set `SHOTS` to a folder to save screenshots of the screens as the browser tests
 play. GitHub Actions runs the same checks on every pull request and push to
 `main`. Changes to `main` need a pull request that passes them and that the
-owner approves. The rules are in `.github/rulesets/`: GitHub does not read that
+owner approves. What passes on `main` is published to
+<https://evan-wise.github.io/lit/>, a trial address: see
+[docs/migration.md](docs/migration.md) before changing it.
+
+The rules for `main` are in `.github/rulesets/`: GitHub does not read that
 folder, so import a file again in the repository's settings after changing it.
 
 ## Find your way around
@@ -78,6 +82,7 @@ weeks in moments. `lit-app` is everything the child sees, hears and touches.
 | `scripts/voice/`       | Makes the placeholder voice clips, and fetches ones recorded in the app      |
 | `docs/BRIEF.md`        | What we are building                                                         |
 | `docs/design.md`       | The look, Book Street, and what each part of it means                        |
+| `docs/migration.md`    | How to change web address or Android key without losing progress             |
 | `docs/research/`       | The evidence behind the teaching, and other decisions                        |
 | [AGENTS.md](AGENTS.md) | Rules and traps, for people as much as for coding agents                     |
 
