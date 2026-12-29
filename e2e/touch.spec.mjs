@@ -292,7 +292,7 @@ test("a double tap on Next does not answer the next question", async ({
     await page.locator(`[data-kind] [data-choice="${target}"]`).click();
     const next = await app.button("Next").boundingBox();
     await expect(app.button("Next")).toBeEnabled();
-    await page.waitForTimeout(500);
+    await app.ready();
     const [x, y] = [next.x + next.width / 2, next.y + next.height / 2];
     await page.mouse.dblclick(x, y, { delay: 20 });
     await page.waitForTimeout(700);
