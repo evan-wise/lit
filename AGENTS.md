@@ -12,7 +12,8 @@ Android. It is in use, so saved progress is real. The owner's brief is
   Page and console errors fail a test.
 - `cd crates/lit-app && dx serve`: run the app. `dx` must be the same version as
   the `dioxus` library (0.7.10).
-- `scripts/android.sh`: build `target/lit.apk`.
+- `scripts/android.sh`: build `target/lit.apk`, with our manifest, activity and
+  icon from `crates/lit-app/android/`.
 - `cd scripts/voice && npm run generate -- --missing`: make the voice clips that
   have no file yet.
 - `npm install`: also sets up the pre-commit formatter. In a worktree use
@@ -21,9 +22,8 @@ Android. It is in use, so saved progress is real. The owner's brief is
 ## Working style
 
 - Small commits, ideally under 100 lines, directly on main. Don't wait for
-  permission. Branches and worktrees are fine for independent streams of work,
-  but replay them onto main in small commits.
-- Encode state and invariants in types. Use proof types, so that invalid
+  permission. Replay work from branches and worktrees onto main the same way.
+- Encode state and invariants in types, and use proof types so that invalid
   computations do not compile.
 - After the first download everything must work locally, with slow or no
   internet, and feel smooth and responsive.
@@ -39,10 +39,9 @@ Android. It is in use, so saved progress is real. The owner's brief is
 - The child's screens use pictures and sound. Words on screen are for grown-ups,
   or are the thing being taught.
 - A grown-up judges spoken answers; the device never listens. Lit is made to be
-  used together, and listening was too slow for small children
-  (`docs/research/speech.md`).
+  used together, and listening proved too slow (`docs/research/speech.md`).
 - A grown-up sets the app up: household, PIN, the child's name and pictures. The
-  PIN only keeps small children out. It is not security, so it is stored as is.
+  PIN only keeps small children out, so it is stored as is.
 
 ## Teaching
 
@@ -73,11 +72,11 @@ Android. It is in use, so saved progress is real. The owner's brief is
   old save.
 - Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
   add to the end of those lists.
-- Progress and colour are saved under the child's number: `lit-progress` for the
-  first child, then `lit-progress-1` and so on. A `Player` keeps them together
-  with that number. Never reuse a number.
-- Screens change progress, colours and the family through `Game` (`game.rs`),
-  which also saves. Whose turn it is lives in `Players`, without any UI.
+- Progress and colour are saved under the child's number (`lit-progress`, then
+  `lit-progress-1` and so on), which a `Player` keeps with them. Never reuse a
+  number.
+- Screens change progress, colours and the family only through `Game`, which
+  also saves. Whose turn it is lives in `Players`, without any UI.
 
 ## Screens
 
@@ -96,7 +95,6 @@ Android. It is in use, so saved progress is real. The owner's brief is
 
 ## Android
 
-- Our manifest, activity and icon are in `crates/lit-app/android/`.
 - Build for phones with `scripts/android.sh`. A phone may refuse an update built
   elsewhere, and uninstalling erases the child's progress. Never hand over an APK
   built with `--unchecked`.
