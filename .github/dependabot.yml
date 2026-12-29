@@ -1,0 +1,25 @@
+# One pull request a week for each kind of dependency, a week after release, by
+# when most bad releases have been found.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: cargo
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    # Update by hand, together with dx in check.yml and on your own computer.
+    ignore:
+      - dependency-name: dioxus
+    groups:
+      rust: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directories: [/, /scripts/voice]
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      node: { patterns: ["*"] }
