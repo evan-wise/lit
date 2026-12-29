@@ -54,7 +54,7 @@ const open = (app, progress, colour) =>
 const today = () => Math.floor(Date.now() / 86400000);
 
 /** Everything known but one question, which is new or, with `level`, is not. */
-const ask = (kind, target, level) => async (app, colour) => {
+const ask = (kind, target, level, trial) => async (app, colour) => {
   const day = expert.cards[0][1].last_day;
   const cards = expert.cards
     .filter(([s]) => s.kind !== kind || s.target !== target || level)
@@ -64,17 +64,23 @@ const ask = (kind, target, level) => async (app, colour) => {
         ? { ...c, level, last_day: day - 60 }
         : c,
     ]);
-  await open(app, { ...expert, initial: null, cards }, colour);
+  const saved = { ...expert, initial: null, cards };
+  await open(app, { ...saved, trial: trial ?? saved.trial }, colour);
   await app.button("Play").click();
   await app.page.locator("[data-kind]").waitFor();
 };
-const choose = (kind, target) => async (app, colour) => {
-  await ask(kind, target, 1)(app, colour);
+const choose = (kind, target, trial) => async (app, colour) => {
+  await ask(kind, target, 1, trial)(app, colour);
   await app.page.locator(`[data-choice="${target}"]`).waitFor();
 };
-const answered = (target) => async (app, colour) => {
-  await choose("ReadWord", target)(app, colour);
-  await app.page.locator(`[data-choice="${target}"]`).click();
+/** Parties take turns with the number of answers ever given, `trial`: the family at
+ *  0, paint at 3, paper at 6. */
+const answered = (target, trial) => async (app, colour) => {
+  await choose("ReadWord", target, trial)(app, colour);
+  // By script, as nothing is in its place yet while a film holds it still.
+  await app.page
+    .locator(`[data-choice="${target}"]`)
+    .evaluate((b) => b.click());
   await app.page.locator(".answer").waitFor();
 };
 const missed = (target) => async (app, colour) => {
@@ -85,7 +91,7 @@ const missed = (target) => async (app, colour) => {
         `[data-choice]:not([disabled]):not([data-choice="${target}"]):visible`,
       )
       .first()
-      .click();
+      .evaluate((b) => b.click());
   await app.page.locator(".answer").waitFor();
 };
 const read = (story, page) => async (app, colour) => {
@@ -136,10 +142,10 @@ export const SCENES = {
   trace: ask("DrawLetter", "m"),
   say: ask("SayWord", "bus", 1),
   meet: ask("FindLetter", "s"),
-  "right-cat": answered("cat"),
-  "right-bus": answered("bus"),
-  "right-sun": answered("sun"),
-  "right-dog": answered("dog"),
+  "right-cat": answered("cat", 0),
+  "right-bus": answered("bus", 3),
+  "right-sun": answered("sun", 6),
+  "right-dog": answered("dog", 3),
   missed: missed("cat"),
   shelf: async (app, c) => {
     await open(app, { ...expert, all_stories: true }, c);
