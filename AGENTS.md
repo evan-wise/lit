@@ -89,9 +89,11 @@ Android. It is in use, so saved progress is real. The owner's brief is
 - The look is Book Street (`docs/design.md`). Colours come from the child's
   favourite through `palette.rs`, as CSS variables. Never hard-code a paint in a
   screen.
-- On the child's screens, things to press must be a `button` or a `Spot`.
-  `platform/press.js` makes their clicks and movement, and swallows the
-  browser's own clicks, which are lost when a small finger slides or rests.
+- Things to press must be a `button` or, on the child's screens, a `Spot`.
+  `platform/press.js` makes their clicks and movement on every page, and
+  swallows the browser's own clicks, which are lost when a finger slides, rests
+  or overlaps another. Keys to type on have `data-now`, and count as they are
+  touched.
 - `data-poke` is for things that are only fun or can be heard again. They skip
   the wait after a press, so never put it on anything that answers, leaves or
   goes on.
@@ -105,6 +107,9 @@ Android. It is in use, so saved progress is real. The owner's brief is
   press (`hold` in `press.js`), or a double tap on "Next" would answer the next
   question. Call `platform::hold` where something else happens that should be
   seen.
+- A colour new to a drawing needs an ink in `DRAWN` in `hand.rs`, for its grain.
+- The app's icon is `assets/icon.svg`. Run `node scripts/icon.mjs` after
+  changing it.
 - To see a change, run `npm run look` and open `target/look/sheet.png`; `--film`
   shows movement. Names of `@keyframes` are shared by every stylesheet.
 - Nothing may zoom.

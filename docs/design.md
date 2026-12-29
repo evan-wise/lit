@@ -10,9 +10,11 @@ The app is the place to judge and change the look. This page says what it means.
   picture and Wiz's hint can be heard again as often and as fast as a child
   likes (`data-poke`). None of it leads anywhere, counts, or is kept.
 - **It is printed with a potato, just a little.** Lines waver, colour lands
-  slightly to one side of them, and there are specks where the paint did not
-  take (`hand.rs`, `print.css`). Letters are left alone, as their shapes are the
-  lesson.
+  slightly to one side of them, and there is grain where the paint did not take
+  (`hand.rs`, `print.css`). The grain is in the paint of each thing (`Inks`), so
+  it turns and hops with it. Skies stay clean, and so do faces and letters:
+  grain on skin looks like spots, and the shapes of letters are the lesson.
+  Grown-ups' pages and the app's icon are printed too.
 - **Questions** come from walking in through that door. The answers are on toy
   blocks, all of one size: a pile, a tower or a row, whichever fits the screen.
 - **Answers** open. The right one has its picture inside, and then the answer
