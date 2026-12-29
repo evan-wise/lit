@@ -2,45 +2,43 @@
 
 Learn to read. Have fun!
 
-Lit teaches small children to read, from recognising letters to reading short
-stories. It works offline, has no ads, and keeps everything on the device.
+Lit teaches children aged about 3 to 6 to read, from recognising letters to
+reading short stories. It is made for a child and a grown-up to use together. It
+works offline, has no ads or accounts, and keeps everything on the device.
 
 **Status:** early version, for the web and Android. It has been tried on one
 Android phone and in Chromium. iOS has not been built yet.
 
+- [Run it](#run-it)
+- [Check your work](#check-your-work)
+- [Find your way around](#find-your-way-around)
+- [Common changes](#common-changes)
+- [Put it on an Android device](#put-it-on-an-android-device)
+
 ## Run it
 
-You need Rust, the `wasm32-unknown-unknown` target, and the
-[Dioxus command-line tool](https://dioxuslabs.com/learn/0.7/) version 0.7.10.
+You need [Rust](https://rustup.rs) and the
+[Dioxus command-line tool](https://dioxuslabs.com/learn/0.7/), `dx`. Its version
+must match the `dioxus` library, now 0.7.10.
 
 ```sh
+rustup target add wasm32-unknown-unknown
 cd crates/lit-app
 dx serve
 ```
 
 The first time, the app asks a grown-up to set it up: who is at home, a PIN, and
-the child's name and picture. The child then picks a favorite color.
+the child's name and picture. The child then picks a favourite colour. To go
+through setup again, clear the site's data in your browser.
 
-The app allows three short sittings a day with an hour between them. To try more
-at once, press the grown-ups' picture on the street and enter the PIN. **Time
-limits** skips the break, **Progress** starts at a later stage, and **Stories**
-opens every story. To go through setup again, clear the site's data in your
-browser.
+### Skip ahead while testing
 
-## Put it on an Android device
+The app allows three short sittings a day, with an hour between them. To get
+past that, press the grown-ups' picture on the street and enter the PIN:
 
-You need the Android SDK and NDK in `~/Android/Sdk` (or set `ANDROID_HOME`),
-Java 21 (`mise install java@temurin-21`, or set `JAVA_HOME`), and
-`rustup target add aarch64-linux-android`.
-
-```sh
-scripts/android.sh            # builds target/lit.apk
-scripts/android.sh --install  # and loads it with adb
-```
-
-It is a test build for 64-bit ARM devices with Android 7 or newer. While the
-device is plugged in, `chrome://inspect` on the computer shows the app's console.
-Android System WebView must be version 105 or newer.
+- **Time limits** skips the break.
+- **Progress** starts at a later stage.
+- **Stories** opens every story.
 
 ## Check your work
 
@@ -51,24 +49,79 @@ npm install                      # also formats what you commit, from then on
 npx playwright install chromium  # for the browser tests
 ```
 
-`scripts/check.sh` checks formatting and lints, and runs the Rust tests. With
-`--browser` it also builds the app and plays it in a browser. To run only some
-browser tests on the app as last built: `npm test -- stories`. Set `SHOTS` to a
-folder to save screenshots of every screen.
+Then:
 
-GitHub Actions runs the same checks on every pull request and push to `main`
-(`.github/workflows/check.yml`).
+```sh
+scripts/check.sh            # formatting, lints and Rust tests: before every commit
+scripts/check.sh --browser  # the same, then builds the app and plays it in a browser
+npm test -- stories         # only some browser tests, on the app as last built
+```
+
+Set `SHOTS` to a folder to save screenshots of the screens as the browser tests
+play. GitHub Actions is set up to run the same checks on every pull request and
+push to `main`.
 
 ## Find your way around
 
-| Path                      | What is there                                                                             |
-| ------------------------- | ----------------------------------------------------------------------------------------- |
-| `docs/BRIEF.md`           | What we are building                                                                      |
-| `docs/research/`          | Evidence and decisions on teaching, scheduling, stories, speech, business and engineering |
-| `docs/design.md`          | The look, Book Street, and what each part of it means                                     |
-| `crates/lit-core/`        | Teaching logic: letters, scheduling, exercises, drawing recognition, stories              |
-| `crates/lit-app/`         | The app                                                                                   |
-| `e2e/`                    | Plays the app in a real browser                                                           |
-| `scripts/android.sh`      | Builds the Android app                                                                    |
-| `scripts/check.sh`        | Run before committing: formatting, lints and tests                                        |
-| `scripts/voice/`          | Makes the placeholder voice clips, and fetches ones recorded in the app                   |
+The code has two parts. `lit-core` decides what to teach and when, and knows
+nothing about screens, clocks or storage, so its tests can play through whole
+weeks in moments. `lit-app` is everything the child sees, hears and touches.
+
+| Path                   | What is there                                                                |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `crates/lit-core/`     | Teaching logic: letters, scheduling, exercises, drawing recognition, stories |
+| `crates/lit-app/`      | The app: screens, pictures, sound, saving, and the Android files             |
+| `e2e/`                 | Browser tests, which play the built app                                      |
+| `scripts/`             | The checks and the Android build                                             |
+| `scripts/voice/`       | Makes the placeholder voice clips, and fetches ones recorded in the app      |
+| `docs/BRIEF.md`        | What we are building                                                         |
+| `docs/design.md`       | The look, Book Street, and what each part of it means                        |
+| `docs/research/`       | The evidence behind the teaching, and other decisions                        |
+| [AGENTS.md](AGENTS.md) | Rules and traps, for people as much as for coding agents                     |
+
+Read `AGENTS.md` before your first change. Some of its rules protect the
+progress of children who already use Lit.
+
+## Common changes
+
+**Add a word.** Add it to `words.rs` in `lit-core`, draw it in
+`crates/lit-app/assets/pictures.svg`, and make its voice clips.
+
+**Add a story.** Write it in `stories.rs` in `lit-core`, using words a child can
+sound out. Give every page a scene in `scenes.rs` in `lit-app`, and make its
+voice clips.
+
+**Make voice clips.** This makes only the ones that are missing. The first time,
+it downloads about 330 MB.
+
+```sh
+cd scripts/voice
+npm install
+npm run generate -- --missing
+```
+
+The tests notice a missing picture, scene or clip.
+
+**Change what is saved.** Older saves must still load. One that does not is
+treated as missing, and the child starts again from nothing.
+
+## Put it on an Android device
+
+You need:
+
+- the Android SDK and NDK in `~/Android/Sdk` (or set `ANDROID_HOME`)
+- Java 21: `mise install java@temurin-21` (or set `JAVA_HOME`)
+- the Rust target: `rustup target add aarch64-linux-android`
+- this computer's private build settings, in `~/.config/lit/android.env`
+
+```sh
+scripts/android.sh            # builds target/lit.apk
+scripts/android.sh --install  # and loads it with adb
+```
+
+**Do not uninstall Lit to get past an error when updating.** That erases the
+child's progress.
+
+The result is a test build for 64-bit ARM devices with Android 7 or newer, and
+Android System WebView 105 or newer. While the device is plugged in,
+`chrome://inspect` on the computer shows the app's console.
