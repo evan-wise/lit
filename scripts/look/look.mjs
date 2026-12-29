@@ -14,6 +14,7 @@
 // after it, and may change anything.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, watch } from "node:fs";
+import { cpus, loadavg } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -90,7 +91,13 @@ async function dress(page, variant) {
   await page.evaluate(
     ({ css, svg, extra, js }) => {
       document.querySelector("#main style").textContent = css;
-      document.querySelector("#pic-moon").closest("div").innerHTML = svg;
+      document.querySelector("#pic-moon").closest("div").innerHTML =
+        // As `inked` in hand.rs does.
+        svg.replace(/fill="#(\w+)"/g, (flat, hex) =>
+          document.getElementById(`ink-${hex}`)
+            ? `fill="url(#ink-${hex})"`
+            : flat,
+        );
       if (extra)
         document.body.append(
           Object.assign(document.createElement("style"), {
@@ -126,7 +133,7 @@ async function shoot(browser, url, { scene, size, colour, variant }) {
     baseURL: url,
     serviceWorkers: "block",
   });
-  context.setDefaultTimeout(8000);
+  context.setDefaultTimeout(25_000); // Long, for a busy computer.
   const page = await context.newPage();
   // A film starts at the first moment, so everything in a question waits for it.
   if (opt.film)
@@ -149,7 +156,7 @@ async function shoot(browser, url, { scene, size, colour, variant }) {
     .join("-");
   try {
     await SCENES[scene](new App(page), COLOURS[colour]);
-    await page.locator("#main .child").waitFor();
+    await page.locator("#main :is(.child, .adult)").first().waitFor();
     await dress(page, variant);
     const shots = [];
     const take = async (file) => {
@@ -227,7 +234,10 @@ async function round(browser, url) {
       results[i] = await shoot(browser, url, jobs[i]);
     }
   };
-  await Promise.all(Array.from({ length: 8 }, worker));
+  // Fewer on a computer that is busy already, or they would all run out of time.
+  const free = Math.floor((cpus().length - loadavg()[0]) / 2);
+  const length = Math.min(8, Math.max(2, free));
+  await Promise.all(Array.from({ length }, worker));
   const path = await sheet(browser, results);
   for (const r of results) if (r.error) console.error(`${r.name}: ${r.error}`);
   console.log(

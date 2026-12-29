@@ -104,6 +104,26 @@ const read = (story, page) => async (app, colour) => {
   }
 };
 
+/** Setting up, by pressing these. Digits are typed, and "Zara" is the name. */
+const setUp =
+  (...presses) =>
+  async (app) => {
+    await app.page.goto("./");
+    for (const press of presses) {
+      if (/^\d+$/.test(press)) await app.type(press);
+      else if (press === "Zara")
+        await app.page.getByLabel("First name").fill(press);
+      else await app.button(press).click();
+    }
+    await app.page.locator(".adult").waitFor();
+  };
+const notebook = (title) => async (app, colour) => {
+  await open(app, expert, colour);
+  await app.button("Grown-ups").click();
+  await app.type(PIN);
+  if (title) await app.open(title);
+};
+
 export const SCENES = {
   home: (app, c) => open(app, expert, c),
   "home-new": (app, c) => open(app, NEW, c),
@@ -152,4 +172,25 @@ export const SCENES = {
     await app.button("Stories").locator("visible=true").click();
   },
   story: read("Wiz in a Mug", 2),
+
+  // What grown-ups see.
+  household: setUp(),
+  "grown-ups": setUp("Mom and Dad"),
+  pin: setUp("Mom and Dad", "Next"),
+  name: setUp("Mom and Dad", "Next", PIN, PIN),
+  child: setUp("Mom and Dad", "Next", PIN, PIN, "Zara", "Next"),
+  gate: async (app, c) => {
+    await open(app, expert, c);
+    await app.button("Grown-ups").click();
+    await app.button(PIN[0]).click();
+  },
+  notebook: notebook(),
+  "notebook-family": notebook("Your family"),
+  voice: async (app, c) => {
+    await notebook("Wiz's voice")(app, c);
+    await app.page
+      .getByRole("button", { name: /record/i })
+      .first()
+      .click();
+  },
 };
