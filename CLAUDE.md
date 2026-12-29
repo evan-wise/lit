@@ -80,6 +80,15 @@ Reading app for children aged about 3 to 6. The owner's brief is
 - Keep `allowBackup` off in the Android manifest: it would copy the child's data
   to Google.
 
-## Working style
+## Engineering Considerations
 
-Small commits, ideally under 100 lines.
+- Small commits, ideally under 100 lines.
+- Commit directly to main. You can use branches and worktrees to stage
+  independent streams of work, but replay these onto main in small commits.
+  Don't wait for permission.
+- Encode program state and invariants into types.
+- Use proof types to stop invalid computations at compile time.
+- Strict performance constraints: things must work locally, with slow or no
+  internet after initial download, app must feel smooth and responsive.
+- Take care to ensure forward-safe migrations from now on. The app is in active
+  use, albeit for testing.
