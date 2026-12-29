@@ -50,6 +50,30 @@ fetches them from a plugged-in phone and makes them the built-in voice, and
 generated clips never replace them. Before release, have a phonics teacher
 listen to the 26 sounds and the stretched words.
 
+## Better voices, for free
+
+Looked into on 29 December 2026, as the robot voice for sounds is the weakest
+part.
+
+- **Recordings of single sounds:** none found that we may use. One set was for
+  non-commercial use only, one site says "All Rights Reserved", and others state
+  no licence. [secondary]
+- **Voices for words and stories** whose model pages state a licence that allows
+  selling: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0),
+  [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign)
+  (Apache 2.0), which makes a voice from a description, and
+  [Chatterbox](https://huggingface.co/ResembleAI/chatterbox) (MIT). [secondary]
+- **Sounds and slow words from Kokoro.** It decides how long each sound lasts
+  before speaking, so where each one begins is known. Asking it for very long
+  sounds made one word into several syllables. What worked was to let it speak
+  almost normally, then stretch the sounds that can be held with the WORLD
+  vocoder. Its stress mark carries the start of a vowel, so cut vowels from
+  there. A model that writes down sounds heard "sat" and "dog" in these, and not
+  in the robot's. For sounds on their own that model is no judge: a person has
+  to listen.
+
+Evan is choosing between them by ear.
+
 ## Why not automatic marking
 
 - A model tuned on child speech still reached 29% word error on a children's
