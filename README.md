@@ -58,8 +58,10 @@ npm test -- stories         # only some browser tests, on the app as last built
 ```
 
 Set `SHOTS` to a folder to save screenshots of the screens as the browser tests
-play. GitHub Actions is set up to run the same checks on every pull request and
-push to `main`.
+play. GitHub Actions runs the same checks on every pull request and push to
+`main`. Changes to `main` need a pull request that passes them and that the
+owner approves. The rules are in `.github/rulesets/`: GitHub does not read that
+folder, so import a file again in the repository's settings after changing it.
 
 ## Find your way around
 
