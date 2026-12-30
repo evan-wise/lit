@@ -39,11 +39,12 @@ SOUNDS = {
     "ch": "ʧ", "th": "θ", "ck": "k",
 }  # fmt: skip
 # A word with each sound in it: at the start, but in the middle for vowels, and last for x.
+# "q" has a clear "w" of its own, as the one after "k" is half breath and half vowel.
 # A vowel comes before "b", "d" and "g", so that the voice is already going when they pop.
 WITHIN = {
     "a": "mˈæt", "b": "əbˈʌs", "c": "kˈæt", "d": "ədˈʌk", "e": "bˈɛd", "f": "fˈæn", "g": "əɡˈʌm",
     "h": "hˈæt", "i": "hˈɪd", "j": "ʤˈɛt", "k": "kˈi", "l": "lˈɑɡ", "m": "mˈæn", "n": "nˈʌt",
-    "o": "hˈɑt", "p": "pˈɪn", "q": "kwˈɪt", "r": "ɹˈæt", "s": "sˈʌn", "t": "tˈɑp", "u": "bˈʌs",
+    "o": "hˈɑt", "p": "pˈɪn", "q": "kwˈɪt wˈɛb", "r": "ɹˈæt", "s": "sˈʌn", "t": "tˈɑp", "u": "bˈʌs",
     "v": "vˈæn", "w": "wˈɛb", "x": "fˈɑks", "y": "jˈɑɹn", "z": "zˈu", "sh": "ʃˈɪp",
     "ch": "ʧˈɪn", "th": "θˈɪn", "ck": "kˈæt",
 }  # fmt: skip
@@ -59,6 +60,7 @@ NAMES = {
     "o": "ˈO", "p": "pˈi", "q": "kjˈu", "r": "ˈɑɹ", "s": "ˈɛs", "t": "tˈi", "u": "jˈu",
     "v": "vˈi", "w": "dˈʌbᵊljˌu", "x": "ˈɛks", "y": "wˈI", "z": "zˈi",
 }  # fmt: skip
+HISS = -7  # Decibels. Evan found "z" too sharp without this.
 LEAD = "lˈɪsən kˈɛɹfəli. "
 
 
@@ -184,6 +186,7 @@ def stretch(audio, parts, breath_only=(), hummed=(), short_i=(), hiss=False):
     if hiss:
         hertz = np.linspace(0, RATE / 2, breath.shape[1])
         breath = np.maximum(breath, np.interp(hertz, [1500, 3000], [0, 1]))
+        shape = shape * 10 ** (HISS / 10 * np.interp(hertz, [1500, 3000], [0, 1]))
     was, now = [parts[0][0] / RATE], [0.0]
     for start, end, secs, held in parts:
         start, end = start / RATE, end / RATE
@@ -214,12 +217,11 @@ def fade(audio, up, down):
     return audio
 
 
-def popped(audio, start, end):
-    """A "b", "d" or "g". It cannot be held once it has popped, or it is "buh". So the hum
-    before it is what lasts, loud enough for a phone, and then only a trace of a vowel."""
+def closing(audio, start, end):
+    """Where the mouth closes for a "b", "d" or "g", and where it pops."""
     step = RATE // 200
     hertz = np.fft.rfftfreq(2 * step, 1 / RATE)
-    begins = range(start - 6 * step, end + 14 * step, step)
+    begins = range(start - 6 * step, min(end + 14 * step, len(audio) - 2 * step), step)
     power = np.abs(np.fft.rfft([audio[b : b + 2 * step] * np.hanning(2 * step) for b in begins])) ** 2
     high = np.log10(power[:, hertz > 2500].sum(1) + 1e-9)
     low = np.log10(power[:, (hertz > 70) & (hertz < 900)].sum(1) + 1e-9)
@@ -228,17 +230,26 @@ def popped(audio, start, end):
     shut = at - 2
     while shut > max(0, at - 16) and low[shut - 1] < low.max() - 2:
         shut -= 1
-    hum, pop = begins[shut], begins[at]
-    last = pop + int(0.05 * RATE)
-    # The hum fades as the mouth stays closed. Held, it should be steady.
-    size = RATE // 100
+    return begins[shut], begins[at]
+
+
+def steady(audio, hum, pop, loud):
+    """The hum fades as the mouth stays closed. Held, it should be steady."""
+    step, size = RATE // 200, RATE // 100
     level = np.sqrt(np.convolve(audio**2, np.ones(size) / size, "same")) + 1e-6
-    vowel = np.sqrt(np.mean(audio[pop:last] ** 2))
     gain = np.ones(len(audio))
-    gain[hum : pop - step] = np.clip(0.35 * vowel / level[hum : pop - step], 0.1, 60)
-    gain = np.convolve(gain, np.ones(step) / step, "same")
+    gain[hum : pop - step] = np.clip(loud / level[hum : pop - step], 0.1, 60)
+    return audio * np.convolve(gain, np.ones(step) / step, "same")
+
+
+def popped(audio, start, end):
+    """A "b", "d" or "g". It cannot be held once it has popped, or it is "buh". So the hum
+    before it is what lasts, loud enough for a phone, and then only a trace of a vowel."""
+    hum, pop = closing(audio, start, end)
+    last = pop + int(0.05 * RATE)
+    audio = steady(audio, hum, pop, 0.35 * np.sqrt(np.mean(audio[pop:last] ** 2)))
     parts = [(hum, pop, 0.26, (0.2, 0.7)), (pop, last, 0, None)]
-    return fade(stretch(audio * gain, parts, hummed=[(hum, pop)]), 0.04, 0.035)
+    return fade(stretch(audio, parts, hummed=[(hum, pop)]), 0.04, 0.035)
 
 
 def sound(audio, text, word, at):
@@ -259,7 +270,11 @@ def sound(audio, text, word, at):
         start = max(start, at[k + 1] - int(0.07 * RATE))
         return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.42, (0.3, 0.7))], quiet), 0.004, 0.1)
     if text == "q":
-        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, BRIEF[text] - 0.1, (0.3, 0.7))], quiet), 0.004, 0.2)
+        pop = fade(audio[start : at[k + 1]], 0.004, 0.01)
+        k = word.rindex("w")
+        glide = fade(stretch(audio, [(at[k], at[k + 1], BRIEF[text], (0.5, 0.85))]), 0.015, 0.2)
+        pop *= 0.5 * np.abs(glide).max() / np.abs(pop).max()
+        return np.concatenate([pop, glide])
     if text in BRIEF:
         # What is held is the breath after the pop, or the glide.
         return fade(stretch(audio, [(start, end, BRIEF[text], (0.5, 0.85))], quiet), 0.004, 0.25 if text == "w" else 0.07)
@@ -308,7 +323,21 @@ def slow(audio, word, at):
         parts.append((start, at[i + 1], 0.55 if c in HOLD else 0, (0.15, 0.5) if vowel else (0.25, 0.75)))
     start, end, secs, held = parts[-1]
     parts[-1] = (start, min(len(audio), end + EARLY + int(0.05 * RATE)), secs, held)
-    return fade(stretch(even(audio, parts), parts, breaths(word, at), short_i=short_is(word, at)), 0.008, 0.03)
+    stopped = word[-1] in "bdɡ"
+    # Raising a last "g" would raise the end of the vowel before it too, as a blip.
+    audio, hums = even(audio, parts[:-1] if stopped else parts), []
+    if stopped:
+        # A long puff at the end makes "mug" into "muck". What tells them apart is the
+        # voice going on while the mouth is closed.
+        hum, pop = closing(audio, start, end)
+        last = pop + int(0.05 * RATE)
+        vowel = np.sqrt(np.mean(audio[parts[-2][0] : parts[-2][1]] ** 2))
+        audio = steady(audio, hum, pop, 0.65 * vowel)
+        audio[pop - RATE // 200 : last] *= min(1, 0.65 * vowel / np.sqrt(np.mean(audio[pop:last] ** 2)))
+        parts[-2] = (parts[-2][0], hum, *parts[-2][2:])
+        parts[-1:] = [(hum, pop, 0.14, (0.2, 0.7)), (pop, last, 0, None)]
+        hums = [(hum, pop)]
+    return fade(stretch(audio, parts, breaths(word, at), hums, short_is(word, at)), 0.008, 0.03)
 
 
 def cut(places, voiced, out):

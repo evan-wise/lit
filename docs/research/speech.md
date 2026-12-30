@@ -97,6 +97,11 @@ How the clips are made (`scripts/voice/generate.mjs`):
 - **"b", "d" and "g" last in the hum before they pop.** Evan found them both too
   short and with too much vowel. Once popped they cannot be held without "uh",
   so the closed-mouth hum lasts about 0.25 seconds and the vowel about 0.05.
+- **A last "g" keeps its voice while the mouth is closed.** Evan heard "k" at
+  the end of "mug": the "g" ended in a long puff of breath. It is now hummed for
+  0.14 seconds and the puff is short.
+- **"q" is a "k" and then a clear "w".** In "quit" the "w" is half breath, and
+  then half vowel. So it comes from "web".
 - **A short "i" is moved to where Teacher's is.** Evan heard "eh", and "wez" for
   "wiz". In words Teacher says whole, such as "hid", it is strongest near 600
   and 2700 Hz. Kokoro's in her voice was held near 900 and 2400, and her "e" is
