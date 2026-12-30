@@ -79,6 +79,10 @@ approves. What passes on `main` is published to
 <https://evan-wise.github.io/lit/>, a trial address: see
 [docs/migration.md](docs/migration.md) before changing it.
 
+What is left to do is in the [issues](https://github.com/evan-wise/lit/issues),
+labelled `Human` or `Agent` for who each is for. They are public, so keep
+personal details out.
+
 The rules for `main` are in `.github/rulesets/`: GitHub does not read that
 folder, so import a file again in the repository's settings after changing it.
 

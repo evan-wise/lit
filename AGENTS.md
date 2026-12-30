@@ -29,6 +29,19 @@ Android. It is in use, so saved progress is real. The owner's brief is
   internet, and feel smooth and responsive.
 - Research documents mark how each source was read. Keep doing that.
 
+## Issues
+
+- Work to do is tracked in
+  [GitHub issues](https://github.com/evan-wise/lit/issues), not in documents.
+  Documents say how things are, and why.
+- Each issue has one label for who it is for: `Human` for what needs a person's
+  ears, hands or decision, `Agent` for what a coding agent can do. Split one
+  that needs both.
+- Issues are public. Leave out anything personal: names, how a child is doing,
+  devices, and anything about signing keys.
+- Open one for work that is put off or found on the way. Close it from the
+  commit that finishes it, with `Closes #12`.
+
 ## Product decisions
 
 - No ads, no analytics, no accounts. Nothing about a child leaves the device.

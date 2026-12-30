@@ -101,6 +101,9 @@ removing it, so save a copy first in that direction too.
 
 ## To decide
 
+Each has an issue labelled
+[`Human`](https://github.com/evan-wise/lit/issues?q=is%3Aissue+label%3AHuman).
+
 - The domain.
 - Whether anyone but Evan's family gets Android trial builds before the store.
   Each one is another phone to move by hand.
