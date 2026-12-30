@@ -91,6 +91,9 @@ How the clips are made (`scripts/voice/generate.mjs`):
   Kokoro's audio, made louder.
 - **Kokoro's timings run about 55 ms late.** Cut where it says, "s" ended in the
   start of the next vowel: "suh".
+- **Breath is cut where the voice starts, as measured.** Even with that put
+  right, Evan heard "f" as "v": 40% of the clip was the start of the vowel, and
+  "f" with voice is "v".
 - **"b", "d" and "g" stay short.** They cannot be held without adding "uh".
 - **Checked by a listener.** Whisper writes down every sentence and word, and
   any it mishears are said again. All 107 words in the finished files were heard

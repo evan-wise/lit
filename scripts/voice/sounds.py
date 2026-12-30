@@ -110,7 +110,46 @@ def speak(jobs, out):
     (out / "places.json").write_text(json.dumps(places))
 
 
-def stretch(audio, parts):
+def settle(plain, word, at):
+    """Moves the edges of what is only breath to where the voice really stops and
+    starts. By Kokoro's timings an "f" ends in the next vowel, and then it is a "v"."""
+    step, size = RATE // 200, RATE // 50
+    hertz = np.fft.rfftfreq(size, 1 / RATE)
+    at = list(at)
+    for i, c in enumerate(word):
+        if c not in BREATH:
+            continue
+        begins = range(at[i], at[i + 1], step)
+        frames = np.array([plain[b : b + size] * np.hanning(size) for b in begins])
+        power = np.abs(np.fft.rfft(frames)) ** 2
+        # Voice is nearly all low. Silence, before a "t" pops, is not voice.
+        low = power[:, (hertz > 70) & (hertz < 700)].sum(1)
+        voiced = (low > 0.3 * power[:, hertz > 70].sum(1)) & (low > 0.003 * low_peak(plain, hertz, size))
+        runs, start = [], None
+        for k, v in enumerate([*voiced, True]):
+            if v and start is not None:
+                runs.append((k - start, start, k))
+                start = None
+            elif not v and start is None:
+                start = k
+        if not runs:
+            print(f"no breath found for {c} in {word}")
+            continue
+        _, first, last = max(runs)
+        at[i] = begins[first] + (size // 2 if first else 0)
+        if last < len(begins):
+            at[i + 1] = max(at[i] + step, begins[last])
+    return at
+
+
+def low_peak(plain, hertz, size):
+    """How strong the low part of the loudest vowel is."""
+    frames = plain[: len(plain) // size * size].reshape(-1, size) * np.hanning(size)
+    power = np.abs(np.fft.rfft(frames)) ** 2
+    return power[:, (hertz > 70) & (hertz < 700)].sum(1).max()
+
+
+def stretch(audio, parts, breath_only=()):
     """Lasts as long as `parts` say: from, to, for how long, and which stretch of it to
     hold (as shares of it, or none to leave it be). Time bends along one curve, so
     there are no joins."""
@@ -118,6 +157,9 @@ def stretch(audio, parts):
 
     x = audio.astype(np.float64)
     pitch, times = pw.harvest(x, RATE, f0_floor=80, f0_ceil=500)
+    # Noise can look like a voice, and would be given one.
+    for start, end in breath_only:
+        pitch[(times >= start / RATE) & (times <= end / RATE)] = 0
     shape, breath = pw.cheaptrick(x, pitch, times, RATE), pw.d4c(x, pitch, times, RATE)
     was, now = [parts[0][0] / RATE], [0.0]
     for start, end, secs, held in parts:
@@ -151,26 +193,27 @@ def fade(audio, up, down):
 
 def sound(audio, text, word, at):
     want = SOUNDS[text]
+    quiet = breaths(word, at)
     k = word.rindex(want) if text == "x" else word.index(want)
     start, end = at[k], at[k + len(want)]
     if want in VOWELS:
         # A vowel begins at its stress mark, and is clear until about halfway.
         start = at[k - 1]
         long = end - start
-        return fade(stretch(audio, [(start + long // 10, start + long * 6 // 10, 0.8, (0.2, 0.8))]), 0.03, 0.15)
+        return fade(stretch(audio, [(start + long // 10, start + long * 6 // 10, 0.8, (0.2, 0.8))], quiet), 0.03, 0.15)
     if text in "bdg":
         # A trace of what follows, or they cannot be heard at all.
         return fade(audio[start : end + int(0.075 * RATE)], 0.004, 0.07)
     if text == "x":
-        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.42, (0.3, 0.7))]), 0.004, 0.1)
+        # Not the end of the vowel before it: only the pop of the "k".
+        start = max(start, at[k + 1] - int(0.07 * RATE))
+        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.42, (0.3, 0.7))], quiet), 0.004, 0.1)
     if text == "q":
-        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.24, (0.3, 0.7))]), 0.004, 0.06)
+        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.24, (0.3, 0.7))], quiet), 0.004, 0.06)
     if text in BRIEF:
         # What is held is the breath after the pop, or the glide.
-        if want not in "wj":
-            end -= int(0.01 * RATE)
-        return fade(stretch(audio, [(start, end, BRIEF[text], (0.5, 0.85))]), 0.004, 0.07)
-    return fade(stretch(audio, [(start, end, 0.9, (0.25, 0.75))]), 0.03, 0.12)
+        return fade(stretch(audio, [(start, end, BRIEF[text], (0.5, 0.85))], quiet), 0.004, 0.07)
+    return fade(stretch(audio, [(start, end, 0.9, (0.25, 0.75))], quiet), 0.03, 0.12)
 
 
 def breathe(voiced, plain, word, at):
@@ -185,6 +228,10 @@ def breathe(voiced, plain, word, at):
     width = int(0.008 * RATE)
     share = np.convolve(share, np.ones(width) / width, "same")
     return voiced * (1 - share) + plain * share
+
+
+def breaths(word, at):
+    return [(at[i], at[i + 1]) for i, c in enumerate(word) if c in BREATH]
 
 
 def even(audio, parts):
@@ -207,7 +254,7 @@ def slow(audio, word, at):
         parts.append((start, at[i + 1], 0.55 if c in HOLD else 0, (0.15, 0.5) if vowel else (0.25, 0.75)))
     start, end, secs, held = parts[-1]
     parts[-1] = (start, min(len(audio), end + EARLY + int(0.05 * RATE)), secs, held)
-    return fade(stretch(even(audio, parts), parts), 0.008, 0.03)
+    return fade(stretch(even(audio, parts), parts, breaths(word, at)), 0.008, 0.03)
 
 
 def cut(places, voiced, out):
@@ -216,7 +263,9 @@ def cut(places, voiced, out):
         assert rate == RATE
         at = [s - EARLY for s in starts[len(LEAD) :]]
         if kind in ("sound", "slow"):
-            audio = breathe(audio, sf.read(places / f"{name}.wav")[0], word, at)
+            plain = sf.read(places / f"{name}.wav")[0]
+            at = settle(plain, word, at)
+            audio = breathe(audio, plain, word, at)
         if kind == "sound":
             clip = sound(audio, text, word, at)
         elif kind == "slow":
