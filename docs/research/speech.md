@@ -18,15 +18,15 @@ The app needs only a few hundred clips for levels 1 to 4: 26 names, 26 sounds,
 the word list, stretched words, and short instructions. That is a few megabytes
 at most and works anywhere.
 
-**The proof of concept uses generated placeholder clips**, made at development
-time by `scripts/voice`:
+**The proof of concept used generated placeholder clips**, until those under
+"Better voices, for free" replaced them:
 
-- Names, words and prompts come from
+- Names, words and prompts came from
   [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M). Its card lists an
   Apache 2.0 licence and permissively licensed training audio, including some CC
   BY sources that ask for attribution. That is the publisher's own statement,
   not an audit. [secondary]
-- Single sounds and stretched words come from espeak-ng, which is robotic but
+- Single sounds and stretched words came from espeak-ng, which is robotic but
   exact. Kokoro failed here: asked for "s", it added a vowel on both sides.
 
 The clips added on 25 December 2026, for the letter teams, little words and four
@@ -35,7 +35,7 @@ every word but "chick" (heard as "check").
 
 Of the first clips, speech recognition transcribed 41 of the 43 words correctly
 (it misheard "bear" and "igloo") and all the prompts. The single sounds were
-only checked on spectrograms. **Nobody has listened to any of these clips yet.**
+only checked on spectrograms.
 
 **Before release, record a person.** Isolated sounds are the core teaching
 material, and generated ones are least reliable exactly there. A single studio
@@ -72,7 +72,30 @@ part.
   in the robot's. For sounds on their own that model is no judge: a person has
   to listen.
 
-Evan is choosing between them by ear.
+Evan compared six voices by ear and chose "Teacher", which Qwen3-TTS made from a
+description of a warm teacher reading aloud. Evan found the new sounds far
+better than the robot's, but some too short, so those now last longer.
+
+How the clips are made (`scripts/voice/generate.mjs`):
+
+- **One person throughout.** A description gives a slightly different voice each
+  time, so one sample of Teacher is kept (`teacher.flac`) and
+  [Qwen3-TTS Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (Apache
+  2.0) copies it. [secondary]
+- **Sounds in the same voice.** Qwen cannot be told which sounds to make, so
+  Kokoro says those, and Chatterbox changes its voice to Teacher's. In 35 clips
+  the change moved nothing by more than about 10 ms, so the cuts still fit.
+  Chatterbox puts an inaudible watermark in what it makes.
+- **Only breath stays Kokoro's.** Changing the voice made "s", "sh" and the like
+  too faint to hear in slow words. They have no voice in them, so they come from
+  Kokoro's audio, made louder.
+- **Kokoro's timings run about 55 ms late.** Cut where it says, "s" ended in the
+  start of the next vowel: "suh".
+- **"b", "d" and "g" stay short.** They cannot be held without adding "uh".
+- **Checked by a listener.** Whisper writes down every sentence and word, and
+  any it mishears are said again. All 107 words in the finished files were heard
+  as the right word. It cannot judge sounds, slow words or letter names, so for
+  those a person has to listen.
 
 ## Why not automatic marking
 
