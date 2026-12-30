@@ -39,9 +39,13 @@ function trim(audio, rate) {
   return audio.slice(start, end);
 }
 
-/** Trims, evens out the volume and writes the clip the app plays. */
+/** Trims, evens out the volume and writes the clip the app plays. A moment of quiet
+ *  goes round it, as some devices swallow the very start of a sound. */
 export function save(name, audio, rate) {
-  const cut = trim(audio, rate);
+  const bare = trim(audio, rate);
+  const quiet = Math.round(rate * 0.06);
+  const cut = new Float32Array(bare.length + quiet * 3);
+  cut.set(bare, quiet);
   const peak = cut.reduce((m, x) => Math.max(m, Math.abs(x)), 0.01);
   const pcm = Int16Array.from(cut, (x) => (x / peak) * 0.85 * 32767);
   const enc = new Mp3Encoder(1, rate, 64);

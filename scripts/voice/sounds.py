@@ -1,0 +1,236 @@
+# /// script
+# requires-python = "==3.12.*"
+# dependencies = ["kokoro>=0.9.4", "pyworld", "setuptools<80", "pip", "soundfile", "torch==2.8.0", "transformers<5"]
+# [[tool.uv.index]]
+# url = "https://download.pytorch.org/whl/cpu"
+# name = "torch"
+# explicit = true
+# [tool.uv.sources]
+# torch = { index = "torch" }
+# ///
+"""Single sounds, slow words and letter names, exactly as they should be said:
+
+sounds.py speak jobs.json folder    says each inside a sentence, with Kokoro
+sounds.py cut folder voiced out     cuts it out of the same audio in Teacher's voice
+
+Kokoro takes phonemes and decides how long each lasts before it speaks, so where each
+begins is known. Converting the voice in between (`convert.py`) does not move them.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+RATE = 24000
+FRAME = 600  # Kokoro counts time in these, 40 to a second.
+# Each sound is heard this much before Kokoro says it begins. Without this, a cut
+# "s" ends in the start of the next vowel: "suh".
+EARLY = int(0.055 * RATE)
+VOWELS = "æɛɪɑʌ"
+BREATH = "fsʃθhptkʧ"  # Only breath, with no voice in it.
+HOLD = VOWELS + "fvszʃθmnlɹ"
+SOUNDS = {
+    "a": "æ", "b": "b", "c": "k", "d": "d", "e": "ɛ", "f": "f", "g": "ɡ", "h": "h", "i": "ɪ",
+    "j": "ʤ", "k": "k", "l": "l", "m": "m", "n": "n", "o": "ɑ", "p": "p", "q": "kw", "r": "ɹ",
+    "s": "s", "t": "t", "u": "ʌ", "v": "v", "w": "w", "x": "ks", "y": "j", "z": "z", "sh": "ʃ",
+    "ch": "ʧ", "th": "θ", "ck": "k",
+}  # fmt: skip
+# A word with each sound in it: at the start, but in the middle for vowels, and last for x.
+WITHIN = {
+    "a": "mˈæt", "b": "bˈʌs", "c": "kˈæt", "d": "dˈɑɡ", "e": "bˈɛd", "f": "fˈæn", "g": "ɡˈOt",
+    "h": "hˈæt", "i": "sˈɪt", "j": "ʤˈɛt", "k": "kˈi", "l": "lˈɑɡ", "m": "mˈæn", "n": "nˈʌt",
+    "o": "hˈɑt", "p": "pˈɪn", "q": "kwˈɪt", "r": "ɹˈæt", "s": "sˈʌn", "t": "tˈɑp", "u": "bˈʌs",
+    "v": "vˈæn", "w": "wˈɛb", "x": "fˈɑks", "y": "jˈɑɹn", "z": "zˈɪp", "sh": "ʃˈɪp",
+    "ch": "ʧˈɪn", "th": "θˈɪn", "ck": "kˈæt",
+}  # fmt: skip
+# How long the sounds that cannot be held for long last. Any shorter, and Evan found
+# them over before he had heard them.
+BRIEF = {
+    "t": 0.2, "p": 0.2, "k": 0.2, "c": 0.2, "ck": 0.2, "ch": 0.32, "h": 0.5, "j": 0.28,
+    "w": 0.4, "y": 0.4, "q": 0.34, "x": 0.5,
+}  # fmt: skip
+NAMES = {
+    "a": "ˈA", "b": "bˈi", "c": "sˈi", "d": "dˈi", "e": "ˈi", "f": "ˈɛf", "g": "ʤˈi",
+    "h": "ˈAʧ", "i": "ˈI", "j": "ʤˈA", "k": "kˈA", "l": "ˈɛl", "m": "ˈɛm", "n": "ˈɛn",
+    "o": "ˈO", "p": "pˈi", "q": "kjˈu", "r": "ˈɑɹ", "s": "ˈɛs", "t": "tˈi", "u": "jˈu",
+    "v": "vˈi", "w": "dˈʌbᵊljˌu", "x": "ˈɛks", "y": "wˈI", "z": "zˈi",
+}  # fmt: skip
+LEAD = "lˈɪsən kˈɛɹfəli. "
+
+
+def phonemes(kind, text):
+    """What to say. Any other kind of job gives its phonemes itself."""
+    if kind == "slow":
+        return "".join("ˈ" + SOUNDS[s] if s in "aeiou" else SOUNDS[s] for s in text.split(" - "))
+    return {"sound": WITHIN, "name": NAMES}.get(kind, {}).get(text, text)
+
+
+def speak(jobs, out):
+    import torch
+    from kokoro import KPipeline
+
+    torch.set_num_threads(8)
+    pipe = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")
+    model, pack = pipe.model, pipe.load_voice("af_heart")
+    places = {}
+    for name, (kind, text) in jobs.items():
+        # An ordinary word is looked up, and its last mark is the full stop.
+        word = pipe.g2p(text)[0].strip() if kind == "word" else phonemes(kind, text)
+        said, first = LEAD + word + ".", len(LEAD)
+        ref = pack[len(said) - 1]
+        ids = torch.LongTensor([[0, *[model.vocab[c] for c in said], 0]])
+        n = ids.shape[1]
+        length, mask = torch.LongTensor([n]), torch.zeros(1, n, dtype=torch.bool)
+        with torch.no_grad():
+            encoded = model.bert_encoder(model.bert(ids, attention_mask=(~mask).int()))
+            style = ref[:, 128:]
+            d = model.predictor.text_encoder(encoded.transpose(-1, -2), style, length, mask)
+            x, _ = model.predictor.lstm(d)
+            frames = torch.sigmoid(model.predictor.duration_proj(x)).sum(-1) / 0.85
+            frames = frames.round().clamp(min=1).long().squeeze(0)
+            if kind in ("sound", "slow"):
+                # A little slower. Much more than this, and one word becomes several.
+                for i, c in enumerate(word, first + 1):
+                    if c in HOLD:
+                        frames[i] = frames[i].clamp(6, 9)
+                    elif c in "hwjʧʤ":
+                        frames[i] = frames[i].clamp(min=4)
+            at = torch.repeat_interleave(torch.arange(n), frames)
+            align = torch.zeros((1, n, len(at)))
+            align[0, at, torch.arange(len(at))] = 1
+            pitch, energy = model.predictor.F0Ntrain(d.transpose(-1, -2) @ align, style)
+            text_at = model.text_encoder(ids, length, mask) @ align
+            audio = model.decoder(text_at, pitch, energy, ref[:, :128]).squeeze().numpy()
+        sf.write(out / f"{name}.wav", audio, RATE)
+        starts = np.concatenate([[0], np.cumsum(frames.numpy())])[1:] * FRAME
+        places[name] = [kind, text, word, [int(s) for s in starts]]
+    (out / "places.json").write_text(json.dumps(places))
+
+
+def stretch(audio, parts):
+    """Lasts as long as `parts` say: from, to, for how long, and which stretch of it to
+    hold (as shares of it, or none to leave it be). Time bends along one curve, so
+    there are no joins."""
+    import pyworld as pw
+
+    x = audio.astype(np.float64)
+    pitch, times = pw.harvest(x, RATE, f0_floor=80, f0_ceil=500)
+    shape, breath = pw.cheaptrick(x, pitch, times, RATE), pw.d4c(x, pitch, times, RATE)
+    was, now = [parts[0][0] / RATE], [0.0]
+    for start, end, secs, held in parts:
+        start, end = start / RATE, end / RATE
+        extra = secs - (end - start)
+        if held and extra > 0:
+            for share, more in zip(held, (0, extra), strict=True):
+                spot = start + (end - start) * share
+                now.append(now[-1] + spot - was[-1] + more)
+                was.append(spot)
+        now.append(now[-1] + end - was[-1])
+        was.append(end)
+    at = np.interp(np.arange(0, now[-1], 0.005), now, was) / 0.005
+    at = np.clip(at, 0, len(pitch) - 1.001)
+    i = at.astype(int)
+    w = (at - i)[:, None]
+    both = (pitch[i] > 0) & (pitch[i + 1] > 0)
+    blend = pitch[i] * (1 - w[:, 0]) + pitch[i + 1] * w[:, 0]
+    pitch = np.where(both, blend, pitch[np.round(at).astype(int)])
+    shape = np.exp(np.log(shape[i]) * (1 - w) + np.log(shape[i + 1]) * w)
+    breath = breath[i] * (1 - w) + breath[i + 1] * w
+    return pw.synthesize(pitch, shape.copy(order="C"), breath.copy(order="C"), RATE)
+
+
+def fade(audio, up, down):
+    audio, up, down = audio.copy(), int(up * RATE), int(down * RATE)
+    audio[:up] *= np.linspace(0, 1, up)
+    audio[-down:] *= np.linspace(1, 0, down) ** 1.5
+    return audio
+
+
+def sound(audio, text, word, at):
+    want = SOUNDS[text]
+    k = word.rindex(want) if text == "x" else word.index(want)
+    start, end = at[k], at[k + len(want)]
+    if want in VOWELS:
+        # A vowel begins at its stress mark, and is clear until about halfway.
+        start = at[k - 1]
+        long = end - start
+        return fade(stretch(audio, [(start + long // 10, start + long * 6 // 10, 0.8, (0.2, 0.8))]), 0.03, 0.15)
+    if text in "bdg":
+        # A trace of what follows, or they cannot be heard at all.
+        return fade(audio[start : end + int(0.075 * RATE)], 0.004, 0.07)
+    if text == "x":
+        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.42, (0.3, 0.7))]), 0.004, 0.1)
+    if text == "q":
+        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.24, (0.3, 0.7))]), 0.004, 0.06)
+    if text in BRIEF:
+        # What is held is the breath after the pop, or the glide.
+        if want not in "wj":
+            end -= int(0.01 * RATE)
+        return fade(stretch(audio, [(start, end, BRIEF[text], (0.5, 0.85))]), 0.004, 0.07)
+    return fade(stretch(audio, [(start, end, 0.9, (0.25, 0.75))]), 0.03, 0.12)
+
+
+def breathe(voiced, plain, word, at):
+    """Changing the voice weakens what is only breath, which sounds alike from anyone.
+    So that part comes from the voice as it was, at the same loudness beside the rest."""
+    n = min(len(voiced), len(plain))
+    voiced, plain = voiced[:n], plain[:n] * np.sqrt(np.mean(voiced[:n] ** 2) / np.mean(plain[:n] ** 2))
+    share = np.zeros(n)
+    for i, c in enumerate(word):
+        if c in BREATH:
+            share[at[i] : at[i + 1] - int(0.005 * RATE)] = 1
+    width = int(0.008 * RATE)
+    share = np.convolve(share, np.ones(width) / width, "same")
+    return voiced * (1 - share) + plain * share
+
+
+def even(audio, parts):
+    """Raises faint sounds, such as "s", to where a phone can play them beside a vowel."""
+    loud = [np.sqrt(np.mean(audio[start:end] ** 2)) + 1e-6 for start, end, *_ in parts]
+    gain = np.ones(len(audio))
+    for (start, end, *_), level in zip(parts, loud, strict=True):
+        gain[start:end] = np.clip(0.4 * max(loud) / level, 1, 15)
+    width = int(0.016 * RATE)
+    return audio * np.convolve(gain, np.ones(width) / width, "same")
+
+
+def slow(audio, word, at):
+    parts = []
+    for i, c in enumerate(word):
+        if c == "ˈ":
+            continue
+        vowel = c in VOWELS
+        start = at[i - 1] if vowel else at[i]
+        parts.append((start, at[i + 1], 0.55 if c in HOLD else 0, (0.15, 0.5) if vowel else (0.25, 0.75)))
+    start, end, secs, held = parts[-1]
+    parts[-1] = (start, min(len(audio), end + EARLY + int(0.05 * RATE)), secs, held)
+    return fade(stretch(even(audio, parts), parts), 0.008, 0.03)
+
+
+def cut(places, voiced, out):
+    for name, (kind, text, word, starts) in json.loads((places / "places.json").read_text()).items():
+        audio, rate = sf.read(voiced / f"{name}.wav")
+        assert rate == RATE
+        at = [s - EARLY for s in starts[len(LEAD) :]]
+        if kind in ("sound", "slow"):
+            audio = breathe(audio, sf.read(places / f"{name}.wav")[0], word, at)
+        if kind == "sound":
+            clip = sound(audio, text, word, at)
+        elif kind == "slow":
+            clip = slow(audio, word, at)
+        else:
+            end = at[len(word)] + EARLY + int(0.08 * RATE)
+            clip = fade(audio[at[0] : end], 0.008, 0.04)
+        sf.write(out / f"{name}.wav", clip, RATE)
+
+
+if __name__ == "__main__":
+    what, *paths = sys.argv[1:]
+    a, b, *c = map(Path, paths)
+    if what == "speak":
+        speak(json.loads(a.read_text()), b)
+    else:
+        cut(a, b, *c)

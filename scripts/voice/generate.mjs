@@ -1,143 +1,38 @@
-// Generates the placeholder voice clips into crates/lit-app/assets/voice.
-// Needs Node and, the first time, a download of about 330 MB.
+// Makes the built-in voice, Teacher, into crates/lit-app/assets/voice.
 //
-// Two engines, each for what it does well:
-//  - Kokoro for names, words and prompts. Given a lone word it adds a stray vowel
-//    in front, so each word is spoken after another sentence and cut out.
-//  - espeak-ng for single sounds and stretched words. It sounds robotic but says
-//    exactly the sound asked for, where Kokoro turns "s" into "uh-s-uh".
+//   cd scripts/voice && npm install && npm run generate -- --missing
 //
-//   cd scripts/voice && npm install && npm run generate
+// Needs Node, uv, ffmpeg and, the first time, a download of about 15 GB. All of it
+// runs on this computer. Without --missing it makes every clip again, in about half
+// an hour. `--only=sound_t,word_cat` makes just those.
 //
-// After adding words or stories, `npm run generate -- --missing` makes only the
-// clips that have no file yet.
+// Three models, each for what it does well:
+//  - Qwen3-TTS says sentences and words with feeling (`say.py`).
+//  - Kokoro says single sounds, slow words and letter names, as it can be told exactly
+//    which sounds to make and says when each begins (`sounds.py`).
+//  - Chatterbox gives Kokoro's Teacher's voice (`convert.py`).
 //
 // Clips recorded in the app and fetched with pull.mjs are never overwritten.
-import { existsSync } from "node:fs";
-import { KokoroTTS } from "kokoro-js";
-import text2wav from "text2wav";
-import { clips, isRecorded, OUT, readWav, save as write } from "./clips.mjs";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { clips, isRecorded, OUT, readWav, save } from "./clips.mjs";
 
-const VOICE = "af_heart";
-
-// Letter names as phonemes, so that "a" is never read as the word "a".
-const NAMES = {
-  a: "ˈA",
-  b: "bˈi",
-  c: "sˈi",
-  d: "dˈi",
-  e: "ˈi",
-  f: "ˈɛf",
-  g: "ʤˈi",
-  h: "ˈAʧ",
-  i: "ˈI",
-  j: "ʤˈA",
-  k: "kˈA",
-  l: "ˈɛl",
-  m: "ˈɛm",
-  n: "ˈɛn",
-  o: "ˈO",
-  p: "pˈi",
-  q: "kjˈu",
-  r: "ˈɑɹ",
-  s: "ˈɛs",
-  t: "tˈi",
-  u: "jˈu",
-  v: "vˈi",
-  w: "dˈʌbᵊljˌu",
-  x: "ˈɛks",
-  y: "wˈI",
-  z: "zˈi",
-};
-// espeak-ng phoneme codes. Sounds that can be held are repeated to lengthen them.
-const SOUNDS = {
-  a: "a::a::",
-  b: "b",
-  c: "k",
-  d: "d",
-  e: "E::E::",
-  f: "f::f::",
-  g: "g",
-  h: "h",
-  i: "I::I::",
-  j: "dZ",
-  k: "k",
-  l: "l::l::l::",
-  m: "m::m::m::",
-  n: "n::n::n::",
-  o: "0::0::",
-  p: "p",
-  q: "kw",
-  r: "r::r::r::",
-  s: "s::s::",
-  t: "t",
-  u: "V::V::",
-  v: "v::v::v::",
-  w: "w",
-  x: "ks",
-  y: "j",
-  z: "z::z::",
-  sh: "S::S::",
-  ch: "tS",
-  th: "T::T::",
-  ck: "k",
-};
-
-/** From the clip's text, which is split into sounds: "sh - i - p". */
-const stretch = (text) =>
-  text
-    .split(" - ")
-    .map((sound) => SOUNDS[sound])
-    .join("");
-
-/** Keeps what follows the last real pause. */
-function lastPhrase(audio, rate) {
-  const frame = Math.round(rate * 0.01);
-  const loud = [];
-  for (let i = 0; i + frame <= audio.length; i += frame) {
-    let sum = 0;
-    for (let j = i; j < i + frame; j++) sum += audio[j] * audio[j];
-    loud.push(Math.sqrt(sum / frame) > 0.006);
-  }
-  let i = loud.lastIndexOf(true);
-  for (let quiet = 0; i > 0 && quiet < 18; i--) quiet = loud[i] ? 0 : quiet + 1;
-  if (i <= 0) throw new Error("no pause found");
-  return audio.slice((i + 10) * frame);
-}
-
-/** Keeps only the start of a sound, to leave out most of the trailing vowel. */
-function clip(audio, rate, secs) {
-  const start = audio.findIndex((x) => Math.abs(x) > 0.02);
-  const out = audio.slice(start, start + Math.round(rate * secs));
-  const tail = out.length >> 1;
-  for (let i = 0; i < tail; i++) out[out.length - 1 - i] *= i / tail;
-  return out;
-}
-
-/** Repeats the steady middle of a sound, cross-fading the joins. */
-function hold(audio, rate, secs = 0.6) {
-  const loud = (x) => Math.abs(x) > 0.02;
-  const body = audio.slice(audio.findIndex(loud), audio.findLastIndex(loud));
-  const mid = body.slice(body.length * 0.2, body.length * 0.7);
-  const fade = mid.length >> 2;
-  if (fade < 1) throw new Error("nothing to hold: the sound is silent");
-  const out = new Float32Array(Math.round(rate * secs));
-  for (let at = 0; at < out.length; at += mid.length - fade) {
-    for (let i = 0; i < mid.length && at + i < out.length; i++) {
-      const up = at === 0 ? 1 : Math.min(1, i / fade);
-      const down = Math.min(1, (mid.length - i) / fade);
-      out[at + i] += mid[i] * up * down;
-    }
-  }
-  const tail = rate * 0.08;
-  for (let i = 0; i < tail; i++) out[out.length - 1 - i] *= i / tail;
-  return out;
-}
+const HERE = fileURLToPath(new URL(".", import.meta.url));
+const WORK = fileURLToPath(new URL("../../target/voice/", import.meta.url));
+const TRIES = 4;
+const LEAD = "Listen carefully.";
 
 // Little words as they sound inside a sentence, not as a list would say them.
 const WHOLE = {
   the: "ðə",
-  a: "ə",
   is: "ˈɪz",
   he: "hˈi",
   i: "ˈI",
@@ -147,89 +42,121 @@ const WHOLE = {
   you: "jˈu",
 };
 
-const onlySounds = process.argv.includes("--sounds");
-const onlyMissing = process.argv.includes("--missing");
-const onlyStories = process.argv.includes("--stories");
-// For a new prompt: npm run generate -- --prompts=hello,colour
-const onlyPrompts = process.argv
-  .find((a) => a.startsWith("--prompts="))
-  ?.slice(10)
-  .split(",");
-const tts = onlySounds
-  ? null
-  : await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
-      dtype: "fp32",
-      device: "cpu",
-    });
-const report = {};
-function save(name, audio, rate) {
-  if (!isRecorded(name)) report[name] = write(name, audio, rate);
-}
-const ids = (ipa) => tts.tokenizer(ipa, { truncation: true }).input_ids;
-const LEAD_IN = "lˈɪsən kˈɛɹfəli. ";
-
-async function sayWord(name, w) {
-  const text = `Listen carefully. ${w[0].toUpperCase()}${w.slice(1)}.`;
-  const options = { voice: VOICE, speed: 0.8 };
-  const a = WHOLE[w]
-    ? await tts.generate_from_ids(ids(`${LEAD_IN}${WHOLE[w]}.`), options)
-    : await tts.generate(text, options);
-  save(name, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
-}
-async function saySentence(name, text, speed) {
-  const a = await tts.generate(text, { voice: VOICE, speed });
-  save(name, a.audio, a.sampling_rate);
-}
-async function exact(name, code, shape = (audio) => audio) {
-  const a = readWav(
-    await text2wav(`[[${code}]]`, { voice: "en-us+f2", speed: 90 }),
+const folder = (name) => {
+  const path = join(WORK, name);
+  rmSync(path, { recursive: true, force: true });
+  mkdirSync(path, { recursive: true });
+  return path;
+};
+const run = (script, ...args) =>
+  execFileSync("uv", ["run", "--script", join(HERE, script), ...args], {
+    stdio: "inherit",
+  });
+const jobsFile = (name, jobs) => {
+  const path = join(WORK, name);
+  writeFileSync(path, JSON.stringify(Object.fromEntries(jobs)));
+  return path;
+};
+const wav = (path) =>
+  readWav(
+    execFileSync(
+      "ffmpeg",
+      ["-v", "error", "-i", path, "-ac", "1", "-c:a", "pcm_s16le"].concat(
+        // Without the notes some encoders add, which would move the sound along.
+        ["-fflags", "+bitexact", "-map_metadata", "-1", "-f", "wav", "-"],
+      ),
+      { maxBuffer: 1e9 },
+    ),
   );
-  save(name, shape(a.audio, a.sampling_rate), a.sampling_rate);
-}
-// Alone, these come out silent or clipped. Voiced stops cannot be said without a
-// trace of vowel, so they get the shortest one; the others are looped to length.
-const ALONE = {
-  b: "b@",
-  d: "d@",
-  g: "g@",
-  j: "dZ@",
-  l: "l::",
-  n: "n::",
-  r: "3:",
-};
-const SHAPE = {
-  b: (a, rate) => clip(a, rate, 0.15),
-  d: (a, rate) => clip(a, rate, 0.15),
-  g: (a, rate) => clip(a, rate, 0.15),
-  j: (a, rate) => clip(a, rate, 0.22),
-  l: hold,
-  n: hold,
-  r: hold,
+
+// Said the same, but spelled another way by the listener.
+const SAME = {
+  whiz: "wiz",
+  wizz: "wiz",
+  son: "sun",
+  read: "red",
+  jett: "jet",
+  bare: "bear",
+  knot: "not",
+  cannot: "can not",
 };
 
-/** How to make each kind of clip, by how its name begins. */
-const MAKE = {
-  say: (name, _, text) => saySentence(name, text, 0.9),
-  title: (name, _, text) => saySentence(name, text, 0.75),
-  page: (name, _, text) => saySentence(name, text, 0.75),
-  word: sayWord,
-  async name(name, c) {
-    const a = await tts.generate_from_ids(ids(`${LEAD_IN}${NAMES[c]}.`), {
-      voice: VOICE,
-      speed: 0.8,
-    });
-    save(name, lastPhrase(a.audio, a.sampling_rate), a.sampling_rate);
-  },
-  sound: (name, c) => exact(name, ALONE[c] ?? SOUNDS[c], SHAPE[c]),
-  slow: (name, _, text) => exact(name, stretch(text)),
-};
-for (const { name, group, text } of clips) {
-  const [kind, ...rest] = name.split("_");
-  const which = rest.join("_");
-  if (onlySounds && kind !== "sound" && kind !== "slow") continue;
-  if (onlyMissing && existsSync(new URL(`${name}.mp3`, OUT))) continue;
-  if (onlyStories && !/stor(y|ies)/i.test(group)) continue;
-  if (onlyPrompts && !(kind === "say" && onlyPrompts.includes(which))) continue;
-  await MAKE[kind](name, which, text);
+/** Only the words, as they sound. */
+const words = (text) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z ]/g, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => SAME[word] ?? word)
+    .join(" ");
+
+const only = process.argv
+  .find((a) => a.startsWith("--only="))
+  ?.slice(7)
+  .split(",");
+const missing = process.argv.includes("--missing");
+const wanted = clips.filter(
+  ({ name }) =>
+    !isRecorded(name) &&
+    (!only || only.includes(name)) &&
+    !(missing && existsSync(new URL(`${name}.mp3`, OUT))),
+);
+mkdirSync(WORK, { recursive: true });
+
+const exact = [];
+let toSay = [];
+for (const { name, text } of wanted) {
+  const [kind, which] = name.split("_");
+  // On its own, "a" is the sound of "u", which can be held long enough to hear.
+  if (name === "word_a") exact.push([name, ["sound", "u"]]);
+  else if (kind === "word" && WHOLE[which])
+    exact.push([name, ["ipa", WHOLE[which]]]);
+  else if (kind === "word")
+    toSay.push([name, `${text[0].toUpperCase()}${text.slice(1)}.`]);
+  else if (kind === "slow") exact.push([name, [kind, text]]);
+  else if (kind === "sound" || kind === "name")
+    exact.push([name, [kind, which]]);
+  else toSay.push([name, text]);
 }
-console.log(JSON.stringify(report));
+
+for (let round = 1; toSay.length && round <= TRIES; round++) {
+  const said = folder("said");
+  run(
+    "say.py",
+    jobsFile("say.json", [["lead", LEAD], ...toSay]),
+    said,
+    String(round),
+  );
+  run("convert.py", "hear", said);
+  const heard = JSON.parse(readFileSync(join(said, "heard.json"), "utf8"));
+  toSay = toSay.filter(([name, text]) => {
+    const word = name.startsWith("word_");
+    const { audio, sampling_rate } = wav(join(said, `${name}.wav`));
+    const right = word ? `${LEAD} ${name.slice(5)}` : text;
+    const seconds = audio.length / sampling_rate;
+    if (words(heard[name]) === words(right) && seconds < (word ? 2 : 15)) {
+      save(name, audio, sampling_rate);
+      return false;
+    }
+    console.log(`${name}: heard “${heard[name]}”`);
+    return true;
+  });
+  console.log(`Round ${round}: ${toSay.length} to say again`);
+}
+// A word that is never understood is said sound by sound instead. A sentence is not.
+for (const [name] of toSay)
+  if (name.startsWith("word_")) exact.push([name, ["word", name.slice(5)]]);
+  else console.log(`NOT MADE: ${name}. Try again, or change its words.`);
+
+if (exact.length) {
+  const [plain, voiced, cut] = ["plain", "voiced", "cut"].map(folder);
+  run("sounds.py", "speak", jobsFile("exact.json", exact), plain);
+  run("convert.py", "voice", plain, voiced);
+  run("sounds.py", "cut", plain, voiced, cut);
+  for (const [name] of exact) {
+    const { audio, sampling_rate } = wav(join(cut, `${name}.wav`));
+    save(name, audio, sampling_rate);
+  }
+}
+console.log(`Made ${wanted.length} clips.`);

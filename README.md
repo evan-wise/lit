@@ -113,8 +113,9 @@ progress of children who already use Lit.
 sound out. Give every page a scene in `scenes.rs` in `lit-app`, and make its
 voice clips.
 
-**Make voice clips.** This makes only the ones that are missing. The first time,
-it downloads about 330 MB.
+**Make voice clips.** This makes only the ones that are missing. It needs
+[uv](https://docs.astral.sh/uv/) and ffmpeg and, the first time, downloads about
+15 GB. Everything runs on your computer.
 
 ```sh
 cd scripts/voice
