@@ -17,6 +17,9 @@ web-time = "1"
 default = ["web"]
 web = ["dioxus/web"]
 mobile = ["dioxus/mobile"]
+# Pages for whoever makes Lit, not for families. On the web, `#developer` at the end
+# of the address opens them too.
+developer = []
 
 [lints]
 workspace = true

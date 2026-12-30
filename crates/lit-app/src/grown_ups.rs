@@ -64,6 +64,7 @@ pub fn GrownUps(
     /// Goes back to some of the setting-up steps.
     onchange: EventHandler<&'static [Step]>,
     onrecord: EventHandler<()>,
+    onreview: EventHandler<()>,
     onadd: EventHandler<()>,
 ) -> Element {
     let at = use_signal(|| 0_usize);
@@ -88,7 +89,7 @@ pub fn GrownUps(
                 Section::Stories => rsx! { Stories { game } },
                 Section::Aloud => rsx! { Aloud { game } },
                 Section::Sounds => rsx! { Sounds { game } },
-                Section::Voice => rsx! { recording::About { onrecord } },
+                Section::Voice => rsx! { recording::About { onrecord, onreview } },
                 Section::Family => rsx! { YourFamily { game, onchange, onadd } },
                 Section::Time => rsx! { Time { game } },
             }

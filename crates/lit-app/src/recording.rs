@@ -16,7 +16,8 @@ use crate::{
 
 /// The book about the voice on the grown-ups' page.
 #[component]
-pub fn About(onrecord: EventHandler<()>) -> Element {
+pub fn About(onrecord: EventHandler<()>, onreview: EventHandler<()>) -> Element {
+    let developer = use_resource(platform::for_developer);
     let mut mine = use_resource(platform::recorded);
     let mut removing = use_signal(|| false);
     let done = mine.read().as_ref().map_or(0, HashSet::len);
@@ -47,6 +48,11 @@ pub fn About(onrecord: EventHandler<()>) -> Element {
                         });
                     },
                 }
+            }
+        }
+        if developer() == Some(true) {
+            div { class: "choices",
+                button { onclick: move |_| onreview(()), "Check the built-in voice" }
             }
         }
         p { "Recordings stay on this device. They are never sent anywhere, so deleting the app deletes them too." }
@@ -267,9 +273,14 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
 
 /// Every clip, to jump straight to one.
 #[component]
-fn Contents(
+pub fn Contents(
     clips: ReadSignal<Vec<Clip>>,
+    /// Those that are done.
     mine: ReadSignal<HashSet<String>>,
+    /// What has been done to them.
+    #[props(default = "recorded")]
+    what: &'static str,
+    #[props(default = "Back to recording")] leave: &'static str,
     at: usize,
     onchoose: EventHandler<usize>,
     onback: EventHandler<()>,
@@ -293,9 +304,9 @@ fn Contents(
                 .collect::<Vec<_>>(),
             at: tab,
             sign: Sign::Back,
-            leave: "Back to recording",
+            leave,
             onleave: onback,
-            p { "{of.iter().filter(|(_, c)| mine.contains(&c.name)).count()} of {of.len()} recorded" }
+            p { "{of.iter().filter(|(_, c)| mine.contains(&c.name)).count()} of {of.len()} {what}" }
             div { class: "clips",
                 for (i , clip) in of.iter().copied() {
                     button {
@@ -303,7 +314,7 @@ fn Contents(
                         onclick: move |_| onchoose(i),
                         "{clip.text}"
                         if mine.contains(&clip.name) {
-                            span { role: "img", aria_label: "recorded", Icon { sign: Sign::Tick } }
+                            span { role: "img", aria_label: what, Icon { sign: Sign::Tick } }
                         }
                     }
                 }

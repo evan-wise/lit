@@ -15,7 +15,10 @@ use dioxus::prelude::*;
 use lit_core::sittings::Clock;
 use web_time::{SystemTime, UNIX_EPOCH};
 
-use crate::players::{FAMILY_KEY, Player, Players};
+use crate::{
+    players::{FAMILY_KEY, Player, Players},
+    review::Notes,
+};
 
 /// Stops pinches and long presses from upsetting the page, and makes light, shaky
 /// presses count. Things to press wiggle now and then. Once, at the start.
@@ -63,6 +66,38 @@ pub fn keep_offline() {
         worker.postMessage([location.href, ...loaded, ...{clips}]);
         "
     ));
+}
+
+/// Whether to show the pages for whoever makes Lit.
+pub async fn for_developer() -> bool {
+    cfg!(feature = "developer")
+        || document::eval("return location.hash === '#developer';")
+            .join()
+            .await
+            .unwrap_or(false)
+}
+
+const NOTES_KEY: &str = "lit-voice-notes";
+
+/// What a developer has noted about the built-in clips.
+pub async fn voice_notes() -> Notes {
+    let script = format!("return localStorage.getItem('{NOTES_KEY}');");
+    let saved = document::eval(&script).join::<Option<String>>().await;
+    let saved = saved.ok().flatten().unwrap_or_default();
+    serde_json::from_str(&saved).unwrap_or_default()
+}
+
+pub fn save_voice_notes(notes: &Notes) {
+    store(&[(NOTES_KEY.to_owned(), Some(json(notes)))]);
+}
+
+/// Puts text where it can be pasted from. Returns whether that was allowed.
+pub async fn copy(text: &str) -> bool {
+    let script = format!(
+        "return await navigator.clipboard.writeText({}).then(() => true, () => false);",
+        json(&text)
+    );
+    document::eval(&script).join().await.unwrap_or(false)
 }
 
 /// The family's distance from UTC in minutes, and everything saved last time.

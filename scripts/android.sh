@@ -2,7 +2,8 @@
 # Builds target/lit.apk for a phone or tablet. Add --install to load it with adb.
 # Needs the Android SDK (ANDROID_HOME, or ~/Android/Sdk), Java 21 and this
 # computer's private build settings (~/.config/lit/android.env). Add --unchecked to
-# build without those, for an emulator or a device that has never had Lit.
+# build without those, for an emulator or a device that has never had Lit. Add
+# --developer for the page that checks the built-in voice, under "Wiz's voice".
 set -euo pipefail
 cd "$(dirname "$0")/../crates/lit-app"
 
@@ -12,11 +13,12 @@ export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$(ls -d "$ANDROID_HOME"/ndk/* | sor
 export NDK_HOME="$ANDROID_NDK_HOME"
 export JAVA_HOME="${JAVA_HOME:-$(mise where java@temurin-21)}"
 
-install= unchecked=
+install= unchecked= developer=()
 for option in "$@"; do
   case "$option" in
     --install) install=1 ;;
     --unchecked) unchecked=1 ;;
+    --developer) developer=(--features developer) ;;
     *) echo "Unknown option: $option" >&2; exit 2 ;;
   esac
 done
@@ -47,7 +49,7 @@ rm -rf "$app/build/outputs/apk"
 mkdir -p "$app/src/main/res"
 cp -r android/res/. "$app/src/main/res/"
 
-dx build --platform android --release --target aarch64-linux-android
+dx build --platform android --release --target aarch64-linux-android "${developer[@]}"
 cp "$app/build/outputs/apk/debug/app-debug.apk" ../../target/lit.apk
 echo "Built $(realpath ../../target/lit.apk)"
 

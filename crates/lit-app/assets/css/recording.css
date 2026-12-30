@@ -136,3 +136,26 @@
     grid-column: span 2;
   }
 }
+/* Checking the built-in voice, for a developer */
+.faults {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.faults > * {
+  min-height: 48px;
+  padding: 0 0.8em;
+  color: var(--ink);
+  background: var(--page);
+  border: 3px solid var(--ink);
+  border-radius: 0.5em 0.7em 0.45em 0.8em;
+  font: inherit;
+  font-weight: 800;
+}
+.faults [aria-pressed="true"] {
+  background: var(--gold);
+}
+.faults input {
+  flex: 1 1 14em;
+  min-width: 0;
+}

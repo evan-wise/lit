@@ -57,11 +57,19 @@ const voice = (folder) => {
       if (turn !== now) return;
     }
   };
+  // Fetched whole, because browsers ask for audio in pieces and an offline copy
+  // can only answer with all of it.
+  const builtIn = async (name) => (await fetch(`${folder}/${name}.mp3`)).blob();
   const find = (name) => async () => {
     await ready;
-    // Fetched whole, because browsers ask for audio in pieces and an offline copy
-    // can only answer with all of it.
-    return mine.get(name) ?? (await fetch(`${folder}/${name}.mp3`)).blob();
+    return mine.get(name) ?? builtIn(name);
+  };
+  /** A short mark of what is in a clip (FNV-1a). */
+  const mark = async (name) => {
+    const bytes = new Uint8Array(await (await builtIn(name)).arrayBuffer());
+    let hash = 0x811c9dc5;
+    for (const byte of bytes) hash = Math.imul(hash ^ byte, 0x01000193);
+    return (hash >>> 0).toString(16);
   };
 
   /** Cuts the silence from both ends, judging silence by the quietest part. */
@@ -184,6 +192,11 @@ const voice = (folder) => {
 
   return {
     say: (names) => play(names.map(find)),
+    builtIn: (name) => play([() => builtIn(name)]),
+    marks: async (names) =>
+      Object.fromEntries(
+        await Promise.all(names.map(async (n) => [n, await mark(n)])),
+      ),
 
     /** Starts recording. Says whether the microphone may be used. */
     async record() {

@@ -63,6 +63,10 @@ Android. It is in use, so saved progress is real. The owner's brief is
   `words.rs`.
 - A new story needs a scene for every page in `scenes.rs`, and voice clips. Its
   words must be ones a child can sound out.
+- To check clips by ear, build with `scripts/android.sh --developer` (or add
+  `#developer` to the address on the web): "Wiz's voice" then has a page for it.
+  `cd scripts/voice && npm run notes` lists what was noted on a plugged-in
+  phone.
 - `lit-core/src/clips.rs` lists every voice clip, for the app and the scripts.
   In code, what is said is a `voice::Line`, never a clip name typed by hand.
 

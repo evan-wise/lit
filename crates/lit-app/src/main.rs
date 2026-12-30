@@ -13,6 +13,7 @@ mod platform;
 mod players;
 mod reader;
 mod recording;
+mod review;
 mod scenes;
 mod setup;
 mod street;
@@ -80,6 +81,8 @@ enum Screen {
     GrownUps,
     /// Recording the app's voice.
     Voice,
+    /// Checking the built-in voice, for a developer.
+    Review,
 }
 
 /// Dresses the grown-ups' first screens, before the child has picked a colour.
@@ -252,16 +255,25 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                 onhome: move |()| screen.set(child_start()),
                 onchange: move |steps| screen.set(Screen::Setup(steps)),
                 onrecord: move |()| screen.set(Screen::Voice),
+                onreview: move |()| screen.set(Screen::Review),
                 onadd: move |()| screen.set(Screen::NewChild),
             }
         },
         Screen::Voice => rsx! {
             recording::Recorder { onback: move |()| screen.set(Screen::GrownUps) }
         },
+        Screen::Review => rsx! {
+            review::Review { onback: move |()| screen.set(Screen::GrownUps) }
+        },
     };
     let adults = matches!(
         screen(),
-        Screen::Setup(_) | Screen::NewChild | Screen::Gate | Screen::GrownUps | Screen::Voice
+        Screen::Setup(_)
+            | Screen::NewChild
+            | Screen::Gate
+            | Screen::GrownUps
+            | Screen::Voice
+            | Screen::Review
     );
     let favourite = game
         .colour()

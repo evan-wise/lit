@@ -1,6 +1,6 @@
 //! The app's voice: speaking, and recording a grown-up's own voice to use instead.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use dioxus::prelude::*;
 use lit_core::{
@@ -32,6 +32,20 @@ pub fn say<L: Into<Line>>(lines: impl IntoIterator<Item = L>) {
 pub fn play_clips(names: &[String]) {
     let names = super::json(&names);
     document::eval(&format!("window.litVoice.say({names});"));
+}
+
+/// Plays a built-in clip, even if a grown-up has recorded their own.
+pub fn play_built_in(name: &str) {
+    document::eval(&format!("window.litVoice.builtIn('{name}');"));
+}
+
+/// A mark for each built-in clip that changes when its sound does.
+pub async fn clip_marks() -> HashMap<String, String> {
+    let names = super::json(&clips().into_iter().map(|c| c.name).collect::<Vec<_>>());
+    document::eval(&format!("return await window.litVoice.marks({names});"))
+        .join()
+        .await
+        .unwrap_or_default()
 }
 
 /// Says that a sitting is over, or the whole day's.
