@@ -39,18 +39,19 @@ SOUNDS = {
     "ch": "ʧ", "th": "θ", "ck": "k",
 }  # fmt: skip
 # A word with each sound in it: at the start, but in the middle for vowels, and last for x.
+# A vowel comes before "b", "d" and "g", so that the voice is already going when they pop.
 WITHIN = {
-    "a": "mˈæt", "b": "bˈʌs", "c": "kˈæt", "d": "dˈɑɡ", "e": "bˈɛd", "f": "fˈæn", "g": "ɡˈOt",
-    "h": "hˈæt", "i": "sˈɪt", "j": "ʤˈɛt", "k": "kˈi", "l": "lˈɑɡ", "m": "mˈæn", "n": "nˈʌt",
+    "a": "mˈæt", "b": "əbˈʌs", "c": "kˈæt", "d": "ədˈʌk", "e": "bˈɛd", "f": "fˈæn", "g": "əɡˈʌm",
+    "h": "hˈæt", "i": "hˈɪd", "j": "ʤˈɛt", "k": "kˈi", "l": "lˈɑɡ", "m": "mˈæn", "n": "nˈʌt",
     "o": "hˈɑt", "p": "pˈɪn", "q": "kwˈɪt", "r": "ɹˈæt", "s": "sˈʌn", "t": "tˈɑp", "u": "bˈʌs",
-    "v": "vˈæn", "w": "wˈɛb", "x": "fˈɑks", "y": "jˈɑɹn", "z": "zˈɪp", "sh": "ʃˈɪp",
+    "v": "vˈæn", "w": "wˈɛb", "x": "fˈɑks", "y": "jˈɑɹn", "z": "zˈu", "sh": "ʃˈɪp",
     "ch": "ʧˈɪn", "th": "θˈɪn", "ck": "kˈæt",
 }  # fmt: skip
 # How long the sounds that cannot be held for long last. Any shorter, and Evan found
 # them over before he had heard them.
 BRIEF = {
     "t": 0.2, "p": 0.2, "k": 0.2, "c": 0.2, "ck": 0.2, "ch": 0.32, "h": 0.5, "j": 0.28,
-    "w": 0.4, "y": 0.4, "q": 0.34, "x": 0.5,
+    "w": 0.6, "y": 0.4, "q": 0.5, "x": 0.5,
 }  # fmt: skip
 NAMES = {
     "a": "ˈA", "b": "bˈi", "c": "sˈi", "d": "dˈi", "e": "ˈi", "f": "ˈɛf", "g": "ʤˈi",
@@ -149,10 +150,24 @@ def low_peak(plain, hertz, size):
     return power[:, (hertz > 70) & (hertz < 700)].sum(1).max()
 
 
-def stretch(audio, parts, breath_only=()):
+def closer(shape, times, spans):
+    """Keeps a short "i" from drifting to "e", as Kokoro's does. When Teacher says "big"
+    or "hid", the vowel is strongest near 600 and 2700 Hz, where Kokoro's in her voice
+    is near 830 and 2530. So those are moved, and what lies between moves with them."""
+    hertz = np.linspace(0, RATE / 2, shape.shape[1])
+    source = np.interp(hertz, [0, 200, 600, 2700, 4200, RATE / 2], [0, 200, 830, 2530, 4100, RATE / 2])
+    shape = shape.copy()
+    for start, end in spans:
+        for t in np.flatnonzero((times >= start / RATE) & (times <= end / RATE)):
+            shape[t] = np.exp(np.interp(source, hertz, np.log(shape[t])))
+    return shape
+
+
+def stretch(audio, parts, breath_only=(), hummed=(), short_i=(), hiss=False):
     """Lasts as long as `parts` say: from, to, for how long, and which stretch of it to
     hold (as shares of it, or none to leave it be). Time bends along one curve, so
-    there are no joins."""
+    there are no joins. What is `hummed` has a voice, however faint. With `hiss`, all
+    that is high is only breath, as in "z"."""
     import pyworld as pw
 
     x = audio.astype(np.float64)
@@ -160,7 +175,15 @@ def stretch(audio, parts, breath_only=()):
     # Noise can look like a voice, and would be given one.
     for start, end in breath_only:
         pitch[(times >= start / RATE) & (times <= end / RATE)] = 0
+    for start, end in hummed:
+        inside = (times >= start / RATE) & (times <= end / RATE)
+        known = pitch > 0
+        pitch[inside] = np.interp(times[inside], times[known], pitch[known])
     shape, breath = pw.cheaptrick(x, pitch, times, RATE), pw.d4c(x, pitch, times, RATE)
+    shape = closer(shape, times, short_i)
+    if hiss:
+        hertz = np.linspace(0, RATE / 2, breath.shape[1])
+        breath = np.maximum(breath, np.interp(hertz, [1500, 3000], [0, 1]))
     was, now = [parts[0][0] / RATE], [0.0]
     for start, end, secs, held in parts:
         start, end = start / RATE, end / RATE
@@ -191,6 +214,33 @@ def fade(audio, up, down):
     return audio
 
 
+def popped(audio, start, end):
+    """A "b", "d" or "g". It cannot be held once it has popped, or it is "buh". So the hum
+    before it is what lasts, loud enough for a phone, and then only a trace of a vowel."""
+    step = RATE // 200
+    hertz = np.fft.rfftfreq(2 * step, 1 / RATE)
+    begins = range(start - 6 * step, end + 14 * step, step)
+    power = np.abs(np.fft.rfft([audio[b : b + 2 * step] * np.hanning(2 * step) for b in begins])) ** 2
+    high = np.log10(power[:, hertz > 2500].sum(1) + 1e-9)
+    low = np.log10(power[:, (hertz > 70) & (hertz < 900)].sum(1) + 1e-9)
+    at = 6 + int(np.argmax(np.diff(high[6:]))) + 1
+    # Back to where the mouth closed: before that is another vowel.
+    shut = at - 2
+    while shut > max(0, at - 16) and low[shut - 1] < low.max() - 2:
+        shut -= 1
+    hum, pop = begins[shut], begins[at]
+    last = pop + int(0.05 * RATE)
+    # The hum fades as the mouth stays closed. Held, it should be steady.
+    size = RATE // 100
+    level = np.sqrt(np.convolve(audio**2, np.ones(size) / size, "same")) + 1e-6
+    vowel = np.sqrt(np.mean(audio[pop:last] ** 2))
+    gain = np.ones(len(audio))
+    gain[hum : pop - step] = np.clip(0.35 * vowel / level[hum : pop - step], 0.1, 60)
+    gain = np.convolve(gain, np.ones(step) / step, "same")
+    parts = [(hum, pop, 0.26, (0.2, 0.7)), (pop, last, 0, None)]
+    return fade(stretch(audio * gain, parts, hummed=[(hum, pop)]), 0.04, 0.035)
+
+
 def sound(audio, text, word, at):
     want = SOUNDS[text]
     quiet = breaths(word, at)
@@ -200,20 +250,20 @@ def sound(audio, text, word, at):
         # A vowel begins at its stress mark, and is clear until about halfway.
         start = at[k - 1]
         long = end - start
-        return fade(stretch(audio, [(start + long // 10, start + long * 6 // 10, 0.8, (0.2, 0.8))], quiet), 0.03, 0.15)
+        held = [(start + long // 10, start + long * 6 // 10, 0.8, (0.2, 0.8))]
+        return fade(stretch(audio, held, quiet, short_i=short_is(word, at)), 0.03, 0.15)
     if text in "bdg":
-        # A trace of what follows, or they cannot be heard at all.
-        return fade(audio[start : end + int(0.075 * RATE)], 0.004, 0.07)
+        return popped(audio, start, end)
     if text == "x":
         # Not the end of the vowel before it: only the pop of the "k".
         start = max(start, at[k + 1] - int(0.07 * RATE))
         return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.42, (0.3, 0.7))], quiet), 0.004, 0.1)
     if text == "q":
-        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, 0.24, (0.3, 0.7))], quiet), 0.004, 0.06)
+        return fade(stretch(audio, [(start, at[k + 1], 0, None), (at[k + 1], end, BRIEF[text] - 0.1, (0.3, 0.7))], quiet), 0.004, 0.2)
     if text in BRIEF:
         # What is held is the breath after the pop, or the glide.
-        return fade(stretch(audio, [(start, end, BRIEF[text], (0.5, 0.85))], quiet), 0.004, 0.07)
-    return fade(stretch(audio, [(start, end, 0.9, (0.25, 0.75))], quiet), 0.03, 0.12)
+        return fade(stretch(audio, [(start, end, BRIEF[text], (0.5, 0.85))], quiet), 0.004, 0.25 if text == "w" else 0.07)
+    return fade(stretch(audio, [(start, end, 0.9, (0.25, 0.75))], quiet, hiss=text == "z"), 0.03, 0.12)
 
 
 def breathe(voiced, plain, word, at):
@@ -232,6 +282,10 @@ def breathe(voiced, plain, word, at):
 
 def breaths(word, at):
     return [(at[i], at[i + 1]) for i, c in enumerate(word) if c in BREATH]
+
+
+def short_is(word, at):
+    return [(at[i - 1], at[i + 1]) for i, c in enumerate(word) if c == "ɪ"]
 
 
 def even(audio, parts):
@@ -254,7 +308,7 @@ def slow(audio, word, at):
         parts.append((start, at[i + 1], 0.55 if c in HOLD else 0, (0.15, 0.5) if vowel else (0.25, 0.75)))
     start, end, secs, held = parts[-1]
     parts[-1] = (start, min(len(audio), end + EARLY + int(0.05 * RATE)), secs, held)
-    return fade(stretch(even(audio, parts), parts, breaths(word, at)), 0.008, 0.03)
+    return fade(stretch(even(audio, parts), parts, breaths(word, at), short_i=short_is(word, at)), 0.008, 0.03)
 
 
 def cut(places, voiced, out):

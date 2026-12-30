@@ -94,7 +94,13 @@ How the clips are made (`scripts/voice/generate.mjs`):
 - **Breath is cut where the voice starts, as measured.** Even with that put
   right, Evan heard "f" as "v": 40% of the clip was the start of the vowel, and
   "f" with voice is "v".
-- **"b", "d" and "g" stay short.** They cannot be held without adding "uh".
+- **"b", "d" and "g" last in the hum before they pop.** Evan found them both too
+  short and with too much vowel. Once popped they cannot be held without "uh",
+  so the closed-mouth hum lasts about 0.25 seconds and the vowel about 0.05.
+- **A short "i" is moved to where Teacher's is.** Evan heard "eh", and "wez" for
+  "wiz". In words Teacher says whole, such as "hid", it is strongest near 600
+  and 2700 Hz. Kokoro's in her voice was held near 900 and 2400, and her "e" is
+  near 1100 and 2300. It is now near 730 and 2630 in the sound itself.
 - **Checked by a listener.** Whisper writes down every sentence and word, and
   any it mishears are said again. All 107 words in the finished files were heard
   as the right word. It cannot judge sounds, slow words or letter names, so for
