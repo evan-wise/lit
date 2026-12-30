@@ -2,7 +2,11 @@
 
 use std::collections::HashMap;
 
-use lit_core::{family::Family, palette::Palette, progress::Progress};
+use lit_core::{
+    family::{Child, Family},
+    palette::Palette,
+    progress::Progress,
+};
 
 pub const FAMILY_KEY: &str = "lit-family";
 
@@ -72,15 +76,18 @@ impl Players {
                 .filter(|c| Palette::new(c).is_some())
                 .cloned(),
         };
+        let named = |child: &Child| {
+            let mut player = player(child.id);
+            player.progress.name.clone_from(&child.name);
+            player
+        };
         let turn = family.as_ref().map_or(0, |f| f.child().id);
         let children = family.iter().flat_map(Family::children);
         Self {
-            playing: player(turn),
-            waiting: children
-                .map(|c| c.id)
-                .filter(|&id| id != turn)
-                .map(player)
-                .collect(),
+            playing: family
+                .as_ref()
+                .map_or_else(|| player(turn), |f| named(f.child())),
+            waiting: children.filter(|c| c.id != turn).map(named).collect(),
             family,
         }
     }
@@ -124,6 +131,7 @@ impl Players {
             self.waiting.push(std::mem::replace(&mut self.playing, new));
         }
         self.playing.progress.initial = child.initial();
+        self.playing.progress.name.clone_from(&child.name);
         self.family.replace(family).is_none()
     }
 
@@ -200,6 +208,8 @@ mod tests {
         ]);
         let players = Players::read(&saved);
         assert_eq!(players.family().unwrap().child().name, "Ada");
+        let mut progress = progress;
+        "Ada".clone_into(&mut progress.name);
         assert_eq!(
             players.playing(),
             &Player {
@@ -288,6 +298,7 @@ mod tests {
         players.set_up(family);
         assert_eq!(seen(&players), (1, vec![(0, 3), (1, 5), (2, 0)]));
         assert_eq!(players.playing().progress.initial, Some('z'));
+        assert_eq!(players.playing().progress.name, "Zed");
     }
 
     #[test]

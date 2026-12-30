@@ -29,6 +29,8 @@ for (const wanted of [
   "FindSound",
   "SaySound",
   "FirstSound",
+  "FindCapital",
+  "MatchCapital",
   "FindWord",
   "BlendWord",
   "ReadWord",
@@ -44,6 +46,19 @@ for (const wanted of [
       if (how === "missed") await fitsSmallPhones(page);
     }
   });
+
+test("a big letter is shown beside its small one, and then found", async ({
+  app,
+  page,
+}) => {
+  await app.onlyAsk("FindCapital");
+  await app.button("Play").click();
+  const { target } = await app.question();
+  await expect(app.button(`Hear little ${target}`)).toBeVisible();
+  await app.button("Next").click();
+  const right = page.locator(`[data-choice="${target}"]`);
+  await expect(right).toHaveAccessibleName(target.toUpperCase());
+});
 
 test.describe("on a phone", () => {
   test.use({ viewport: TALL });

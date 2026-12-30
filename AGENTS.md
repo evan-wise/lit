@@ -50,6 +50,9 @@ Android. It is in use, so saved progress is real. The owner's brief is
 - Teaching rules live in `lit-core`, which stays free of UI, clock and storage.
 - `sh`, `ch`, `th` and `ck` are one sound and one spelling tile. Split words
   with `words::sounds`, never by character.
+- A capital is taught as a pair with its small letter, once that is known by
+  name and sound. Its skill's target is the small letter; `Skill::on_block` and
+  `in_full` give what is shown.
 - `c`, `k` and `q` share a sound. Never offer two of them as answers to a sound.
 - A backwards letter that makes a different letter (`b`/`d`, `p`/`q`) never
   counts: the child gets the letter to copy. A backwards `s` is still an `s`.

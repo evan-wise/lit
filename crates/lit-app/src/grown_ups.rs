@@ -23,6 +23,7 @@ fn title(stage: Stage) -> &'static str {
     match stage {
         Stage::Letters => "Letters",
         Stage::Sounds => "Letter sounds",
+        Stage::Capitals => "Big letters",
         Stage::Blending => "Blending sounds",
         Stage::Words => "Reading and spelling words",
         Stage::LittleWords => "Little words, known by sight",

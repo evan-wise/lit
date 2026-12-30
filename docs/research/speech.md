@@ -43,7 +43,7 @@ day with a speaker coached by a phonics teacher should cover it. Record sounds
 without an added "uh": "t", not "tuh".
 
 **Evan will record the voice, in the app itself.** "Wiz's voice" on the
-grown-ups' page goes through all 315 clips, with how to say each one, and Wiz
+grown-ups' page goes through all 319 clips, with how to say each one, and Wiz
 uses each recording from then on. Any parent can do the same. Recordings stay in
 the device's own database. `cd scripts/voice && npm install && npm run pull`
 fetches them from a plugged-in phone and makes them the built-in voice, and

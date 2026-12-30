@@ -4,8 +4,8 @@
 //! and judging a child's drawing. Shapes are the simple handwritten kind, with a
 //! single-storey `a` and `g`.
 //!
-//! Capitals, digits and punctuation are for showing only: names, stories and
-//! headings. Only small letters are taught and judged.
+//! Only small letters are drawn by the child and judged. Capitals are taught, but
+//! only to be recognised. Digits and punctuation are for showing.
 //!
 //! Coordinates: the top of a tall letter is 0, small letters start at 40, the
 //! writing line is 100 and tails reach 140.

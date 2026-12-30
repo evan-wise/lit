@@ -1,5 +1,5 @@
 // What a family does with the app, for the tests to share.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test as base, expect } from "@playwright/test";
 
@@ -9,13 +9,19 @@ export const TALL = { width: 390, height: 844 };
 export const PIN = "2580";
 
 /** Where "Start here" is found for each stage on the Progress page. */
+/** How many voice clips there are. A test in lit-core checks that none is missing. */
+export const CLIPS = readdirSync(
+  new URL("../crates/lit-app/assets/voice/", import.meta.url),
+).length;
+
 const STAGES = {
   letters: 0,
   sounds: 1,
-  blending: 2,
-  words: 3,
-  littleWords: 4,
-  teams: 5,
+  capitals: 2,
+  blending: 3,
+  words: 4,
+  littleWords: 5,
+  teams: 6,
 };
 
 /** A word split into sounds, as the spelling tiles are. */

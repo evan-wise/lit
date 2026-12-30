@@ -12,6 +12,8 @@ use crate::{
 pub enum Stage {
     Letters,
     Sounds,
+    /// The big letters, each beside the small one it goes with.
+    Capitals,
     Blending,
     Words,
     /// Common words known by sight.
@@ -21,9 +23,10 @@ pub enum Stage {
 }
 
 impl Stage {
-    pub const ALL: [Stage; 6] = [
+    pub const ALL: [Stage; 7] = [
         Self::Letters,
         Self::Sounds,
+        Self::Capitals,
         Self::Blending,
         Self::Words,
         Self::LittleWords,
@@ -45,6 +48,10 @@ pub enum Kind {
     SaySound,
     /// Hear a sound, tap the picture that starts with it.
     FirstSound,
+    /// Hear a letter's name, tap the big letter.
+    FindCapital,
+    /// See a big letter, tap the small one.
+    MatchCapital,
     /// Hear a little word, tap it.
     FindWord,
     /// Hear a stretched word, tap the picture.
@@ -58,13 +65,15 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 11] = [
+    pub const ALL: [Kind; 13] = [
         Self::FindLetter,
         Self::NameLetter,
         Self::DrawLetter,
         Self::FindSound,
         Self::SaySound,
         Self::FirstSound,
+        Self::FindCapital,
+        Self::MatchCapital,
         Self::FindWord,
         Self::BlendWord,
         Self::ReadWord,
@@ -82,6 +91,7 @@ impl Kind {
         match self {
             Self::FindLetter | Self::NameLetter | Self::DrawLetter => Stage::Letters,
             Self::FindSound | Self::SaySound | Self::FirstSound => Stage::Sounds,
+            Self::FindCapital | Self::MatchCapital => Stage::Capitals,
             Self::FindWord => Stage::LittleWords,
             Self::BlendWord => Stage::Blending,
             Self::ReadWord | Self::SayWord | Self::SpellWord => Stage::Words,
@@ -94,13 +104,16 @@ impl Kind {
             Self::FindLetter | Self::FindWord | Self::BlendWord => None,
             Self::NameLetter | Self::DrawLetter | Self::FindSound => Some(Self::FindLetter),
             Self::SaySound | Self::FirstSound => Some(Self::FindSound),
+            // Only once the small letter is well known, by name and by sound.
+            Self::FindCapital => Some(Self::FindSound),
+            Self::MatchCapital => Some(Self::FindCapital),
             Self::ReadWord => Some(Self::BlendWord),
             Self::SayWord | Self::SpellWord => Some(Self::ReadWord),
         }
     }
 }
 
-/// `target` is a letter, a team of letters or a whole word, depending on `kind`.
+/// `target` is a letter (a small one, even for a capital), a team of letters or a whole word, depending on `kind`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Skill {
     pub kind: Kind,
@@ -120,11 +133,11 @@ impl Skill {
         is_team(&self.target)
     }
 
-    /// Whether this is how the child first meets a letter, a team or a little word,
+    /// Whether this is how the child first meets a letter, a capital, a team or a little word,
     /// so that it has to be shown before it is asked about.
     pub fn is_first_meeting(&self) -> bool {
         match self.kind {
-            Kind::FindLetter | Kind::FindWord => true,
+            Kind::FindLetter | Kind::FindCapital | Kind::FindWord => true,
             Kind::FindSound => self.is_team(),
             _ => false,
         }
@@ -133,6 +146,24 @@ impl Skill {
     /// The letter this is about. For a word, its first letter.
     pub fn letter(&self) -> char {
         self.target.chars().next().unwrap_or_default()
+    }
+
+    /// What stands for the target, or for another choice, on the blocks to pick from.
+    pub fn on_block(&self, choice: &str) -> String {
+        match self.kind {
+            Kind::FindCapital => choice.to_uppercase(),
+            _ => choice.to_owned(),
+        }
+    }
+
+    /// The target as it is shown once it is known: a capital beside its small letter.
+    pub fn in_full(&self) -> String {
+        match self.kind {
+            Kind::FindCapital | Kind::MatchCapital => {
+                format!("{}{}", self.target.to_uppercase(), self.target)
+            }
+            _ => self.target.clone(),
+        }
     }
 
     pub fn stage(&self) -> Stage {
@@ -231,6 +262,8 @@ mod tests {
             (Kind::FindSound, 30),
             (Kind::SaySound, 30),
             (Kind::FirstSound, 25), // Nothing starts with the sound of `x`.
+            (Kind::FindCapital, 26),
+            (Kind::MatchCapital, 26),
             (Kind::FindWord, 12),
             (Kind::BlendWord, 46),
             (Kind::ReadWord, 46),
@@ -239,6 +272,17 @@ mod tests {
         ] {
             assert_eq!(count(kind), n, "{kind:?}");
         }
+    }
+
+    #[test]
+    fn a_capital_waits_for_its_small_letter_and_shows_both() {
+        let find = Skill::new(Kind::FindCapital, "m");
+        let matching = Skill::new(Kind::MatchCapital, "m");
+        assert_eq!(find.needs(), [Skill::new(Kind::FindSound, "m")]);
+        assert_eq!(matching.needs(), std::slice::from_ref(&find));
+        assert_eq!((&*find.on_block("n"), &*matching.on_block("n")), ("N", "n"));
+        assert_eq!((&*find.in_full(), &*matching.in_full()), ("Mm", "Mm"));
+        assert_eq!(Skill::new(Kind::FindSound, "sh").in_full(), "sh");
     }
 
     /// Nothing can need something that is never taught, or that comes later.

@@ -53,6 +53,10 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
     };
 
     rsx! {
+        // A big letter, to find the small one for.
+        if skill.kind == Kind::MatchCapital {
+            div { class: "block white sign", LetterShape { text: skill.target.to_uppercase() } }
+        }
         // Only reading shows the word. In the others, the child works by ear.
         if skill.kind == Kind::ReadWord {
             div { class: "block white sign", LetterShape { text: skill.target.clone() } }
@@ -66,7 +70,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
                         button {
                             key: "{choice}",
                             class: "cover p{i % 3} {open}",
-                            aria_label: "{choice}",
+                            aria_label: skill.on_block(&choice),
                             "data-choice": "{choice}",
                             "data-wiggle": "answers",
                             disabled: missed,
@@ -87,7 +91,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
                                 if pictures {
                                     span { class: "disc", Picture { word: pictured(&choice) } }
                                 } else {
-                                    LetterShape { text: choice.clone(), bold: true }
+                                    LetterShape { text: skill.on_block(&choice), bold: true }
                                 }
                             }
                         }

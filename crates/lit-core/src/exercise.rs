@@ -3,7 +3,7 @@
 use fastrand::Rng;
 
 use crate::{
-    letters::{LETTERS, TEAMS, confusable},
+    letters::{LETTERS, TEAMS, capitals_alike, confusable},
     progress::Progress,
     schedule::Card,
     skill::{Kind, Skill},
@@ -16,7 +16,7 @@ pub struct Exercise {
     /// Letters or words to pick from, in display order. Empty when the child
     /// draws or speaks instead. For spelling, these are the letter tiles.
     pub choices: Vec<String>,
-    /// Show and say the letter, team or little word before asking about it.
+    /// Show and say the letter, capital, team or little word before asking about it.
     pub introduce: bool,
     /// Draw over the letter, rather than from memory. Until a letter has been drawn
     /// well a couple of times, and again if a miss shows that it has not settled.
@@ -47,9 +47,11 @@ impl Exercise {
         let mut choices = match skill.kind {
             Kind::FindSound if skill.is_team() => team_choices(&skill.target, rng),
             Kind::FindWord => little_choices(&skill.target, others, rng),
-            Kind::FindLetter | Kind::FindSound | Kind::FirstSound => {
-                letter_choices(&skill, others, rng)
-            }
+            Kind::FindLetter
+            | Kind::FindSound
+            | Kind::FirstSound
+            | Kind::FindCapital
+            | Kind::MatchCapital => letter_choices(&skill, others, rng),
             Kind::BlendWord | Kind::ReadWord => word_choices(&skill.target, others, rng),
             Kind::SpellWord => tiles(&skill.target, rng),
             Kind::NameLetter | Kind::DrawLetter | Kind::SaySound | Kind::SayWord => Vec::new(),
@@ -71,7 +73,12 @@ fn same_sound(a: char, b: char) -> bool {
 
 fn letter_choices(skill: &Skill, like: Others, rng: &mut Rng) -> Vec<String> {
     let target = skill.letter();
-    let by_sound = skill.kind != Kind::FindLetter;
+    let by_sound = matches!(skill.kind, Kind::FindSound | Kind::FirstSound);
+    let confusable = if skill.kind == Kind::FindCapital {
+        capitals_alike
+    } else {
+        confusable
+    };
     let alike = like == Others::Alike;
     let mut others: Vec<char> = LETTERS
         .iter()
@@ -232,6 +239,17 @@ mod tests {
     }
 
     #[test]
+    fn capitals_are_offered_beside_others_that_look_like_them_only_later() {
+        let mut rng = Rng::with_seed(1);
+        let e = Skill::new(Kind::FindCapital, "e");
+        for _ in 0..200 {
+            let easy = letter_choices(&e, Others::Distinct, &mut rng);
+            assert!(!easy.contains(&"f".into()));
+        }
+        assert!(letter_choices(&e, Others::Alike, &mut rng).contains(&"f".into()));
+    }
+
+    #[test]
     fn letters_are_traced_until_drawn_well() {
         let mut progress = Progress::default();
         let skill = Skill::new(Kind::DrawLetter, "m");
@@ -257,13 +275,13 @@ mod tests {
         assert!(e.introduce);
     }
 
-    /// New letters, teams and little words, but nothing else, and only once.
+    /// New letters, capitals, teams and little words, but nothing else, and only once.
     #[test]
     fn only_what_is_new_and_has_no_question_yet_is_introduced() {
         let mut progress = Progress::default();
         for e in build_all(0) {
             let first = match e.skill.kind {
-                Kind::FindLetter | Kind::FindWord => true,
+                Kind::FindLetter | Kind::FindCapital | Kind::FindWord => true,
                 Kind::FindSound => is_team(&e.skill.target),
                 _ => false,
             };

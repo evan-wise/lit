@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    letters::LETTERS,
     schedule::{Card, Now, Outcome},
     sittings::{Availability, Clock, SHORTEST_SITTING, Today, sitting_length},
     skill::{Kind, Skill, Stage},
@@ -16,6 +17,10 @@ const WORDS_BEFORE_STORIES: usize = 3;
 /// teams of letters. Learning by sight too soon invites guessing.
 const WORDS_BEFORE_LITTLE_WORDS: usize = 3;
 const WORDS_BEFORE_TEAMS: usize = 8;
+
+/// Letters whose sound a child must know before any capitals, as nearly all text is
+/// in small letters.
+const SOUNDS_BEFORE_CAPITALS: usize = 6;
 
 /// How many past answers to keep. Devices give all children together a few
 /// megabytes, and each answer takes about a hundred bytes.
@@ -61,6 +66,9 @@ pub struct Progress {
     pub short_sittings: bool,
     /// The child's first initial, taught first because it matters most to them.
     pub initial: Option<char>,
+    /// The child's name, whose capitals are taught first. It is saved with the family.
+    #[serde(skip)]
+    pub name: String,
     cards: Vec<(Skill, Card)>,
     history: Vec<Attempt>,
     trial: u32,
@@ -76,6 +84,7 @@ impl Default for Progress {
             calm: false,
             short_sittings: false,
             initial: None,
+            name: String::new(),
             cards: Vec::new(),
             history: Vec::new(),
             trial: 0,
@@ -109,17 +118,21 @@ impl Progress {
         self.settled(&Skill::new(Kind::FindLetter, letter))
     }
 
+    /// How many of this kind the child does reliably within a sitting.
+    fn count_settled(&self, kind: Kind) -> usize {
+        let settled = |(s, c): &&(Skill, Card)| s.kind == kind && !c.unsettled();
+        self.cards.iter().filter(settled).count()
+    }
+
     /// How many words the child reads reliably within a sitting.
     fn words_read(&self) -> usize {
-        self.cards
-            .iter()
-            .filter(|(s, c)| s.kind == Kind::ReadWord && !c.unsettled())
-            .count()
+        self.count_settled(Kind::ReadWord)
     }
 
     /// Whether the child has read enough to begin this stage.
     fn ready_for(&self, stage: Stage) -> bool {
         match stage {
+            Stage::Capitals => self.count_settled(Kind::FindSound) >= SOUNDS_BEFORE_CAPITALS,
             Stage::LittleWords => self.words_read() >= WORDS_BEFORE_LITTLE_WORDS,
             Stage::Teams => self.words_read() >= WORDS_BEFORE_TEAMS,
             _ => true,
@@ -176,6 +189,7 @@ impl Progress {
             calm: self.calm,
             short_sittings: self.short_sittings,
             initial: self.initial,
+            name: std::mem::take(&mut self.name),
             ..Self::default()
         };
     }
@@ -294,7 +308,16 @@ impl Progress {
         // few letters soon hears, says, draws and reads them. Ties go to the kind
         // furthest along the path.
         let seen = |kind: Kind| self.cards.iter().filter(|(s, _)| s.kind == kind).count();
-        initial.or_else(|| Skill::all().filter(open).min_by_key(|s| seen(s.kind)))
+        let next = initial.or_else(|| Skill::all().filter(open).min_by_key(|s| seen(s.kind)))?;
+        if next.kind != Kind::FindCapital {
+            return Some(next);
+        }
+        let mut in_name = self.name.chars().flat_map(char::to_lowercase);
+        let of_name = in_name.find_map(|c| {
+            let capital = Skill::new(Kind::FindCapital, c);
+            (LETTERS.iter().any(|l| l.ch == c) && open(&capital)).then_some(capital)
+        });
+        of_name.or(Some(next))
     }
 }
 
@@ -398,6 +421,37 @@ mod tests {
         };
         assert_ne!(next(2), Kind::FindWord);
         assert_eq!(next(3), Kind::FindWord, "nothing has been seen less");
+    }
+
+    #[test]
+    fn capitals_wait_for_six_sounds_and_begin_with_the_childs_name() {
+        let next = |sounds: &[&str]| {
+            let mut p = Progress::default();
+            p.start_at(Stage::Sounds, NOW);
+            p.name = "Zoë Sam".to_owned();
+            for s in sounds {
+                settle(&mut p, &skill(Kind::FindSound, s));
+            }
+            // Something of every other kind that could open now.
+            for kind in [Kind::SaySound, Kind::FirstSound, Kind::BlendWord] {
+                settle(&mut p, &skill(kind, "mat"));
+            }
+            p.new_skill().unwrap()
+        };
+        assert_ne!(next(&["m", "s", "a", "t", "i"]).kind, Kind::FindCapital);
+        let six = next(&["m", "s", "a", "t", "i", "n"]);
+        assert_eq!(six, skill(Kind::FindCapital, "s"), "z and o are not known");
+    }
+
+    #[test]
+    fn a_name_is_not_saved_twice() {
+        let mut p = Progress {
+            name: "Zoë".to_owned(),
+            ..Progress::default()
+        };
+        assert!(!serde_json::to_string(&p).unwrap().contains("Zoë"));
+        p.erase();
+        assert_eq!(p.name, "Zoë");
     }
 
     #[test]

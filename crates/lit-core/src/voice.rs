@@ -87,6 +87,10 @@ prompts! {
     TeamSays "team_says" "Together, these letters say",
     FindWord "find_word" "Find the word",
     WordIs "word_is" "This is the word",
+    FindBig "find_big" "Find big",
+    BigIs "big_is" "This is big",
+    LittleIs "little_is" "And this is little",
+    Match "match" "Which little letter goes with this big one?",
     Yes "yes" "Yes!",
     Great "great" "You did it!",
     TryAgain "try_again" "Try again.",
@@ -108,6 +112,8 @@ pub fn prompt(skill: &Skill) -> Vec<Line> {
         Kind::FindSound => (Prompt::FindSound, Some(Line::Sound(t()))),
         Kind::SaySound => (Prompt::SaySound, None),
         Kind::FirstSound => (Prompt::StartsWith, Some(Line::Sound(t()))),
+        Kind::FindCapital => (Prompt::FindBig, Some(Line::Name(t()))),
+        Kind::MatchCapital => (Prompt::Match, None),
         Kind::FindWord => (Prompt::FindWord, Some(Line::Word(t()))),
         Kind::BlendWord => (Prompt::Blend, Some(Line::Slow(t()))),
         Kind::ReadWord => (Prompt::Read, None),
@@ -121,7 +127,11 @@ pub fn prompt(skill: &Skill) -> Vec<Line> {
 pub fn answer(skill: &Skill) -> Vec<Line> {
     let t = || skill.target.clone();
     match skill.kind {
-        Kind::FindLetter | Kind::NameLetter | Kind::DrawLetter => vec![Line::Name(t())],
+        Kind::FindLetter
+        | Kind::NameLetter
+        | Kind::DrawLetter
+        | Kind::FindCapital
+        | Kind::MatchCapital => vec![Line::Name(t())],
         Kind::FindSound | Kind::SaySound => vec![Line::Sound(t())],
         Kind::FirstSound => sound_and_picture(&skill.target),
         Kind::FindWord => vec![Line::Word(t())],
@@ -131,11 +141,18 @@ pub fn answer(skill: &Skill) -> Vec<Line> {
     }
 }
 
-/// What to say when showing a new letter, team or little word, before any question.
+/// What to say when showing a new letter, capital, team or little word, before any question.
 pub fn introduction(skill: &Skill) -> Vec<Line> {
     let t = || skill.target.clone();
     let mut lines = if skill.kind == Kind::FindWord {
         return vec![Prompt::WordIs.into(), Line::Word(t())];
+    } else if skill.kind == Kind::FindCapital {
+        return vec![
+            Prompt::BigIs.into(),
+            Line::Name(t()),
+            Prompt::LittleIs.into(),
+            Line::Name(t()),
+        ];
     } else if skill.is_team() {
         vec![Prompt::TeamSays.into()]
     } else {
@@ -189,6 +206,8 @@ mod tests {
                 "say_starts_with sound_m",
                 "sound_m word_moon",
             ),
+            (Kind::FindCapital, "m", "say_find_big name_m", "name_m"),
+            (Kind::MatchCapital, "m", "say_match", "name_m"),
             (Kind::FindWord, "the", "say_find_word word_the", "word_the"),
             (
                 Kind::BlendWord,
@@ -215,7 +234,11 @@ mod tests {
     fn questions_do_not_say_their_answer() {
         for skill in Skill::all() {
             let hidden = match skill.kind {
-                Kind::NameLetter | Kind::SaySound | Kind::ReadWord | Kind::SayWord => true,
+                Kind::NameLetter
+                | Kind::SaySound
+                | Kind::MatchCapital
+                | Kind::ReadWord
+                | Kind::SayWord => true,
                 Kind::BlendWord => false,
                 _ => continue,
             };
@@ -235,6 +258,11 @@ mod tests {
                 "say_this_is name_m say_it_says sound_m word_moon",
             ),
             (Kind::FindSound, "sh", "say_team_says sound_sh word_ship"),
+            (
+                Kind::FindCapital,
+                "m",
+                "say_big_is name_m say_little_is name_m",
+            ),
             (Kind::FindWord, "the", "say_word_is word_the"),
         ] {
             assert_eq!(said(&introduction(&Skill::new(kind, target))), wanted);

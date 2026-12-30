@@ -119,6 +119,8 @@ pub fn Play(
             | Kind::FindWord
             | Kind::FindSound
             | Kind::FirstSound
+            | Kind::FindCapital
+            | Kind::MatchCapital
             | Kind::BlendWord
             | Kind::ReadWord => rsx! {
                 choose::Choose { skill, choices, ondone: finish }
@@ -147,7 +149,8 @@ pub fn Play(
 /// Shows something new, with its picture if it has one, before any question.
 #[component]
 fn Introduce(skill: Skill, onready: EventHandler<()>) -> Element {
-    let picture = picture_of(&skill);
+    let capital = skill.kind == Kind::FindCapital;
+    let picture = picture_of(&skill).filter(|_| !capital);
     rsx! {
         div { class: "blocks",
             button {
@@ -161,7 +164,22 @@ fn Introduce(skill: Skill, onready: EventHandler<()>) -> Element {
                         say(voice::answer(&skill));
                     }
                 },
-                LetterShape { text: skill.target.clone(), bold: true }
+                LetterShape { text: skill.on_block(&skill.target), bold: true }
+            }
+            if capital {
+                button {
+                    class: "block p1",
+                    "data-poke": "",
+                    aria_label: "Hear little {skill.target}",
+                    onclick: {
+                        let skill = skill.clone();
+                        move |_| {
+                            play(Sound::Hop);
+                            say(voice::answer(&skill));
+                        }
+                    },
+                    LetterShape { text: skill.target.clone(), bold: true }
+                }
             }
             if let Some(word) = picture {
                 button {
@@ -288,7 +306,7 @@ fn Answer(
                 },
                 // A new key does it afresh.
                 for n in [heard()] {
-                    LetterShape { key: "{n}", text: skill.target.clone(), bold }
+                    LetterShape { key: "{n}", text: skill.in_full(), bold }
                 }
             }
             if let Some(picture) = picture {

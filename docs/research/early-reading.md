@@ -137,6 +137,7 @@ unexpected.
 | ------------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | 1. Letters         | Recognise and name letters        | Hear a name and find it; see it and say it; hear it and trace it, then draw it from memory                        |
 | 2. Sounds          | Link letters to sounds            | Hear a sound and find the letter; see a letter and say its sound; find the picture that starts with it            |
+| Big letters        | Know a capital by its small one   | Hear a name and find the capital; see a capital and find the small letter                                         |
 | 3. Blending        | Push three sounds together        | Stretch the word and pick the picture                                                                             |
 | 4. Short words     | Read and build three-letter words | Read and pick a picture; read aloud; hear and spell                                                               |
 | 5. Wider spellings | sh, ch, th, ck, then clusters     | Hear the sound and find the pair of letters; then blend, read, say and spell words such as "ship". Clusters later |
@@ -144,8 +145,8 @@ unexpected.
 | 7. Stories         | Read decodable, then real stories | Read a decodable story alone, pressing a word for help. Real stories later                                        |
 
 Levels overlap. Blending opens once a handful of sounds are known, not after all 26.
-The app covers levels 1 to 4, the pairs of letters in level 5, twelve words of
-level 6, and seven decodable stories of level 7.
+The app covers levels 1 to 4 and big letters, the pairs of letters in level 5,
+twelve words of level 6, and seven decodable stories of level 7.
 
 Little words open once three short words are read reliably, and pairs of letters
 after eight. Both numbers are judgements, not findings: learning words by sight
@@ -160,7 +161,10 @@ in each of the first five groups, so words can be built from the first group
 ("mat", "sat"); b and d far apart; rare letters last. No study shows that this
 order beats another sensible one.
 
-Lowercase comes first because nearly all text is lowercase.
+Lowercase comes first because nearly all text is lowercase. A capital opens once
+the child knows its small letter by name and sound, and knows six sounds in all.
+The letters of the child's own name come first. The six is a judgement, not a
+finding. Capitals are recognised but not drawn, for now.
 
 ## Open questions for an expert
 

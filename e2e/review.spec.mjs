@@ -1,5 +1,5 @@
 // Checking the built-in voice: a page for whoever makes Lit.
-import { expect, test } from "./app.mjs";
+import { CLIPS, expect, test } from "./app.mjs";
 
 const VOICE = "Wiz's voice";
 const CHECK = "Check the built-in voice";
@@ -48,7 +48,7 @@ test("a developer hears each clip and notes what is wrong", async ({
     // The next starts with nothing noted, and what was noted can be changed.
     await shown(page, "c");
     await app.button("Sounds good").waitFor();
-    await expect(page.getByText("2 of 315 checked")).toBeVisible();
+    await expect(page.getByText(`2 of ${CLIPS} checked`)).toBeVisible();
     await app.button("Copy the 1 with problems").click();
     await expect(page.getByText("Copied.")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -75,7 +75,7 @@ test("a developer hears each clip and notes what is wrong", async ({
   await app.grownUps(async () => {
     await open();
     await shown(page, "a");
-    await expect(page.getByText("1 of 315 checked")).toBeVisible();
+    await expect(page.getByText(`1 of ${CLIPS} checked`)).toBeVisible();
     await app.button("Back to the grown-ups' page").click();
   });
 });

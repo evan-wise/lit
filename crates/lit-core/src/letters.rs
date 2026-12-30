@@ -83,6 +83,13 @@ pub fn confusable(a: char, b: char) -> bool {
     a != b && GROUPS.iter().any(|g| g.contains(a) && g.contains(b))
 }
 
+/// Capitals that are easily mistaken for one another, by their small letters. The
+/// shapes differ from the small ones: "E" is like "F", but "e" is not like "f".
+pub fn capitals_alike(a: char, b: char) -> bool {
+    const GROUPS: [&str; 7] = ["ef", "mnw", "cgoqd", "bpr", "uvwy", "ijlt", "kxy"];
+    a != b && GROUPS.iter().any(|g| g.contains(a) && g.contains(b))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,6 +116,12 @@ mod tests {
         for t in TEAMS {
             assert!(t.keyword.contains(t.text), "{}", t.keyword);
         }
+    }
+
+    #[test]
+    fn capitals_have_look_alikes_of_their_own() {
+        assert!(capitals_alike('e', 'f') && !confusable('e', 'f'));
+        assert!(!capitals_alike('b', 'd') && !capitals_alike('m', 'm'));
     }
 
     #[test]
