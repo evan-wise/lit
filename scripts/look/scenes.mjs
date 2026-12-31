@@ -42,8 +42,13 @@ let expert;
 export async function learn(app, colour) {
   await open(app, NEW, colour);
   await app.grownUps(app.startAt("teams"));
-  expert = await app.progress();
+  return remember(await app.progress());
 }
+/** Or as it was learned before. The first place comes with it, as most look there. */
+export const remember = (known) => {
+  expert = { ...known, place: 0 };
+  return known;
+};
 
 const open = (app, progress, colour) =>
   app.startWith({
@@ -51,7 +56,10 @@ const open = (app, progress, colour) =>
     "lit-progress": progress,
     ...(colour && { "lit-colour": colour }),
   });
-const today = () => Math.floor(Date.now() / 86400000);
+const today = () =>
+  Math.floor((Date.now() / 60000 - new Date().getTimezoneOffset()) / 1440);
+/** Ready to play, some way into today. */
+const REST = { day: today(), sessions: 0, done: 0, rest_until: 0 };
 
 /** Everything known but one question, which is new or, with `level`, is not. */
 const ask = (kind, target, level, trial) => async (app, colour) => {
@@ -73,8 +81,9 @@ const choose = (kind, target, trial) => async (app, colour) => {
   await ask(kind, target, 1, trial)(app, colour);
   await app.page.locator(`[data-choice="${target}"]`).waitFor();
 };
-/** Parties take turns with the number of answers ever given, `trial`: the family at
- *  0, paint at 3, paper at 6. */
+/** Parties take turns with the number of answers ever given, `trial`: the family at 0,
+ *  crayons at 3, paint at 6, the train at 9, paper at 12 and books at 15. Toys too:
+ *  blocks at 0, books at 3, wagons at 6 and drawings at 9. */
 const answered = (target, trial) => async (app, colour) => {
   await choose("ReadWord", target, trial)(app, colour);
   // By script, as nothing is in its place yet while a film holds it still.
@@ -97,11 +106,20 @@ const missed = (target) => async (app, colour) => {
 const read = (story, page) => async (app, colour) => {
   await open(app, { ...expert, all_stories: true }, colour);
   await app.button("Stories").locator("visible=true").click();
-  await app.button(story).click();
+  await app.openStory(story);
   for (let i = 1; i < page; i++) {
     await app.button("Next").click();
     await app.page.locator(`[data-page="${i + 1}"]`).waitFor();
   }
+};
+
+/** The last answer of a sitting has been given, and something has turned up. */
+const found = (saved) => async (app, colour) => {
+  const today = { ...REST, done: 15, length: 16 };
+  await open(app, { ...expert, ...saved, today }, colour);
+  await app.button("Play").locator("visible=true").click();
+  await app.answer("right");
+  await app.page.locator("[data-found]").waitFor();
 };
 
 /** Setting up, by pressing these. Digits are typed, and "Zara" is the name. */
@@ -121,11 +139,18 @@ const notebook = (title) => async (app, colour) => {
   await open(app, expert, colour);
   await app.button("Grown-ups").click();
   await app.type(PIN);
+  await app.page.getByRole("region").waitFor();
   if (title) await app.open(title);
 };
 
 export const SCENES = {
   home: (app, c) => open(app, expert, c),
+  "home-noon": (app, c) =>
+    open(app, { ...expert, today: { ...REST, sessions: 1 } }, c),
+  "home-evening": (app, c) =>
+    open(app, { ...expert, today: { ...REST, sessions: 2 } }, c),
+  "home-seaside": (app, c) => open(app, { ...expert, place: 1 }, c),
+  "home-woods": (app, c) => open(app, { ...expert, place: 2 }, c),
   "home-new": (app, c) => open(app, NEW, c),
   "home-rest": (app, c) =>
     open(
@@ -154,18 +179,47 @@ export const SCENES = {
     await open(app, expert, c);
     await app.button("Choose a colour").click();
   },
-  letters: choose("FindLetter", "a"),
+  "dress-up": async (app, c) => {
+    await open(
+      app,
+      { ...expert, found: 13, outfit: { hat: 5, glasses: 1 } },
+      c,
+    );
+    await app.button("Choose a colour").click();
+    await app.button("Dress up Wiz").click();
+  },
+  painting: async (app, c) => {
+    await open(app, expert, c);
+    await app.button("Choose a colour").click();
+    await app.button("Paint a picture").click();
+    await app.page.locator(".crayons").waitFor();
+    await app.ready();
+    await app.draw("w", "#paint");
+  },
+  // At the end of a sitting.
+  "found-hat": found({ place: 2, found: 0 }),
+  "found-glasses": found({ place: 2, found: 4 }),
+  "found-seaside": found({ place: 0, found: 13 }),
+  "found-woods": found({ place: 1, found: 13 }),
+  letters: choose("FindLetter", "a", 0),
+  "letters-books": choose("FindLetter", "a", 3),
+  "letters-wagons": choose("FindLetter", "a", 6),
+  "letters-drawings": choose("FindLetter", "a", 9),
   first: choose("FirstSound", "g"),
-  blend: choose("BlendWord", "sun"),
+  blend: choose("BlendWord", "sun", 9),
   read: choose("ReadWord", "cat"),
-  spell: ask("SpellWord", "dog", 1),
-  trace: ask("DrawLetter", "m"),
+  spell: ask("SpellWord", "dog", 1, 0),
+  "spell-train": ask("SpellWord", "dog", 1, 3),
+  trace: ask("DrawLetter", "m", undefined, 0),
+  chalk: ask("DrawLetter", "m", undefined, 3),
   say: ask("SayWord", "bus", 1),
   meet: ask("FindLetter", "s"),
   "right-cat": answered("cat", 0),
   "right-bus": answered("bus", 3),
   "right-sun": answered("sun", 6),
-  "right-dog": answered("dog", 3),
+  "right-dog": answered("dog", 12),
+  "right-hen": answered("hen", 9),
+  "right-pig": answered("pig", 15),
   missed: missed("cat"),
   shelf: async (app, c) => {
     await open(app, { ...expert, all_stories: true }, c);
@@ -184,7 +238,13 @@ export const SCENES = {
     await app.button("Grown-ups").click();
     await app.button(PIN[0]).click();
   },
+  "gate-wrong": async (app, c) => {
+    await open(app, expert, c);
+    await app.button("Grown-ups").click();
+    await app.type("0000");
+  },
   notebook: notebook(),
+  "notebook-progress": notebook("Progress"),
   "notebook-family": notebook("Your family"),
   voice: async (app, c) => {
     await notebook("Wiz's voice")(app, c);

@@ -13,7 +13,14 @@
 // A variant is a CSS file. One beside it called the same but .js runs in the page
 // after it, and may change anything.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, watch } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  watch,
+  writeFileSync,
+} from "node:fs";
 import { cpus, loadavg } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +28,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 import { App } from "../../e2e/app.mjs";
 import { serve } from "../../e2e/server.mjs";
-import { SCENES, learn } from "./scenes.mjs";
+import { learn, remember, SCENES } from "./scenes.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const APP = join(ROOT, "crates/lit-app");
@@ -212,12 +219,22 @@ async function round(browser, url) {
       ["build", "--platform", "web", "--release", "--base-path", "lit"],
       { cwd: APP, stdio: ["ignore", "ignore", "inherit"] },
     );
-  const context = await browser.newContext({
-    baseURL: url,
-    serviceWorkers: "block",
-  });
-  await learn(new App(await context.newPage()), COLOURS.blue);
-  await context.close();
+  // Learned from the app again only once it has been built again.
+  const known = join(ROOT, "target/look/known.json");
+  const built = join(ROOT, "target/dx/lit-app/release/web/public/index.html");
+  const changed = (path) => statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+  if ((changed(known) ?? 0) > changed(built)) remember(JSON.parse(read(known)));
+  else {
+    const context = await browser.newContext({
+      baseURL: url,
+      serviceWorkers: "block",
+    });
+    const page = await context.newPage();
+    const learned = await learn(new App(page), COLOURS.blue);
+    mkdirSync(join(ROOT, "target/look"), { recursive: true });
+    writeFileSync(known, JSON.stringify(learned));
+    await context.close();
+  }
 
   const jobs = scenes.flatMap((scene) =>
     sizes.flatMap((size) =>
