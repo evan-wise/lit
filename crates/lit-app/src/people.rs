@@ -24,7 +24,6 @@ pub enum Pose {
     /// Behind a ledge along the bottom of the drawing, with hands on it.
     Peeking,
     /// From head to toe.
-    #[expect(dead_code, reason = "for the pages that come next")]
     Standing,
 }
 

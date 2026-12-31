@@ -31,6 +31,7 @@ test.describe("on a phone", () => {
     expect(await zoom(), "on the street").toBe(1);
     await app.button("Grown-ups").click();
     await app.type("2580");
+    await app.open("Progress");
     await app.button("Start here").first().waitFor();
     expect(await zoom(), "on the grown-ups' page").toBe(1);
     await app.button("Home").click();
@@ -352,6 +353,8 @@ test("a lit window says its letter", async ({ app, page }) => {
   await app.setUp();
   await expect(app.button("Letter m"), "not learned yet").toHaveCount(0);
   await app.grownUps(app.startAt("sounds"));
+  // Every letter is known, so home has moved on. The street is still there to visit.
+  await app.button("Another place").click();
   await app.shot("Home-lit");
   await Promise.all([
     heard(page, "sound_m"),

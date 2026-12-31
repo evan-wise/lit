@@ -53,8 +53,8 @@
   font-weight: 800;
   line-height: 1.76;
 }
-/* The family peeks over a ledge along the bottom of the street. Whoever's turn it
-   is comes first, and is the biggest. */
+/* The children peek over a ledge along the bottom of the street. Whoever's turn it is
+   comes first, and is the biggest. */
 .peeking {
   aspect-ratio: 220 / 228;
   clip-path: none;
@@ -76,48 +76,144 @@
   height: var(--ledge);
   background: linear-gradient(var(--b1) 0 2vmin, var(--p1) 0);
   border-top: var(--line) solid var(--ink);
-  display: flex;
-  justify-content: space-between;
-  gap: 2vmin;
-  padding: 0 calc(var(--round) + var(--cut-right)) 0
-    calc(var(--round) + var(--cut-left));
 }
 /* They stand on top of it, whatever its height. */
-.ledge > * {
-  position: relative;
+.children {
+  position: absolute;
   /* Hands are on the line along the top (`print.css`), not under it. */
   z-index: 2;
-  bottom: calc(100% + var(--line));
-  height: 100%;
+  bottom: 100%;
+  left: calc(var(--round) + var(--cut-left));
+  right: calc(var(--round) + var(--cut-right));
   display: flex;
   align-items: flex-end;
+  gap: 1vmin;
   pointer-events: none;
 }
-.ledge > * {
-  min-width: 0;
+.children button {
+  pointer-events: auto;
 }
 .child-tag {
   flex: none;
-  width: 26vmin;
+  width: 27vmin;
 }
-.ledge .waiting {
-  flex: 0 1 17vmin;
+.children .waiting {
+  flex: 0 1 18vmin;
   min-width: 0;
 }
-.ledge button {
-  pointer-events: auto;
+/* The name of whoever's turn it is, painted on the ledge, clear of the hands. */
+.name-sign {
+  position: absolute;
+  z-index: 3;
+  right: calc(var(--round) + var(--cut-right));
+  bottom: calc(var(--cut-bottom) + 0.5vmin);
+  max-width: calc(100% - var(--round) * 2 - var(--cut-left) - var(--cut-right));
+  font-size: 7.6vmin;
 }
-.grown-ups {
+.name-sign .lettering {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+.name-sign .lettering > span {
+  min-width: 0;
+}
+/* Every so often a rainbow runs through it, letter by letter. */
+.name-sign .one,
+.name-sign .typed {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: jiggle 11s calc(6s + var(--i, 0) * 0.14s) ease-in-out infinite;
+}
+.name-sign .face .one {
+  animation:
+    jiggle 11s calc(6s + var(--i, 0) * 0.14s) ease-in-out infinite,
+    rainbow 11s calc(6s + var(--i, 0) * 0.14s) linear infinite;
+}
+.name-sign.heard :is(.one, .typed) {
+  animation-delay: calc(var(--i, 0) * 0.14s);
+}
+@keyframes jiggle {
+  0%,
+  14%,
+  100% {
+    transform: none;
+  }
+  2.5% {
+    transform: translateY(-11%) rotate(-9deg) scale(1.1);
+  }
+  5.5% {
+    transform: translateY(2%) rotate(8deg);
+  }
+  8.5% {
+    transform: translateY(-6%) rotate(-5deg);
+  }
+  11.5% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes rainbow {
+  0%,
+  15%,
+  100% {
+    stroke: #fff;
+  }
+  2% {
+    stroke: #ff5a5f;
+  }
+  4.5% {
+    stroke: #ff9f3f;
+  }
+  7% {
+    stroke: #ffe14d;
+  }
+  9% {
+    stroke: #5fe08f;
+  }
+  11% {
+    stroke: #55cdfc;
+  }
+  13% {
+    stroke: #b79bff;
+  }
+}
+/* The grown-ups on their cloud, across from the palette and as tall as it. */
+.corner.grown-ups {
+  top: calc(var(--round) + var(--cut-top));
+  right: calc(var(--round) * 0.6 + var(--cut-right));
+  width: 27vmin;
+  height: 19vmin;
+}
+.afloat {
+  position: absolute;
+  inset: 0;
+  animation: afloat 5s ease-in-out infinite alternate;
+}
+@keyframes afloat {
+  from {
+    transform: translateY(-3%);
+  }
+  to {
+    transform: translateY(5%);
+  }
+}
+.riders {
+  position: absolute;
+  inset: 0 12% 28%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.riders .person {
   flex: none;
+  width: 13.4vmin;
+  margin: 0 -0.7vmin;
+  /* The cloud is what hides the rest. */
+  clip-path: inset(-20% -30% -4%);
 }
-.grown-ups .person {
-  width: 19vmin;
-}
-@media (orientation: portrait) {
-  .children:has(:nth-child(3)) + .grown-ups .person {
-    width: 13vmin;
-  }
-  .child-tag:has(~ :nth-child(3)) {
-    width: 22vmin;
-  }
+.seat {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  stroke-width: 8;
+  overflow: visible;
 }

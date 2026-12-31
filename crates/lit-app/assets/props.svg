@@ -110,6 +110,35 @@
   <ellipse cx="0" cy="16" rx="17" ry="12" fill="#1a1150"/>
   <path d="M0 28v12M0 40q-12 14-26 4M0 40q12 14 26 4" fill="none"/>
   <path d="M-10 47V62Q0 74 10 62V47" fill="#f5333f"/></g>
+<g id="prop-mat">
+  <path d="M-196-34H196L244 26H-244Z" fill="#2a6bff"/>
+  <path d="M-150-34L-184 26M-50-34L-62 26M50-34L62 26M150-34L184 26" fill="none" stroke="#fff"/></g>
+<g id="prop-tin">
+  <path d="M-104-150H104V-12Q0 16-104-12Z" fill="#b9c0dc"/>
+  <path d="M-104-112Q0-86 104-112V-44Q0-18-104-44Z" fill="#f5333f"/>
+  <path d="M-112-154Q0-124 112-154V-134Q0-104-112-134Z" fill="#fff"/></g>
+<g id="prop-pit">
+  <ellipse cx="0" cy="0" rx="190" ry="44" fill="#1a1150"/></g>
+<g id="prop-pit-front">
+  <path d="M-190 0Q-184 44 0 44Q184 44 190 0L230 10V150H-230V10Z" fill="#17b26a" stroke="none"/>
+  <path d="M-190 0Q-184 44 0 44Q184 44 190 0" fill="none"/></g>
+<g id="prop-dirt">
+  <path d="M-120 0Q-96-84-30-78Q10-124 52-74Q104-70 120 0Z" fill="#8a4b2a"/>
+  <path d="M-46-36h2M4-58h2M44-30h2" fill="none"/></g>
+<g id="prop-spade">
+  <path d="M0-250V-90" fill="none" stroke-width="30"/>
+  <path d="M0-250V-90" fill="none" stroke="#ffd21f" stroke-width="12"/>
+  <path d="M-34-252H34" fill="none" stroke-width="26"/>
+  <path d="M-44-104H44V-44Q38-10 0 6Q-38-10-44-44Z" fill="#b9c0dc"/></g>
+<g id="prop-wig">
+  <path d="M0-88Q86-92 88-8Q92 40 70 88Q56 96 44 82Q56 30 42-16Q6-10-14-36Q-30-10-44-6Q-56 40-44 82Q-58 96-70 88Q-94 40-88-8Q-84-90 0-88Z" fill="#f5333f"/>
+  <path d="M-14-36Q-20-54-10-66M-70 10Q-74 40-62 66M68 4Q74 40 62 66M34-60Q62-50 66-24" fill="none" stroke-width="7"/></g>
+<g id="prop-cat-asleep">
+  <path d="M-70-20L-62-86L-24-58Q0-64 24-58L62-86L70-20Q84 72 0 74Q-84 72-70-20Z" fill="#ff7d1f"/>
+  <path d="M-40-8q10 9 20 0M20-8q10 9 20 0" fill="none"/>
+  <path d="M-10 18h20l-10 11Z" fill="#1a1150"/>
+  <path d="M0 28q-12 18-26 8M0 28q12 18 26 8" fill="none"/>
+  <path d="M-94 14l30 6M94 14l-30 6" fill="none"/></g>
 <g id="prop-rug">
   <path d="M-262-34L-290-46M-280 0L-310 0M262-34L290-46M280 0L310 0" fill="none"/>
   <path d="M-236-60H236L300 34H-300Z" fill="#f5333f"/>

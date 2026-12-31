@@ -1,13 +1,16 @@
 //! Lit: from recognising letters to reading three-letter words.
 
 mod art;
+mod closet;
 mod colours;
 mod exercise;
+mod found;
 mod game;
 mod grown_ups;
 mod hand;
 mod letter_shape;
 mod notebook;
+mod painting;
 mod people;
 mod platform;
 mod players;
@@ -22,7 +25,7 @@ mod strip;
 use dioxus::prelude::*;
 use lit_core::{
     exercise::Exercise, family::Family, palette::Palette, progress::Progress,
-    sittings::Availability, stories::Story,
+    sittings::Availability, stories::Story, surprises::Surprise,
 };
 
 use game::use_game;
@@ -41,6 +44,7 @@ const STYLES: &str = concat!(
     include_str!("../assets/css/joints.css"),
     include_str!("../assets/css/stories.css"),
     include_str!("../assets/css/people.css"),
+    include_str!("../assets/css/fun.css"),
     include_str!("../assets/css/notebook.css"),
     include_str!("../assets/css/recording.css"),
     include_str!("../assets/css/print.css"),
@@ -73,6 +77,11 @@ enum Screen {
     Colours,
     Street,
     Playing(Exercise),
+    /// Something turned up in the sitting that is over.
+    Found(Surprise),
+    /// Dressing Wiz up.
+    Closet,
+    Painting,
     /// Choosing a story.
     Shelf,
     Reading(&'static Story),
@@ -120,6 +129,9 @@ fn Main(offset_mins: i32, start: Players) -> Element {
             Screen::Setup(setup::EVERYTHING)
         }
     });
+    // Wiz has it on wherever he is, except in stories.
+    let outfit = use_memo(move || game.progress(|p| p.outfit));
+    use_context_provider(|| outfit);
     // Breaks and days end while the app stays open, so the street looks again.
     let mut looks = use_signal(|| 0_u32);
     use_future(move || async move {
@@ -132,6 +144,10 @@ fn Main(offset_mins: i32, start: Players) -> Element {
         looks();
         game.availability()
     });
+    let time = use_memo(move || {
+        looks();
+        game.time_of_day()
+    });
 
     // Leaving a screen stops what it was saying. Where something should go on being said,
     // such as goodbye, say it after this.
@@ -142,6 +158,11 @@ fn Main(offset_mins: i32, start: Players) -> Element {
     let mut rest = move || {
         go(Screen::Street);
         platform::say_goodbye(game.availability() == Availability::DoneForToday);
+    };
+    // A sitting is over. What has turned up is seen before going home.
+    let mut finish = move || match game.discover() {
+        Some(surprise) => go(Screen::Found(surprise)),
+        None => rest(),
     };
     let set_up = move |new: Family| {
         go(if game.set_up(new) {
@@ -185,6 +206,9 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                 chosen: game.colour(),
                 onpick: move |hex| game.paint(hex),
                 ondone: move |()| go(Screen::Street),
+                dresses: game.progress(|p| !p.wardrobe().is_empty()),
+                ondress: move |()| go(Screen::Closet),
+                onpaint: move |()| go(Screen::Painting),
                 // Somebody who already has a colour can play instead of one who has not.
                 onleave: game.someone_ready().map(|child| EventHandler::new(move |()| {
                     game.play_as(child);
@@ -194,19 +218,27 @@ fn Main(offset_mins: i32, start: Players) -> Element {
         },
         Screen::Street => rsx! {
             street::Street {
+                game,
                 availability: availability(),
-                known: game.known(),
-                family: game.family(),
+                time: time(),
                 onplayas: move |child| {
                     game.play_as(child);
                     go(child_start());
                 },
-                stories: !game.stories().is_empty(),
                 onstories: move |()| go(Screen::Shelf),
                 onstart: move |()| go(Screen::Playing(game.next_exercise())),
                 oncolours: move |()| go(Screen::Colours),
                 ongrownups: move |()| go(Screen::Gate),
             }
+        },
+        Screen::Found(surprise) => rsx! {
+            found::Found { surprise, family: game.family(), ondone: move |()| rest() }
+        },
+        Screen::Closet => rsx! {
+            closet::Closet { game, onhome: move |()| go(Screen::Street) }
+        },
+        Screen::Painting => rsx! {
+            painting::Painting { onhome: move |()| go(Screen::Street) }
         },
         Screen::Shelf => rsx! {
             reader::Shelf {
@@ -220,7 +252,7 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                 story,
                 ondone: move |()| {
                     game.change(|p| p.finish_story(game.clock()));
-                    rest();
+                    finish();
                 },
                 onhome: move |()| go(Screen::Street),
             }
@@ -245,7 +277,7 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                         family: game.family(),
                         onanswer: move |(exercise, outcome)| {
                             if game.answer(&exercise, outcome) {
-                                rest();
+                                finish();
                             } else {
                                 go(Screen::Playing(game.next_exercise()));
                             }
@@ -294,6 +326,7 @@ fn Main(offset_mins: i32, start: Players) -> Element {
         }
         div { class: if calm { "app calm" } else { "app" }, style: colours(favourite.as_deref()),
             hand::Inks {}
+            notebook::Wax {}
             {view}
         }
     }

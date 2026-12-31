@@ -13,7 +13,7 @@
   --cut-bottom: env(safe-area-inset-bottom, 0px);
   /* Room for a screen's rounded corners, for anything small near one. */
   --round: 5vmin;
-  --ledge: calc(10vmin + var(--cut-bottom));
+  --ledge: calc(16vmin + var(--cut-bottom));
 }
 * {
   box-sizing: border-box;

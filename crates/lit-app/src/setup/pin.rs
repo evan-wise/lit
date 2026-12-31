@@ -7,13 +7,37 @@ use crate::{
     art::{HomeButton, Icon, Sign},
     letter_shape::{LetterShape, Lettering},
     people::GrownUpPeople,
+    platform::{Sound, play, wait},
 };
+
+/// Whether what was typed was right, while that is being shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mark {
+    Right,
+    Wrong,
+}
+
+impl Mark {
+    fn class(mark: Option<Self>) -> &'static str {
+        match mark {
+            Some(Self::Right) => "right",
+            Some(Self::Wrong) => "wrong",
+            None => "",
+        }
+    }
+}
+
+/// How long a mark is seen, in milliseconds (`notebook.css`). Typing again ends a
+/// wrong one early.
+const RIGHT_MS: u32 = 750;
+const WRONG_MS: u32 = 900;
 
 /// Choosing a PIN, typed twice in case of a slip.
 #[component]
 pub fn NewPin(onback: Option<Callback>, onpin: EventHandler<String>) -> Element {
     let mut first = use_signal(|| None::<String>);
     let mut differed = use_signal(|| false);
+    let mut mark = use_signal(|| None::<Mark>);
     let again = first.read().is_some();
     rsx! {
         div { class: "adult split",
@@ -34,11 +58,18 @@ pub fn NewPin(onback: Option<Callback>, onpin: EventHandler<String>) -> Element 
             }
             Keypad {
                 length: PIN_LENGTH,
+                mark,
                 onfull: move |typed: String| {
                     match first.take() {
-                        None => first.set(Some(typed)),
+                        None => {
+                            mark.set(None);
+                            first.set(Some(typed));
+                        }
                         Some(chosen) if chosen == typed => onpin(typed),
-                        Some(_) => differed.set(true),
+                        Some(_) => {
+                            differed.set(true);
+                            mark.set(Some(Mark::Wrong));
+                        }
                     }
                 },
             }
@@ -58,6 +89,7 @@ pub fn Gate(
 ) -> Element {
     let mut tries = use_signal(|| 0_u64);
     let mut sum = use_signal(|| None::<(u16, u16)>);
+    let mut mark = use_signal(|| None::<Mark>);
     let mut new_sum = move || {
         sum.set(Some(forgotten_pin_sum(&mut fastrand::Rng::with_seed(
             seed + tries(),
@@ -68,10 +100,13 @@ pub fn Gate(
         None => family.pin.clone(),
     };
     rsx! {
-        div { class: "adult split",
-            div { class: "aside",
+        div { class: "adult split gate",
+            div { class: "aside {Mark::class(mark())}",
                 HomeButton { class: "home", onpress: onhome }
-                GrownUpPeople { people: family.grown_ups().to_vec() }
+                // A new key starts the movement again for another wrong try.
+                for n in [tries()] {
+                    div { key: "{n}", class: "faces", GrownUpPeople { people: family.grown_ups().to_vec() } }
+                }
                 if let Some((a, b)) = sum() {
                     h1 { Lettering { text: "What is {a} × {b}?" } }
                     p { "Answer this, then choose a new PIN. Nothing else is lost." }
@@ -89,11 +124,25 @@ pub fn Gate(
                     key: "{key}",
                     length: wanted.len(),
                     secret: sum().is_none(),
+                    mark,
                     onfull: move |typed: String| {
                         if typed == wanted {
-                            if sum().is_some() { onforgot(()) } else { onopen(()) }
+                            mark.set(Some(Mark::Right));
+                            play(Sound::Right);
+                            spawn(async move {
+                                wait(RIGHT_MS).await;
+                                if sum().is_some() { onforgot(()) } else { onopen(()) }
+                            });
                         } else {
                             tries += 1;
+                            mark.set(Some(Mark::Wrong));
+                            let this = tries();
+                            spawn(async move {
+                                wait(WRONG_MS).await;
+                                if tries() == this && mark() == Some(Mark::Wrong) {
+                                    mark.set(None);
+                                }
+                            });
                             if sum().is_some() {
                                 new_sum();
                             }
@@ -112,15 +161,27 @@ fn Keypad(
     /// Show spots instead of the numbers.
     #[props(default = true)]
     secret: bool,
+    /// What was typed last was this. It stays in the spots meanwhile.
+    mark: ReadSignal<Option<Mark>>,
     onfull: EventHandler<String>,
 ) -> Element {
     let mut typed = use_signal(String::new);
+    let mut before = use_signal(String::new);
+    // How many times it was full, so that each wrong try shakes afresh.
+    let mut fulls = use_signal(|| 0_u32);
     let mut press = move |digit: char| {
+        if mark() == Some(Mark::Right) {
+            return;
+        }
         typed.write().push(digit);
         if typed.read().len() >= length {
-            onfull(typed.take());
+            before.set(typed.take());
+            fulls += 1;
+            onfull(before());
         }
     };
+    let marked = mark().filter(|_| typed.read().is_empty());
+    let shown = if marked.is_some() { before() } else { typed() };
     rsx! {
         div {
             class: "keypad",
@@ -140,11 +201,13 @@ fn Keypad(
                 }
                 _ => {}
             },
-            div { class: "spots", role: "status", aria_label: "{typed.read().len()} of {length} numbers",
-                for i in 0..length {
-                    span { class: if i < typed.read().len() { "spot full" } else { "spot" },
-                        if let Some(digit) = typed.read().chars().nth(i).filter(|_| !secret) {
-                            LetterShape { text: digit }
+            for n in [fulls()] {
+                div { key: "{n}", class: "spots {Mark::class(marked)}", role: "status", aria_label: "{typed.read().len()} of {length} numbers",
+                    for i in 0..length {
+                        span { class: if i < shown.len() { "spot full" } else { "spot" }, style: "--i: {i}",
+                            if let Some(digit) = shown.chars().nth(i).filter(|_| !secret) {
+                                LetterShape { text: digit }
+                            }
                         }
                     }
                 }

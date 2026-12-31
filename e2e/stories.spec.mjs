@@ -15,9 +15,8 @@ test("a grown-up opens the stories, and the child reads one", async ({
   await app.button("Stories").waitFor();
   await app.shot("Home-stories");
   await app.button("Stories").click();
-  await app.button("The Big Red Bus").waitFor();
   await app.shot("Shelf");
-  await app.button("The Big Red Bus").click();
+  await app.openStory("The Big Red Bus");
 
   const heard = (clip) =>
     page.waitForResponse((r) => r.url().includes(`/${clip}.`));
@@ -57,7 +56,7 @@ test("stories open as a child learns, and stopping early costs nothing", async (
       p.cards.push([{ kind: "ReadWord", target }, card]);
   });
   await app.button("Stories").click();
-  await app.button("The Big Red Bus").click();
+  await app.openStory("The Big Red Bus");
   await page.locator('[data-page="1"]').waitFor();
   await app.button("Next").click();
   await page.locator('[data-page="2"]').waitFor();
@@ -66,13 +65,22 @@ test("stories open as a child learns, and stopping early costs nothing", async (
   await expect(app.button("Stories")).toBeVisible();
 });
 
-for (const title of [
-  "Wiz in a Mug",
-  "Wiz Can Not Nap",
-  "The Bug on the Rug",
-  "The Red Van",
-  "The Duck and the Sock",
-  "The Ship and the Fish",
+for (const [title, pages] of [
+  ["The Mat", 5],
+  ["Wiz in a Tin", 5],
+  ["The Fan", 5],
+  ["Wiz Has a Map", 6],
+  ["Wiz on Top", 6],
+  ["Wiz Can Dig", 6],
+  ["The Hat on the Log", 6],
+  ["Wiz in a Mug", 6],
+  ["Wiz Can Not Nap", 6],
+  ["The Bug on the Rug", 6],
+  ["The Red Van", 6],
+  ["The Duck and the Sock", 6],
+  ["The Ship and the Fish", 6],
+  ["Wiz in the Hat Shop", 6],
+  ["Wiz and the Moth", 6],
 ])
   test(`${title} can be read to the end`, async ({ app, page }) => {
     await app.setUp();
@@ -81,8 +89,8 @@ for (const title of [
       () => page.getByLabel("Open every story now").check(),
     );
     await app.button("Stories").click();
-    await app.button(title).click();
-    for (let n = 1; n <= 6; n++) {
+    await app.openStory(title);
+    for (let n = 1; n <= pages; n++) {
       await page.locator(`[data-page="${n}"]`).waitFor();
       await app.shot(`${title.replaceAll(" ", "")}-${n}`);
       await app.button("Next").click();

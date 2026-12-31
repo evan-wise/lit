@@ -90,7 +90,7 @@ async function everyoneIsThere(app, playing, waiting, door) {
     await page.setViewportSize({ width, height });
     await expect(turn(page)).toHaveAccessibleName(playing);
     await expect(
-      page.locator(".whose-turn").getByRole("img", { name: playing }),
+      page.locator(".name-sign").getByRole("img", { name: playing }),
     ).toBeInViewport({ ratio: 1 });
     const front = await turn(page).locator(".person").boundingBox();
     await expect(page.locator(".waiting")).toHaveCount(waiting.length);
@@ -164,6 +164,7 @@ test("what was saved for one child stays theirs", async ({ app, page }) => {
   expect((await saved(page))["lit-progress"]).toBe(before["lit-progress"]);
 
   await visit(app);
+  await app.open("Progress");
   await expect(page.getByText(/^1 answers so far/)).toBeVisible();
   await add(app, "Bo");
   const after = await saved(page);
@@ -204,6 +205,7 @@ test("children take turns, each with their own colour and progress", async ({
   await answer(app);
   await visit(app);
   await add(app, "Bo");
+  await app.open("Progress");
   await expect(page.getByText("This is Bo's progress.")).toBeVisible();
   await expect(page.getByText(/^0 answers so far/)).toBeVisible();
   await app.button("Home").click();

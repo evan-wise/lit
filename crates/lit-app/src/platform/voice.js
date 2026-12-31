@@ -38,7 +38,24 @@ const voice = (folder) => {
   const hush = () => {
     turn++;
     playing?.pause();
+    window.litDevice?.hush();
+    window.speechSynthesis?.cancel();
   };
+  /** Says something in the device's own voice, for what has no clip. Only with a voice
+   *  that is on the device, as names go nowhere else. Returns whether it could. */
+  const aloud = (text) => {
+    if (window.litDevice) return window.litDevice.say(text);
+    const voices = window.speechSynthesis?.getVoices() ?? [];
+    const own = voices.find((v) => v.localService && v.lang.startsWith("en"));
+    if (!own) return false;
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.voice = own;
+    speech.rate = 0.85;
+    window.speechSynthesis.speak(speech);
+    return true;
+  };
+  // Some browsers only start to look for voices once asked.
+  window.speechSynthesis?.getVoices();
   /** Plays sounds one after another, stopping anything already playing. */
   const play = async (sounds) => {
     hush();
@@ -199,6 +216,14 @@ const voice = (folder) => {
   return {
     hush,
     say: (names) => play(names.map(find)),
+    async name(clip, text, letters) {
+      hush();
+      const now = turn;
+      await ready;
+      if (turn !== now) return;
+      if (mine.has(clip)) play([find(clip)]);
+      else if (!aloud(text)) play(letters.map(find));
+    },
     builtIn: (name) => play([() => builtIn(name)]),
     marks: async (names) =>
       Object.fromEntries(

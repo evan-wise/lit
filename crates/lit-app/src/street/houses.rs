@@ -1,8 +1,14 @@
 //! The drawings on the street: books for houses, their windows, and the sky.
 
 use dioxus::prelude::*;
-use lit_core::{letters::LETTERS, voice::Line};
+use lit_core::{
+    progress::Window as Taught, sittings::TimeOfDay, skill::Kind, surprises::Place, voice::Line,
+};
 
+use super::{
+    land::{Behind, Ground},
+    visitors::{Spot as Perch, Visit, Visitor},
+};
 use crate::{
     art::{Critter, Mood, Wiz},
     hand::{Print, cut},
@@ -65,12 +71,22 @@ pub struct Plan {
     door: f32,
     /// The house Wiz stands on, with his folds and their height.
     wiz: (usize, u8, f32),
-    /// The house the cat sits on, and where the sun is.
-    cat: usize,
-    sun: (f32, f32),
+    /// Where the sun is in the morning, at noon and in the evening. The moon goes where
+    /// it was at noon.
+    sun: [(f32, f32); 3],
+    /// Where somebody can stand in front of the houses, away from the family.
+    front: (f32, f32),
 }
 
-/// Each plan has 26 windows, one for each letter. The second house has the door.
+/// A window as the child sees it.
+#[derive(Clone, PartialEq)]
+pub struct Pane {
+    pub taught: Taught,
+    /// If it is known, its place among those that are. They light up in turn.
+    pub lit: Option<usize>,
+}
+
+/// Each plan has 26 windows, as many as every place has to show. The second house has the door.
 pub static PLANS: [Plan; 2] = [
     Plan {
         class: "wide",
@@ -84,8 +100,8 @@ pub static PLANS: [Plan; 2] = [
         ],
         door: 190.0,
         wiz: (2, 4, 34.0),
-        cat: 0,
-        sun: (1085.0, 70.0),
+        sun: [(292.0, 95.0), (690.0, 60.0), (912.0, 170.0)],
+        front: (690.0, 800.0),
     },
     Plan {
         class: "tall",
@@ -97,8 +113,8 @@ pub static PLANS: [Plan; 2] = [
         ],
         door: 240.0,
         wiz: (0, 6, 46.0),
-        cat: 1,
-        sun: (420.0, 175.0),
+        sun: [(318.0, 560.0), (420.0, 150.0), (640.0, 225.0)],
+        front: (560.0, 1375.0),
     },
 ];
 
@@ -137,15 +153,24 @@ fn Spot(
 #[component]
 pub fn Scenery(
     plan: &'static Plan,
-    known: Vec<char>,
+    place: Place,
+    panes: Vec<Pane>,
+    visits: Vec<Visit>,
     open: bool,
-    night: bool,
+    time: TimeOfDay,
     onpress: EventHandler<()>,
     /// Missing while no story can be read.
     onstories: Option<EventHandler<()>>,
 ) -> Element {
     let (width, height) = plan.size;
-    let sky = if night { "moon" } else { "sun" };
+    let night = time == TimeOfDay::Night;
+    let (sky, sun) = match time {
+        TimeOfDay::Morning => ("sun", plan.sun[0]),
+        TimeOfDay::Noon => ("sun", plan.sun[1]),
+        TimeOfDay::Evening => ("sun", plan.sun[2]),
+        TimeOfDay::Night => ("moon", plan.sun[1]),
+    };
+    let in_front = visits.iter().filter(|v| v.spot == Perch::Front).cloned();
     rsx! {
         svg {
             class: plan.class,
@@ -154,16 +179,21 @@ pub fn Scenery(
             if night {
                 Stars { width }
             }
-            g { transform: "translate({plan.sun.0} {plan.sun.1})",
+            g { transform: "translate({sun.0} {sun.1})",
                 Neighbour { word: sky, size: 170.0, poke: "spin", open }
             }
             // In front of the sun, as clouds are.
             if !night {
                 Clouds { width, open }
             }
-            rect { x: -3000, y: plan.ground, width: 8000, height: 900, fill: "url(#ink-ff5a36)" }
-            rect { x: -3000, y: plan.ground, width: 8000, height: 30, fill: "#ff8a5c" }
-            Houses { plan, known, open, night, onpress, onstories }
+            Behind { place, width, ground: plan.ground }
+            Ground { place, ground: plan.ground }
+            Houses { plan, panes, visits: visits.clone(), open, night, onpress, onstories }
+            for visit in in_front {
+                g { key: "{visit.n}", transform: "translate({plan.front.0} {plan.front.1})",
+                    Visitor { visit, size: 128.0, open }
+                }
+            }
         }
     }
 }
@@ -171,7 +201,7 @@ pub fn Scenery(
 /// An animal, or the sun, that lives on the street. It stands on 0,0 and says its
 /// name when pressed, for no reason but fun.
 #[component]
-fn Neighbour(word: &'static str, size: f32, poke: &'static str, open: bool) -> Element {
+pub fn Neighbour(word: &'static str, size: f32, poke: &'static str, open: bool) -> Element {
     let drawn = rsx! {
         Critter { word, size }
     };
@@ -256,12 +286,22 @@ fn Stars(width: f32) -> Element {
 #[component]
 fn Houses(
     plan: &'static Plan,
-    known: Vec<char>,
+    panes: Vec<Pane>,
+    visits: Vec<Visit>,
     open: bool,
     night: bool,
     onpress: EventHandler<()>,
     onstories: Option<EventHandler<()>>,
 ) -> Element {
+    // Roofs with nobody standing on them already.
+    let roofs: Vec<usize> = (0..plan.houses.len())
+        .filter(|i| *i != plan.wiz.0)
+        .collect();
+    let on_roof = |house: usize| {
+        let here = |v: &&Visit| matches!(v.spot, Perch::Roof(n) if roofs[usize::from(n) % roofs.len()] == house);
+        visits.iter().find(here).cloned()
+    };
+    let callers: Vec<_> = (0..plan.houses.len()).map(on_roof).collect();
     let gap = 26.0;
     let total: f32 = plan.houses.iter().map(|h| h.width + gap).sum::<f32>() - gap + DEPTH;
     let mut x = (plan.size.0 - total) / 2.0;
@@ -287,9 +327,9 @@ fn Houses(
             g { class: h.paint, transform: "translate({x} {plan.ground})",
               g { transform: "skewX({-h.lean})",
                 // Behind the roof, so that only the head shows.
-                if i == plan.cat {
-                    g { transform: "translate({h.width * 0.62} {-h.height - LIFT - 34.0})",
-                        Neighbour { word: "cat", size: 118.0, poke: "hop", open }
+                if let Some(visit) = callers[i].clone() {
+                    g { key: "{visit.n}", transform: "translate({h.width * 0.62} {-h.height - LIFT - 34.0})",
+                        Visitor { visit, size: 118.0, open }
                     }
                 }
                 Book { width: h.width, height: h.height, seed: i as u8 }
@@ -298,8 +338,7 @@ fn Houses(
                         x: HINGE + (h.width - HINGE) / f32::from(h.cols) * (f32::from(n % h.cols) + 0.5),
                         y: 84.0 - h.height + f32::from(n / h.cols) * h.pitch,
                         size: ((h.width - HINGE) / f32::from(h.cols) * 0.68).min(h.pitch - 32.0).min(70.0),
-                        letter: LETTERS[first + usize::from(n)].ch,
-                        lit: known.iter().position(|&c| c == LETTERS[first + usize::from(n)].ch),
+                        pane: panes[first + usize::from(n)].clone(),
                         open,
                         night,
                     }
@@ -354,14 +393,32 @@ fn Window(
     x: f32,
     y: f32,
     size: f32,
-    letter: char,
-    /// For a letter the child knows, its place among those. They light up in turn.
-    lit: Option<usize>,
+    pane: Pane,
     /// Whether it answers when pressed. Not while Wiz is resting.
     open: bool,
     night: bool,
 ) -> Element {
     let mut peeps = use_signal(|| 0_u32);
+    let Pane { taught, lit } = pane;
+    let target = taught.skill.target.clone();
+    let (label, shown, said) = match taught.skill.kind {
+        Kind::ReadWord => (
+            format!("Word {target}"),
+            None,
+            vec![Line::Word(target.clone())],
+        ),
+        Kind::FindCapital => (
+            format!("Big {target}"),
+            Some(target.to_uppercase()),
+            vec![Line::Name(target.clone())],
+        ),
+        _ => (
+            format!("Letter {target}"),
+            Some(target.clone()),
+            vec![Line::Name(target.clone()), Line::Sound(target.clone())],
+        ),
+    };
+    let crooked = f32::from(taught.skill.letter() as u8 % 5) - 2.0;
     let half = size / 2.0;
     let fill = match (lit.is_some(), night) {
         (false, _) => "var(--ink)",
@@ -384,21 +441,25 @@ fn Window(
         path { style: "stroke: #4a3fa0", stroke_width: "5", d: "M0 {-size * 0.52}V{half - 6.0}M{6.0 - half} {size * 0.06}H{half - 6.0}" }
     };
     let letter_in_it = rsx! {
-        svg { x: -half, y: -half * 0.98, width: size, height: size * 1.02, overflow: "visible",
-            LetterShape { text: letter }
+        if let Some(text) = shown {
+            svg { x: -half, y: -half * 0.98, width: size, height: size * 1.02, overflow: "visible",
+                LetterShape { text }
+            }
+        } else {
+            svg { x: -half * 0.84, y: -half * 0.74, width: size * 0.84, height: size * 0.84, view_box: "-110 -110 220 220", stroke_width: 13,
+                r#use { href: "#pic-{target}", x: -110, y: -110, width: 220, height: 220 }
+            }
         }
     };
     rsx! {
         // Nobody hung them with a ruler.
-        g { transform: "translate({x} {y}) rotate({f32::from(letter as u8 % 5) - 2.0})",
+        g { transform: "translate({x} {y}) rotate({crooked})",
             if let Some(order) = lit.filter(|_| open) {
-                // A letter the child knows says its name and sound.
+                // What the child knows says itself.
                 Spot {
-                    label: "Letter {letter}",
+                    label,
                     wiggle: "windows",
-                    onpress: move |()| {
-                        say([Line::Name(letter.into()), Line::Sound(letter.into())]);
-                    },
+                    onpress: move |()| say(said.clone()),
                     // Dark until its turn to light up.
                     path { stroke_width: "9", fill: "var(--ink)", d: "{shape}" }
                     g { class: "lights", style: "animation-delay: {150 + 45 * order}ms",

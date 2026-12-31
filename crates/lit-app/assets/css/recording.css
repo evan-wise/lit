@@ -119,11 +119,16 @@
 }
 @media (orientation: landscape) {
   .recorder {
-    grid: 100% / minmax(0, 1fr) minmax(240px, 34vw);
+    grid: 100% / minmax(240px, 34vw) minmax(0, 1fr);
+  }
+  /* On the right, as the way out is in the top right corner. */
+  .script {
+    grid-area: 1 / 2;
   }
   .controls {
+    grid-area: 1 / 1;
     border-top: 0;
-    border-left: var(--line) solid var(--ink);
+    border-right: var(--line) solid var(--ink);
     grid: repeat(2, minmax(0, 1fr)) minmax(0, 2fr) / repeat(6, minmax(0, 1fr));
   }
   .controls .white {

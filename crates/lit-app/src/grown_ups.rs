@@ -1,4 +1,4 @@
-//! The grown-ups' page: a notebook, with a tab for each subject.
+//! The grown-ups' page: a notebook, with a page for each subject.
 
 use dioxus::prelude::*;
 use lit_core::{
@@ -12,7 +12,7 @@ use lit_core::{
 use crate::{
     art::{Sign, Track},
     game::Game,
-    notebook::{Notebook, Tab},
+    notebook::{Notebook, Page},
     people::{GrownUpPeople, Person},
     platform::{Sound, play},
     recording,
@@ -43,18 +43,46 @@ enum Section {
     Time,
 }
 
-const SECTIONS: [(Section, Tab); 7] = [
-    section(Section::Progress, "Progress", "Progress"),
-    section(Section::Stories, "Stories", "Stories"),
-    section(Section::Aloud, "Saying it aloud", "Aloud"),
-    section(Section::Sounds, "Sounds and movement", "Sounds"),
-    section(Section::Voice, "Wiz's voice", "Voice"),
-    section(Section::Family, "Your family", "Family"),
-    section(Section::Time, "Time limits", "Time"),
+const SECTIONS: [(Section, Page); 7] = [
+    section(
+        Section::Progress,
+        "Progress",
+        "What is going well, and where to start",
+    ),
+    section(
+        Section::Stories,
+        "Stories",
+        "Which can be read alone so far",
+    ),
+    section(
+        Section::Aloud,
+        "Saying it aloud",
+        "Questions you listen to together",
+    ),
+    section(
+        Section::Sounds,
+        "Sounds and movement",
+        "Turn them down for a calmer time",
+    ),
+    section(
+        Section::Voice,
+        "Wiz's voice",
+        "Record yours in place of his",
+    ),
+    section(
+        Section::Family,
+        "Your family",
+        "Names, pictures, colors and the PIN",
+    ),
+    section(
+        Section::Time,
+        "Time limits",
+        "How long, how often, and starting over",
+    ),
 ];
 
-const fn section(section: Section, title: &'static str, short: &'static str) -> (Section, Tab) {
-    (section, Tab { title, short })
+const fn section(section: Section, title: &'static str, about: &'static str) -> (Section, Page) {
+    (section, Page { title, about })
 }
 
 /// This page is always about the child whose turn it is.
@@ -68,15 +96,15 @@ pub fn GrownUps(
     onreview: EventHandler<()>,
     onadd: EventHandler<()>,
 ) -> Element {
-    let at = use_signal(|| 0_usize);
+    let at = use_signal(|| None::<usize>);
     rsx! {
         Notebook {
-            tabs: SECTIONS.map(|(_, tab)| tab).to_vec(),
+            title: "For grown-ups",
+            pages: SECTIONS.map(|(_, page)| page).to_vec(),
             at,
             sign: Sign::Home,
             leave: "Home",
             onleave: onhome,
-            cover: true,
             onturn: move |()| {
                 if !game.progress(|p| p.calm) {
                     play(Sound::Page);
@@ -85,14 +113,15 @@ pub fn GrownUps(
             top: rsx! {
                 Photos { game }
             },
-            match SECTIONS[at()].0 {
-                Section::Progress => rsx! { Stages { game } },
-                Section::Stories => rsx! { Stories { game } },
-                Section::Aloud => rsx! { Aloud { game } },
-                Section::Sounds => rsx! { Sounds { game } },
-                Section::Voice => rsx! { recording::About { onrecord, onreview } },
-                Section::Family => rsx! { YourFamily { game, onchange, onadd } },
-                Section::Time => rsx! { Time { game } },
+            match at().map(|i| SECTIONS[i].0) {
+                Some(Section::Progress) => rsx! { Stages { game } },
+                Some(Section::Stories) => rsx! { Stories { game } },
+                Some(Section::Aloud) => rsx! { Aloud { game } },
+                Some(Section::Sounds) => rsx! { Sounds { game } },
+                Some(Section::Voice) => rsx! { recording::About { onrecord, onreview } },
+                Some(Section::Family) => rsx! { YourFamily { game, onchange, onadd } },
+                Some(Section::Time) => rsx! { Time { game } },
+                None => rsx! {},
             }
         }
     }

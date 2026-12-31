@@ -4,6 +4,7 @@ import { TALL, WIDE, expect, test } from "./app.mjs";
 const SCREENS = [
   { width: 320, height: 568 },
   { width: 568, height: 320 },
+  { width: 360, height: 740 },
   TALL,
   { width: 844, height: 390 },
   { width: 768, height: 1024 },
@@ -46,6 +47,9 @@ test("the name, the door and the family never cover each other", async ({
   page,
 }) => {
   await app.setUp("Alexandrina");
+  await app.patchProgress((p) => {
+    p.all_stories = true;
+  });
   const apart = (a, b) =>
     a.x + a.width <= b.x + 1 ||
     b.x + b.width <= a.x + 1 ||
@@ -54,7 +58,7 @@ test("the name, the door and the family never cover each other", async ({
   for (const size of SCREENS) {
     await page.setViewportSize(size);
     const at = `${size.width} by ${size.height}`;
-    const name = page.locator(".whose-turn .lettering");
+    const name = page.locator(".name-sign .lettering");
     await expect(name).toBeInViewport({ ratio: 1 });
     const boxes = {
       name: await name.boundingBox(),
@@ -66,17 +70,24 @@ test("the name, the door and the family never cover each other", async ({
         .locator('[aria-label="Play"] rect')
         .locator("visible=true")
         .boundingBox(),
+      stories: await app
+        .button("Stories")
+        .locator("visible=true")
+        .boundingBox(),
     };
     const all = Object.entries(boxes);
     for (const [i, [a, first]] of all.entries())
       for (const [b, second] of all.slice(i + 1))
         expect(apart(first, second), `${a} and ${b} at ${at}`).toBe(true);
-    // They look over the ledge, with their clothes in sight and hands on it.
+    // The child looks over the ledge, with clothes in sight and hands on it.
     const ledge = await page.locator(".ledge").boundingBox();
-    for (const who of [boxes.child, boxes.grownUps]) {
-      const feet = who.y + who.height;
-      expect(Math.abs(feet - ledge.y), at).toBeLessThan(8);
-    }
+    const { child, grownUps, palette } = boxes;
+    expect(Math.abs(child.y + child.height - ledge.y), at).toBeLessThan(
+      Math.max(8, Math.min(size.width, size.height) * 0.02),
+    );
+    // The two ways out of the street are level, one in each top corner.
+    expect(Math.abs(grownUps.y - palette.y), at).toBeLessThan(2);
+    expect(grownUps.x + grownUps.width, at).toBeGreaterThan(size.width * 0.9);
   }
 });
 

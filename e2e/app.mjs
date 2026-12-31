@@ -98,6 +98,9 @@ const progress = (name) => ({
   history: [],
   trial: 0,
   today: { day: 0, sessions: 0, done: 0, rest_until: 0, length: 0 },
+  place: 0,
+  found: 0,
+  outfit: { hat: null, glasses: null },
 });
 
 export class App {
@@ -206,16 +209,26 @@ export class App {
   async grownUps(...what) {
     await this.button("Grown-ups").click();
     await this.type(PIN);
+    await this.page.getByRole("region").waitFor();
     for (const act of what) await act();
     await this.button("Home").click();
   }
 
+  /** From the shelf, which opens at the newest, finds a story and starts it. */
+  async openStory(title) {
+    await this.page.locator(".shelf").waitFor();
+    while (!(await this.button(title).count()))
+      await this.button("Stories before").click();
+    await this.button(title).click();
+  }
+
   /** Turns to a page of the grown-ups' notebook. */
   async open(title) {
-    await this.page.getByRole("tab", { name: title, exact: true }).click();
-    await this.page
-      .getByRole("tabpanel", { name: title, exact: true })
-      .waitFor();
+    // From the contents, which are a page of their own.
+    const contents = this.button("All pages");
+    if (await contents.count()) await contents.click();
+    await this.button(title).click();
+    await this.page.getByRole("region", { name: title, exact: true }).waitFor();
   }
 
   // Things to do in `grownUps`.
@@ -329,7 +342,8 @@ export class App {
     return kind;
   }
 
-  /** Plays one sitting to its end, taking turns with `hows`. Returns the kinds asked. */
+  /** Plays one sitting to its end, taking turns with `hows`, and looks at whatever has
+   *  turned up. Returns the kinds asked. */
   async sitting(hows = ["right"], pen) {
     const kinds = [];
     await this.button("Play").click();
@@ -339,7 +353,9 @@ export class App {
     await next.waitFor();
     while (await next.count()) {
       kinds.push(await this.answer(hows[kinds.length % hows.length], pen));
-      await next.or(home).first().waitFor();
+      const found = this.page.locator("[data-found]");
+      await next.or(home).or(found).first().waitFor();
+      if (await found.count()) await this.button("Next").click();
     }
     await home.waitFor();
     return kinds;
@@ -364,9 +380,9 @@ export class App {
   }
 
   /** Draws a letter neatly with the mouse. */
-  async draw(letter) {
+  async draw(letter, on = "#draw") {
     const { mouse } = this.page;
-    const box = await this.page.locator("#draw").boundingBox();
+    const box = await this.page.locator(on).boundingBox();
     const at = ([x, y]) => [box.x + 60 + x * 1.6, box.y + 40 + y * 1.6];
     for (const line of await this.#points(letter)) {
       await mouse.move(...at(line[0]));

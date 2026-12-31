@@ -15,6 +15,10 @@ pub fn Colours(
     chosen: Option<String>,
     onpick: EventHandler<String>,
     ondone: EventHandler<()>,
+    /// Whether there is anything to dress Wiz up in.
+    dresses: bool,
+    ondress: EventHandler<()>,
+    onpaint: EventHandler<()>,
     /// Leaves a first choice for another time, when somebody else wants to play.
     onleave: Option<EventHandler<()>>,
 ) -> Element {
@@ -30,14 +34,15 @@ pub fn Colours(
     } else {
         Mood::Happy
     };
-    let onward = if first { Sign::Go } else { Sign::Home };
     rsx! {
         div { class: "child desk",
             Strip { folds: 4, mood, onhear: move |()| ask(),
-                if chosen.is_some() {
+                if chosen.is_some() && first {
                     button { class: "small big", aria_label: "Done", onclick: move |_| ondone(()),
-                        Icon { sign: onward }
+                        Icon { sign: Sign::Go }
                     }
+                } else if chosen.is_some() {
+                    HomeButton { class: "small", onpress: ondone }
                 } else if let Some(leave) = onleave {
                     HomeButton { class: "small", onpress: leave }
                 }
@@ -58,6 +63,19 @@ pub fn Colours(
                             },
                             if chosen.as_deref() == Some(hex) {
                                 Icon { sign: Sign::Tick }
+                            }
+                        }
+                    }
+                }
+                // More to do with colours, for whoever comes back here.
+                if !first {
+                    div { class: "bar",
+                        button { class: "block white", "data-wiggle": "paints", aria_label: "Paint a picture", onclick: move |_| onpaint(()),
+                            Icon { sign: Sign::Brush }
+                        }
+                        if dresses {
+                            button { class: "block white", "data-wiggle": "paints", aria_label: "Dress up Wiz", onclick: move |_| ondress(()),
+                                Icon { sign: Sign::Hat }
                             }
                         }
                     }

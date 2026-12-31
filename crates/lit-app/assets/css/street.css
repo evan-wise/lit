@@ -1,6 +1,17 @@
 /* The street */
 .street {
-  padding: calc(9vmin + var(--cut-top)) 0 calc(var(--ledge) + 3vmin);
+  padding: calc(9vmin + var(--cut-top)) 0 calc(var(--ledge) + 1vmin);
+}
+/* Upright, the houses would reach down to the heads, which would cover the book. */
+@media (orientation: portrait) {
+  .street {
+    padding-bottom: calc(var(--ledge) + 17vmin);
+  }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 3 / 5) {
+  .street {
+    padding-bottom: calc(var(--ledge) + 25vmin);
+  }
 }
 .street svg {
   stroke-width: 11;
@@ -139,9 +150,6 @@ g:nth-child(even) > .cloud {
 .night {
   --sky: #2417a3;
 }
-.night .note {
-  color: #fff;
-}
 .child .corner {
   position: absolute;
   z-index: 2;
@@ -152,29 +160,72 @@ g:nth-child(even) > .cloud {
   width: 19vmin;
   height: 19vmin;
 }
-/* Whose turn it is, clear of the camera and of the palette in the corner. */
+/* How long to rest, for a grown-up, between the palette and the cloud. */
 .whose-turn {
   position: absolute;
   z-index: 2;
-  top: calc(2vmin + var(--cut-top));
+  top: calc(var(--round) + var(--cut-top));
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: calc(100vw - 54vmin);
-  font-size: 7vmin;
+  max-width: calc(100vw - 66vmin);
   pointer-events: none;
 }
-.whose-turn .lettering {
-  flex-wrap: nowrap;
-  justify-content: center;
-}
-.whose-turn .lettering > span {
-  min-width: 0;
-}
 .whose-turn .note {
+  color: var(--ink);
+  background: var(--page);
+  border: calc(var(--line) * 0.6) solid var(--ink);
+  border-radius: 0.8rem;
+  padding: 0.2rem 0.7rem;
   font-weight: 700;
   text-align: center;
 }
+.corner.signpost {
+  right: calc(var(--round) + var(--cut-right));
+  bottom: calc(var(--ledge) + 1vmin);
+  width: 17vmin;
+  height: 17vmin;
+}
+/* The time of day where Wiz lives. */
+.morning {
+  background: linear-gradient(
+    var(--sky) 30%,
+    color-mix(in srgb, var(--sky) 55%, #fff)
+  );
+}
+.evening {
+  background: linear-gradient(
+    var(--sky) 8%,
+    color-mix(in srgb, var(--sky) 30%, #ff7d5f) 80%
+  );
+}
+/* Whoever drops by comes up from behind the roof, or out of the ground. */
+.visitor {
+  animation: visit 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.visitor.leaving {
+  animation: visit 0.5s cubic-bezier(0.6, 0, 0.8, 0.4) reverse forwards;
+}
+@keyframes visit {
+  from {
+    transform: translateY(130px) scale(0.6);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+}
+.sailing {
+  animation: sailing 70s linear infinite alternate;
+}
+@keyframes sailing {
+  from {
+    transform: translateX(-300px);
+  }
+  to {
+    transform: translateX(300px);
+  }
+}
 .desk {
-  padding: var(--cut-top) 0 0 var(--cut-left);
+  padding: var(--cut-top) var(--cut-right) 0 var(--cut-left);
 }

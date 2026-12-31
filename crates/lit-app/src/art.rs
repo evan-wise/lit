@@ -1,6 +1,7 @@
 //! The drawn parts shared by every screen: pictures, signs and Wiz.
 
 use dioxus::prelude::*;
+use lit_core::surprises::{Garment, Glasses, Hat, Outfit};
 
 use std::sync::LazyLock;
 
@@ -15,6 +16,7 @@ static DRAWINGS: LazyLock<String> = LazyLock::new(|| {
         inked(include_str!("../assets/icons.svg")).as_str(),
         include_str!("../assets/people.svg"),
         inked(include_str!("../assets/props.svg")).as_str(),
+        inked(include_str!("../assets/hats.svg")).as_str(),
     ]
     .concat()
 });
@@ -115,13 +117,17 @@ pub fn Critter(word: &'static str, size: f32) -> Element {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sign {
     Back,
+    Brush,
     Ear,
     Go,
+    Hat,
     Home,
     Later,
     Mic,
+    Paper,
     Palette,
     Rubber,
+    Signpost,
     Stop,
     Tick,
 }
@@ -130,13 +136,17 @@ impl Sign {
     fn id(self) -> &'static str {
         match self {
             Self::Back => "icon-back",
+            Self::Brush => "icon-brush",
             Self::Ear => "icon-ear",
             Self::Go => "icon-go",
+            Self::Hat => "icon-hat",
             Self::Home => "icon-home",
             Self::Later => "icon-later",
             Self::Mic => "icon-mic",
+            Self::Paper => "icon-paper",
             Self::Palette => "icon-palette",
             Self::Rubber => "icon-rubber",
+            Self::Signpost => "icon-signpost",
             Self::Stop => "icon-stop",
             Self::Tick => "icon-tick",
         }
@@ -198,7 +208,8 @@ const HEAD: f32 = 76.0;
 
 /// Wiz, a ribbon bookmark folded like a concertina. He starts at 0,0 and hangs
 /// down, or stands up if `up`. `before` more folds come ahead of 0,0, to reach
-/// past a phone's camera. Goes inside an SVG.
+/// past a phone's camera. Goes inside an SVG. He wears what the child has put on him,
+/// or `wearing` instead.
 #[component]
 pub fn Wiz(
     folds: u8,
@@ -206,7 +217,10 @@ pub fn Wiz(
     mood: Mood,
     #[props(default)] up: bool,
     #[props(default)] before: u8,
+    wearing: Option<Outfit>,
 ) -> Element {
+    let his_own = try_use_context::<Memo<Outfit>>();
+    let outfit = wearing.or_else(|| his_own.map(|o| o())).unwrap_or_default();
     let dir = if up { -1.0 } else { 1.0 };
     let (folds, before) = (i16::from(folds), i16::from(before));
     let at = |i: i16| {
@@ -242,7 +256,7 @@ pub fn Wiz(
             }
             g { class: "head",
                 g { transform: "translate({x} {y}) scale(1.15)",
-                    g { class: "face", Face { mood } }
+                    g { class: "face", Face { mood, outfit } }
                     if mood == Mood::Asleep {
                         for i in 0..3_u8 {
                             path { class: "snore", style: "animation-delay: {f32::from(i) * 1.3}s", d: "M70 -84h26l-26 30h26" }
@@ -254,10 +268,99 @@ pub fn Wiz(
     }
 }
 
+/// The shape of one glass, about 0,0.
+fn lens(glasses: Glasses) -> String {
+    let around = |points: u8, far: fn(u8) -> f32| -> String {
+        (0..points)
+            .map(|i| {
+                let turn = (f32::from(i) / f32::from(points) - 0.25) * std::f32::consts::TAU;
+                let far = far(i) * HEAD;
+                let step = if i == 0 { 'M' } else { 'L' };
+                format!("{step}{:.1} {:.1}", turn.cos() * far, turn.sin() * far)
+            })
+            .collect::<String>()
+            + "Z"
+    };
+    match glasses {
+        Glasses::Round => "M-29 0A29 29 0 1 0 29 0A29 29 0 1 0 -29 0Z".to_owned(),
+        Glasses::Star => around(10, |i| if i % 2 == 0 { 0.54 } else { 0.33 }),
+        Glasses::Heart => {
+            "M0 36Q-40 10 -36 -12Q-30 -36 -8 -28L0 -20L8 -28Q30 -36 36 -12Q40 10 0 36Z".to_owned()
+        }
+        Glasses::Square => "M-29 -27H29V27H-29Z".to_owned(),
+        Glasses::Flower => {
+            let petal = |i: u8| {
+                let turn = f32::from(i) / 6.0 * std::f32::consts::TAU;
+                let (x, y) = (turn.cos() * 28.0, turn.sin() * 28.0);
+                let to = if i == 0 { "M" } else { "A15 15 0 0 1 " };
+                format!("{to}{x:.1} {y:.1}")
+            };
+            (0..6).map(petal).collect::<String>() + "A15 15 0 0 1 28 0Z"
+        }
+    }
+}
+
+fn frame(glasses: Glasses) -> &'static str {
+    match glasses {
+        Glasses::Round => "var(--p1)",
+        Glasses::Star => "#ffd21f",
+        Glasses::Heart => "#ff7ab8",
+        Glasses::Square => "#7ed957",
+        Glasses::Flower => "#2cc4f2",
+    }
+}
+
+fn hat_id(hat: Hat) -> &'static str {
+    match hat {
+        Hat::Party => "hat-party",
+        Hat::Bobble => "hat-bobble",
+        Hat::Bow => "hat-bow",
+        Hat::Top => "hat-top",
+        Hat::Crown => "hat-crown",
+        Hat::Flower => "hat-flower",
+        Hat::Pirate => "hat-pirate",
+        Hat::Chef => "hat-chef",
+        Hat::Wizard => "hat-wizard",
+    }
+}
+
+/// Something for Wiz to wear, by itself.
+#[component]
+pub fn Worn(garment: Garment) -> Element {
+    match garment {
+        Garment::Hat(hat) => rsx! {
+            svg { class: "worn", view_box: "-110 -226 220 200", "aria-hidden": "true", pointer_events: "none",
+                r#use { href: "#{hat_id(hat)}" }
+            }
+        },
+        Garment::Glasses(glasses) => rsx! {
+            svg { class: "worn", view_box: "-88 -80 176 160", "aria-hidden": "true", pointer_events: "none",
+                path { fill: "none", d: "M-9 -8q9 -8 18 0" }
+                for side in [-0.46, 0.46] {
+                    Glass { glasses, side }
+                }
+            }
+        },
+    }
+}
+
+/// One glass with its frame, on this side of the nose.
+#[component]
+fn Glass(glasses: Glasses, side: f32, children: Element) -> Element {
+    let d = lens(glasses);
+    rsx! {
+        g { transform: "translate({side * HEAD} {-0.04 * HEAD})",
+            path { d: d.clone(), fill: "#fff", stroke_width: 23 }
+            path { d, fill: "#fff", style: "stroke: {frame(glasses)}", stroke_width: 10 }
+            {children}
+        }
+    }
+}
+
 /// A folded square of ribbon with one corner turned down, and round glasses. Brows
 /// and a mouth do the talking, as he has no arms: is he a bookmark or a worm?
 #[component]
-fn Face(mood: Mood) -> Element {
+fn Face(mood: Mood, outfit: Outfit) -> Element {
     let r = HEAD;
     let closed = matches!(mood, Mood::Joy | Mood::Asleep);
     // Happy eyes curve up, sleeping ones down.
@@ -322,9 +425,7 @@ fn Face(mood: Mood) -> Element {
         }
         path { fill: "none", d: "M{-0.12 * r} {-0.1 * r}q{0.12 * r} {-0.1 * r} {0.24 * r} 0" }
         for side in [-0.46, 0.46] {
-            g { transform: "translate({side * r} {-0.04 * r})",
-                circle { r: 0.38 * r, fill: "#fff", stroke_width: 23 }
-                circle { r: 0.38 * r, fill: "#fff", style: "stroke: var(--p1)", stroke_width: 10 }
+            Glass { glasses: outfit.glasses(), side,
                 if closed {
                     path { fill: "none", d: lid.clone() }
                 } else {
@@ -339,6 +440,9 @@ fn Face(mood: Mood) -> Element {
             g { transform: "translate({side * r} {(up - 0.68) * r})",
                 path { class: "brow", fill: "none", d: "M{-0.17 * r} 0q{0.17 * r} {-0.13 * r} {0.34 * r} 0" }
             }
+        }
+        if let Some(hat) = outfit.hat() {
+            g { class: "hat", r#use { href: "#{hat_id(hat)}" } }
         }
         path { d: mouth, fill: if open_mouth { "var(--ink)" } else { "none" } }
         if mood == Mood::Joy {
@@ -374,10 +478,24 @@ mod tests {
     }
 
     #[test]
+    fn everything_to_wear_is_drawn() {
+        let hats = include_str!("../assets/hats.svg");
+        for garment in lit_core::surprises::WARDROBE {
+            match garment {
+                Garment::Hat(hat) => assert!(hats.contains(&format!("\"{}\"", hat_id(hat)))),
+                Garment::Glasses(glasses) => assert!(lens(glasses).ends_with('Z')),
+            }
+        }
+    }
+
+    #[test]
     fn every_sign_is_drawn() {
         use Sign::*;
         let drawn = include_str!("../assets/icons.svg");
-        for sign in [Back, Ear, Go, Home, Later, Mic, Palette, Rubber, Stop, Tick] {
+        for sign in [
+            Back, Brush, Ear, Go, Hat, Home, Later, Mic, Paper, Palette, Rubber, Signpost, Stop,
+            Tick,
+        ] {
             assert!(drawn.contains(&format!("\"{}\"", sign.id())), "{sign:?}");
         }
     }

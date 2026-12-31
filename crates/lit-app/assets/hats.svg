@@ -1,0 +1,48 @@
+<!-- Hats for Wiz, drawn about the top of his head (`Face` in art.rs). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true"><defs>
+<g id="hat-party">
+  <path d="M-46-62L6-190L52-62Q2-42-46-62Z" fill="#ff7ab8"/>
+  <path d="M-30-104Q0-90 34-108M-12-142Q6-134 22-146" fill="none" stroke="#fff"/>
+  <circle cx="6" cy="-194" r="17" fill="#ffd21f"/></g>
+<g id="hat-bobble">
+  <circle cx="0" cy="-156" r="21" fill="#fff"/>
+  <path d="M-70-62Q-76-142 0-142Q76-142 70-62Z" fill="#f5333f"/>
+  <path d="M-34-132L-42-84M0-138V-84M34-132L42-84" fill="none" stroke-width="7"/>
+  <path d="M-80-86H80V-52H-80Z" fill="#fff"/>
+  <path d="M-48-82V-56M-16-82V-56M16-82V-56M48-82V-56" fill="none" stroke-width="7"/></g>
+<g id="hat-bow">
+  <path d="M0-82L-62-122Q-80-84-62-46Z" fill="#ff7ab8"/>
+  <path d="M0-82L62-122Q80-84 62-46Z" fill="#ff7ab8"/>
+  <path d="M-52-84H-26M52-84H26" fill="none" stroke-width="7"/>
+  <circle cx="0" cy="-82" r="18" fill="#f5333f"/></g>
+<g id="hat-top">
+  <path d="M-48-66L-54-168H54L48-66Z" fill="#8247f5"/>
+  <path d="M-50-96H50L48-68H-48Z" fill="#ffd21f"/>
+  <path d="M-88-70H88V-50H-88Z" fill="#8247f5"/></g>
+<g id="hat-crown">
+  <path d="M-64-52L-74-134L-36-100L0-152L36-100L74-134L64-52Z" fill="#ffd21f"/>
+  <circle cx="0" cy="-80" r="11" fill="#f5333f"/>
+  <circle cx="-38" cy="-76" r="8" fill="#2cc4f2"/>
+  <circle cx="38" cy="-76" r="8" fill="#2cc4f2"/></g>
+<g id="hat-flower">
+  <path d="M28-62Q-20-64-30-96Q14-104 28-62Z" fill="#17b26a"/>
+  <circle cx="44" cy="-118" r="21" fill="#fff"/>
+  <circle cx="74" cy="-96" r="21" fill="#fff"/>
+  <circle cx="64" cy="-62" r="21" fill="#fff"/>
+  <circle cx="26" cy="-62" r="21" fill="#fff"/>
+  <circle cx="14" cy="-96" r="21" fill="#fff"/>
+  <circle cx="44" cy="-86" r="20" fill="#ffd21f"/></g>
+<g id="hat-pirate">
+  <path d="M-100-56Q-92-108-54-118Q0-196 54-118Q92-108 100-56Q0-92-100-56Z" fill="#1a1150"/>
+  <circle cx="0" cy="-122" r="21" fill="#fff"/>
+  <path d="M-8-124h1M8-124h1" fill="none"/>
+  <path d="M-30-88L30-100M-30-100L30-88" fill="none" stroke="#fff"/></g>
+<g id="hat-chef">
+  <path d="M-54-60V-104Q-98-112-82-150Q-64-180-32-162Q0-196 32-162Q64-180 82-150Q98-112 54-104V-60Z" fill="#fff"/>
+  <path d="M-54-84Q0-72 54-84M-20-108V-126M20-108V-126" fill="none" stroke-width="7"/></g>
+<g id="hat-wizard">
+  <path d="M-54-60L22-214L56-60Z" fill="#2a6bff"/>
+  <path d="M4-140l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" fill="#ffd21f" stroke-width="5"/>
+  <path d="M26-94h1M-18-86h1" fill="none" stroke="#ffd21f"/>
+  <path d="M-98-58Q0-84 98-58Q0-34-98-58Z" fill="#2a6bff"/></g>
+</defs></svg>

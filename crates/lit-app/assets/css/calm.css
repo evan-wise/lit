@@ -4,8 +4,21 @@
     .cloud,
     .fan .mover,
     .splash,
+    .train,
+    .wheeling,
+    .smoke,
+    .drawings path,
     .star,
     .lights,
+    .visitor,
+    .sailing,
+    .dancers > span,
+    .dancers .arm,
+    .parade > span,
+    .toy-box,
+    .afloat,
+    .name-sign .one,
+    .name-sign .typed,
     .snore,
     .one,
     .alive *,
@@ -17,7 +30,7 @@
   ) {
   animation: none;
 }
-.calm .scrap {
+.calm :is(.scrap, .flying) {
   display: none;
 }
 /* No page turning either: the question is simply there. */
@@ -38,7 +51,8 @@
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
-  .scrap {
+  .scrap,
+  .flying {
     display: none;
   }
 }

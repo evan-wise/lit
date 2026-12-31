@@ -65,9 +65,9 @@ fn grain() -> (&'static str, &'static str) {
 
 /// The colours that drawings are filled with, which each have an ink of their own.
 /// White and the ink of the lines are left clean.
-const DRAWN: [&str; 13] = [
+const DRAWN: [&str; 14] = [
     "ffd21f", "ff7d1f", "17b26a", "f5333f", "2a6bff", "8a4b2a", "b9c0dc", "ffc48a", "8247f5",
-    "2cc4f2", "ff7ab8", "cfe6ff", "ff5a36",
+    "2cc4f2", "ff7ab8", "cfe6ff", "ff5a36", "7ed957",
 ];
 
 /// Paint with grain in it, to fill shapes in an SVG with: `url(#ink-p0)` and so on.
@@ -203,6 +203,7 @@ mod tests {
             include_str!("../assets/pictures.svg"),
             include_str!("../assets/props.svg"),
             include_str!("../assets/icons.svg"),
+            include_str!("../assets/hats.svg"),
         ] {
             let drawn = inked(drawn);
             for flat in drawn.split("fill=\"#").skip(1) {

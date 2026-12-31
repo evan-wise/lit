@@ -80,7 +80,7 @@ test("the child's colour is remembered and can be changed", async ({
   await expect(app.button("blue")).toHaveAttribute("aria-pressed", "true");
   await app.button("pink").click();
   await app.shot("Colours");
-  await app.button("Done").click();
+  await app.button("Home").click();
   await app.button("Play").waitFor();
   const favourite = await page
     .locator(".app")

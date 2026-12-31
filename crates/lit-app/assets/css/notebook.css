@@ -1,20 +1,18 @@
-/* For grown-ups: a notebook. Everything sits on ruled paper, `--rule` apart, held
-   by a coil down the left. */
+/* For grown-ups: a notebook. Everything sits on lined paper, `--rule` apart, with a
+   margin down the left. */
 .adult {
   --rule: 2rem;
-  --coil: 1.9rem;
-  --margin: 0.7rem;
+  --margin: calc(var(--cut-left) + 0.45rem);
   height: 100%;
   position: relative;
   overflow: hidden;
-  padding: var(--cut-top) 0 0 calc(var(--coil) + var(--cut-left));
+  padding: var(--cut-top) 0 0 var(--cut-left);
   font-size: clamp(1.0625rem, 2.3vmin, 1.375rem);
   font-weight: 600;
   line-height: 1.4;
 }
 .adult,
-.pages,
-.ruled {
+.leafs {
   background:
     linear-gradient(
       90deg,
@@ -32,59 +30,6 @@
   background-position:
     0 0,
     0 -0.5rem;
-}
-.adult {
-  --margin: calc(var(--coil) + var(--cut-left) + 0.7rem);
-}
-/* The coil, and the holes it goes through. */
-.adult::before {
-  content: "";
-  position: absolute;
-  z-index: 5;
-  inset: 0 auto 0 var(--cut-left);
-  width: var(--coil);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 32'%3E%3Ccircle cx='21' cy='18' r='5.5' fill='%231a1150'/%3E%3Cpath d='M-6 12Q12 6 21 17' fill='none' stroke='%231a1150' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M-6 12Q12 6 21 17' fill='none' stroke='%23cfd6f2' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")
-    0 0 / var(--coil) var(--rule) repeat-y;
-  pointer-events: none;
-}
-/* Each new page: the sheet before it lifts away round the coil. */
-.sheet,
-.adult:not(.notebook)::after {
-  --margin: 0.7rem;
-  content: "";
-  position: absolute;
-  z-index: 4;
-  inset: 0 0 0 calc(var(--coil) / 2 + var(--cut-left));
-  background:
-    linear-gradient(90deg, #8fa3d066, transparent 40%, #8fa3d022),
-    repeating-linear-gradient(
-      transparent 0 calc(var(--rule) - 2px),
-      #c3d8ff 0 var(--rule)
-    )
-    0 -0.5rem,
-    #fffdf5;
-  border-right: var(--line) solid var(--ink);
-  pointer-events: none;
-  transform-origin: left;
-  backface-visibility: visible;
-  animation: turn-over 0.6s calc(var(--i, 0) * 0.09s)
-    cubic-bezier(0.5, 0, 0.6, 1) both;
-}
-@keyframes turn-over {
-  from {
-    transform: perspective(1600px) rotateY(0) skewY(0);
-  }
-  50% {
-    transform: perspective(1600px) rotateY(-62deg) skewY(-4deg);
-  }
-  99% {
-    visibility: visible;
-  }
-  to {
-    transform: perspective(1600px) rotateY(-115deg) skewY(0);
-    visibility: hidden;
-  }
 }
 .adult :focus {
   outline: none;
@@ -233,6 +178,84 @@
   font-size: min(24cqw, 40cqh);
   justify-content: center;
   max-width: 94cqw;
+}
+
+/* The way in. The way out is in the top right corner, so the keys are on the left. */
+.gate > .aside {
+  grid-area: 1 / 2;
+}
+.gate > .keypad {
+  grid-area: 1 / 1;
+}
+.gate .home {
+  align-self: flex-end;
+}
+.gate .faces {
+  margin-top: auto;
+}
+/* Everyone is glad when the PIN is right, and shakes their head when it is not. */
+.aside.right .person {
+  animation: glad 0.36s 2 ease-in-out;
+}
+.aside.right .person:nth-child(even) {
+  animation-delay: 0.09s;
+}
+@keyframes glad {
+  40% {
+    transform: translateY(-16%) scale(0.97, 1.04);
+  }
+  85% {
+    transform: scale(1.04, 0.95);
+  }
+}
+.aside.wrong .person {
+  transform-origin: 50% 90%;
+  animation: head-shake 0.3s 2 ease-in-out;
+}
+@keyframes head-shake {
+  25% {
+    transform: translateX(-4%) rotate(-5deg);
+  }
+  75% {
+    transform: translateX(4%) rotate(5deg);
+  }
+}
+.spots.right .spot {
+  background: #17b26a;
+  animation: glad 0.4s calc(var(--i) * 0.07s) ease-out;
+}
+.spots.right {
+  animation: lit-up 0.7s;
+}
+@keyframes lit-up {
+  30% {
+    background: #c9f2d9;
+  }
+}
+.spots.wrong {
+  animation: no-no 0.45s ease-in-out;
+}
+.spots.wrong .spot {
+  background: #f5333f;
+  animation: let-go 0.3s 0.6s ease-in forwards;
+}
+:is(.spots.right, .spots.wrong) .spot:has(svg) {
+  background: var(--page);
+}
+@keyframes no-no {
+  15%,
+  55% {
+    transform: translateX(-5%);
+  }
+  35%,
+  75% {
+    transform: translateX(5%);
+  }
+}
+@keyframes let-go {
+  to {
+    background: var(--page);
+  }
 }
 
 /* Two sides: who or what on the sky, and what to press */
@@ -385,44 +408,68 @@
 .keypad .back {
   background: var(--page);
 }
-/* The notebook itself: a page, and the side with its tabs. */
+/* The notebook itself: one sheet as wide as the screen, that turns. */
 .notebook {
   display: grid;
-  grid: 100% / minmax(0, 1fr) auto;
-  padding-left: 0;
-  background: var(--sky);
+  grid: auto minmax(0, 1fr) / 100%;
+  padding: 0;
 }
-.pages {
-  position: relative;
-  min-width: 0;
+/* Along the top, and always in sight: back to the contents, and the way out. */
+.binding {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: calc(0.5rem + var(--cut-top)) calc(0.7rem + var(--cut-right)) 0.4rem
+    calc(1rem + var(--cut-left));
+  background: #fffdf5;
+  border-bottom: 3px solid #ff9aa8;
 }
-.sheet.front-cover {
-  background: linear-gradient(90deg, var(--b0) 2.4rem, var(--p0) 0);
-  animation-duration: 0.8s;
+.binding .home {
+  width: 3.4rem;
+  height: 3.4rem;
+  margin-left: auto;
+}
+.to-contents {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  font-weight: 800;
+}
+.to-contents .icon,
+.beside .icon,
+.contents .icon {
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: none;
 }
 .leafs {
-  --margin: calc(var(--coil) + var(--cut-left) + 0.3rem);
-  position: absolute;
-  inset: 0 0 0 calc(var(--coil) / 2);
-  overflow: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
-  border-right: var(--line) solid var(--ink);
-  padding: var(--rule) 1rem calc(var(--rule) * 2) calc(var(--margin) + 0.7rem);
+  padding: calc(var(--rule) * 0.75) calc(1rem + var(--cut-right))
+    calc(var(--rule) + var(--cut-bottom)) calc(1.1rem + var(--cut-left));
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 46rem);
+  justify-content: center;
   align-content: start;
   gap: var(--rule);
-  transform-origin: left;
 }
-.leafs.laid {
-  animation: lay-down 0.55s cubic-bezier(0.3, 0, 0.4, 1);
+.leafs.from-right {
+  animation: from-right 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-@keyframes lay-down {
+.leafs.from-left {
+  animation: from-left 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes from-right {
   from {
-    transform: perspective(1600px) rotateY(-105deg);
+    transform: translateX(60%) rotate(2deg);
+    opacity: 0;
   }
-  50% {
-    transform: perspective(1600px) rotateY(-50deg) skewY(-3deg);
+}
+@keyframes from-left {
+  from {
+    transform: translateX(-60%) rotate(-2deg);
+    opacity: 0;
   }
 }
 .leafs :is(p, li, h2, label) {
@@ -432,7 +479,7 @@
 .leafs h1 {
   justify-self: start;
   min-height: var(--rule);
-  font-size: clamp(1.5rem, 5vmin, 1.9rem);
+  font-size: clamp(1.6rem, 6vmin, 2.4rem);
   background: linear-gradient(
     176deg,
     transparent 48%,
@@ -441,79 +488,86 @@
   );
   padding-right: 0.5em;
 }
-.side {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-height: 0;
-  padding: 0.7rem calc(0.4rem + var(--cut-right))
-    calc(1.4rem + var(--cut-bottom)) 0;
-  gap: 0.6rem;
-}
-.side .home {
-  width: 3rem;
-  height: 3rem;
-  margin: 0 0.4rem;
-  align-self: center;
-}
-.tabs {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden auto;
-  scrollbar-width: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-.tabs button {
-  flex: 1 0 auto;
-  white-space: nowrap;
-  min-height: 2.5rem;
-  width: 100%;
-  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+.contents {
   display: grid;
-  place-items: center;
-  font-size: 1rem;
-  font-weight: 800;
-  line-height: 1.2;
+}
+.contents button {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: calc(var(--rule) * 2);
+  padding: 0 0.2rem;
+  text-align: left;
+}
+.entry {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.entry strong {
+  font-size: 1.15em;
+  line-height: var(--rule);
+}
+.entry small {
+  font-size: 0.92em;
+  line-height: 1.25;
+  opacity: 0.8;
+}
+/* A blob of crayon beside each. */
+.blob {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
   background: var(--front);
-  border: var(--line) solid var(--ink);
-  border-left: 0;
-  border-radius: 0 0.9rem 0.9rem 0;
-  transform: translateX(-0.45rem);
-  transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.6, 1);
+  border: 3px solid var(--ink);
+  border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
 }
-/* A paper label slipped into each. */
-.tabs span {
-  background: #fffdf5;
-  border-radius: 0.35rem;
-  padding: 0.15rem 0.6rem;
+.contents button:nth-child(even) .blob {
+  border-radius: 55% 45% 42% 58% / 44% 56% 44% 56%;
 }
-.tabs button[aria-selected="true"] {
-  transform: none;
-  background: #fffdf5;
+.beside {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+  border-top: 3px dashed #ff9aa8;
+  padding-top: calc(var(--rule) / 4);
 }
-.tabs button[aria-selected="true"] span {
-  background: var(--gold);
+.beside button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: calc(var(--rule) * 1.5);
+  font-weight: 800;
 }
-@media (orientation: portrait) {
-  .tabs span {
-    writing-mode: vertical-rl;
-    padding: 0.6rem 0.15rem;
-  }
+.beside .after {
+  margin-left: auto;
 }
-@media (max-height: 420px) {
-  .side {
-    padding-block: 0.4rem 0.8rem;
-    gap: 0.3rem;
-  }
-  .tabs {
-    gap: 0.1rem;
-  }
-  .tabs button {
-    min-height: 2.2rem;
-    padding-block: 0;
-  }
+/* Drawn by some child in the empty places. */
+.doodle {
+  height: calc(var(--rule) * 3);
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  stroke-width: 5.5;
+  filter: url(#wax);
+}
+.top-of-page {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.top-of-page > .doodle {
+  flex: 0 1 10rem;
+}
+.foot-of-page {
+  display: flex;
+  justify-content: space-around;
+  gap: 1rem;
+}
+.foot-of-page > .doodle {
+  flex: 0 1 10rem;
 }
 /* Photos of the family, held on with tape. */
 .photos {
@@ -583,25 +637,6 @@ div.photo .person {
   min-width: 0;
   height: 100%;
   background: none;
-}
-/* The turned-up corner at the foot of a page. */
-.turn {
-  justify-self: end;
-  min-height: calc(var(--rule) * 1.5);
-  padding: 0 2.8rem 0 0.8rem;
-  font-weight: 800;
-  text-align: right;
-  background:
-    linear-gradient(135deg, var(--ink) 50%, transparent 0) right center / 2.1rem
-    2.1rem no-repeat;
-}
-.turn::after {
-  content: "";
-  position: absolute;
-  margin-left: 0.7rem;
-  width: 1.6rem;
-  height: 1.6rem;
-  background: linear-gradient(135deg, var(--gold) 50%, transparent 0);
 }
 .meter {
   display: grid;
@@ -735,5 +770,25 @@ div.photo .person {
   }
   .aside .people > .waiting {
     width: min(24vw, 12vh);
+  }
+  .gate > :is(.aside, .keypad) {
+    grid-area: auto;
+  }
+  .gate > .aside {
+    position: relative;
+  }
+  .gate .home {
+    position: absolute;
+    top: 3vmin;
+    right: calc(var(--round) + var(--cut-right));
+  }
+}
+@media (orientation: landscape) {
+  .gate > .keypad {
+    border-left: 0;
+    border-right: var(--line) solid var(--ink);
+  }
+  .gate > .keypad::before {
+    inset: 0 calc(var(--line) * -1.4) 0 auto;
   }
 }

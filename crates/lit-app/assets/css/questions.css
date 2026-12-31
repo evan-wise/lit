@@ -2,9 +2,11 @@
 .desk {
   display: grid;
   height: 100%;
-  grid: 100% / var(--strip) minmax(0, 1fr);
+  grid: 100% / minmax(0, 1fr) var(--strip);
 }
+/* On the right, as the way out is always in the top right corner. */
 .strip {
+  grid-area: 1 / 2;
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -39,7 +41,8 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  border-left: var(--line) solid var(--ink);
+  grid-area: 1 / 1;
+  border-right: var(--line) solid var(--ink);
 }
 .main > * {
   min-height: 0;
@@ -87,8 +90,12 @@
   .desk {
     grid: calc(var(--strip) * 1.15) minmax(0, 1fr) / 100%;
   }
+  .strip {
+    grid-area: auto;
+  }
   .main {
-    border-left: 0;
+    grid-area: auto;
+    border-right: 0;
     border-top: var(--line) solid var(--ink);
   }
   .child .small {
@@ -201,6 +208,32 @@
     transform: translateY(-110cqh) rotate(-5deg);
   }
 }
+/* Only blocks can stand on each other. The rest are in a row, on a higher shelf. */
+@container (0.7 <= aspect-ratio <= 1.6) {
+  .of-books .pile {
+    margin-bottom: 26cqh;
+  }
+  .of-wagons .pile {
+    margin-bottom: 26.5cqh;
+  }
+}
+@container (aspect-ratio >= 0.7) {
+  :is(.of-books, .of-wagons) .pile {
+    --s: min(29cqw, 70cqh);
+    grid-template-columns: repeat(3, var(--s));
+    column-gap: calc(var(--s) * 0.07);
+  }
+  .of-wagons .pile {
+    column-gap: calc(var(--s) * 0.12);
+    --s: min(28cqw, 70cqh);
+  }
+  .of-drawings .pile {
+    gap: calc(var(--s) * 0.1) calc(var(--s) * 0.19);
+  }
+  :is(.of-books, .of-wagons) .cover:nth-child(3) {
+    grid-area: auto;
+  }
+}
 /* Room for a row, or only for a tower. */
 @container (aspect-ratio > 1.6) {
   .pile {
@@ -216,6 +249,17 @@
     --s: min(72cqw, 29cqh);
     grid-template-columns: var(--s);
     row-gap: 0;
+  }
+  :is(.of-books, .of-drawings, .of-wagons) .pile {
+    --s: min(68cqw, 28cqh);
+    row-gap: 3cqh;
+  }
+  .of-books .cover:nth-child(3),
+  .of-drawings .cover:nth-child(odd) {
+    left: -7%;
+  }
+  .of-drawings .cover:nth-child(2) {
+    left: 9%;
   }
   .cover:nth-child(1) {
     z-index: 2;
@@ -274,6 +318,96 @@
 .open .leaf > :not(.lid),
 .open .rim {
   visibility: hidden;
+}
+/* Books stand on a shelf, drawings hang on a wall, and wagons run on a track. */
+.of-books .cover:nth-child(n) {
+  transform: none;
+}
+.of-books .leaf > :not(.lid) {
+  translate: 6% 0;
+}
+.of-books .cover::after {
+  content: "";
+  position: absolute;
+  inset: 99% -16% auto;
+  height: calc(var(--line) * 2.4);
+  background: var(--p3);
+  border: calc(var(--line) * 0.8) solid var(--ink);
+  border-radius: 1vmin;
+}
+.of-books::before,
+.of-wagons::before {
+  display: none;
+}
+.of-drawings {
+  place-items: center;
+}
+.of-drawings::before {
+  display: none;
+}
+.of-drawings .cover {
+  transform: rotate(-3deg);
+  animation-name: stuck-on;
+}
+.of-drawings .cover:nth-child(2) {
+  transform: rotate(2.6deg);
+}
+.of-drawings .cover:nth-child(3) {
+  transform: rotate(-1.2deg);
+}
+@keyframes stuck-on {
+  from {
+    transform: scale(1.5) rotate(9deg);
+    opacity: 0;
+  }
+}
+.of-drawings .leaf {
+  transform-origin: 50% 2%;
+}
+.of-drawings .open .leaf {
+  transform: rotateX(112deg);
+}
+.of-drawings .open .scribbled,
+.of-drawings .open .tape {
+  visibility: hidden;
+}
+.tape {
+  fill: color-mix(in srgb, var(--p1) 60%, #fff);
+  opacity: 0.85;
+}
+.of-wagons .pile {
+  margin-bottom: 5.5cqh;
+}
+.of-wagons .cover {
+  transform: none;
+  animation: roll-in 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+@keyframes roll-in {
+  from {
+    transform: translateX(-120cqw);
+  }
+}
+.of-wagons .leaf {
+  inset: 0 0 18%;
+}
+.of-wagons .leaf > .lid {
+  height: 122%;
+}
+.of-wagons .leaf > .letters {
+  height: 74cqh;
+}
+.of-wagons .disc {
+  width: 72cqmin;
+  height: 72cqmin;
+}
+.of-wagons .cover > .picture {
+  translate: 0 -8%;
+}
+.of-wagons .leaf {
+  transform-origin: 50% 100%;
+}
+.of-wagons .open .leaf {
+  transform: rotateX(-100deg);
 }
 .disc {
   position: relative;
@@ -346,6 +480,41 @@
 }
 .slot.next {
   background: var(--pale);
+}
+/* Spelt as a train: each sound is a wagon. */
+.wagons {
+  background: linear-gradient(
+    var(--stage) 0 88%,
+    var(--ink) 0 calc(88% + var(--line)),
+    var(--p3) 0
+  );
+}
+.wagons .slot {
+  position: relative;
+  background: var(--page);
+  border-radius: 1vmin 1vmin 3vmin 3vmin;
+}
+.wagons .slot.next {
+  background: var(--gold);
+}
+.wagons .slot::before,
+.wagons .slot::after {
+  content: "";
+  position: absolute;
+  bottom: -5cqmin;
+  width: 6.4cqmin;
+  height: 6.4cqmin;
+  background: radial-gradient(var(--ink) 0 22%, var(--gold) 24%);
+  border: calc(var(--line) * 0.9) solid var(--ink);
+  border-radius: 50%;
+}
+.wagons .slot::before {
+  justify-self: start;
+  left: 5%;
+}
+.wagons .slot::after {
+  justify-self: end;
+  right: 5%;
 }
 .slot .letters {
   height: 84%;
@@ -439,6 +608,26 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* A chalkboard, in place of paper */
+#draw.chalk {
+  background: var(--ink);
+}
+#draw.chalk .rules {
+  stroke: #ffffff55;
+}
+#draw.chalk .ink {
+  stroke: #fff;
+}
+#draw.chalk .guide {
+  stroke: #ffffff33;
+}
+#draw.chalk .show {
+  stroke: var(--gold);
+}
+#draw.chalk .begin {
+  fill: var(--gold);
 }
 
 /* The answer */
@@ -749,5 +938,144 @@
 @keyframes fall {
   to {
     transform: translateY(130vh) rotate(620deg);
+  }
+}
+/* Crayons draw round the picture. */
+.answer.crayoned {
+  background: var(--page);
+}
+.drawings > .doodle {
+  position: absolute;
+  height: auto;
+  width: 40vmin;
+}
+.drawings > :nth-child(1) {
+  left: 1%;
+  top: 3%;
+}
+.drawings > :nth-child(2) {
+  right: 1%;
+  top: 2%;
+}
+.drawings > :nth-child(3) {
+  left: 2%;
+  bottom: 1%;
+}
+.drawings > :nth-child(4) {
+  right: 2%;
+  bottom: 2%;
+}
+.drawings path {
+  stroke-dasharray: 1.02;
+  animation: scribble 0.7s calc(0.35s + var(--i) * 0.28s) ease-in-out backwards;
+}
+@keyframes scribble {
+  from {
+    stroke-dashoffset: 1.02;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+}
+/* The train comes by, with everyone on it. */
+.answer.railway {
+  padding-bottom: 19vmin;
+}
+.train {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 1.5vmin;
+  padding: 0 2vmin 0.5vmin;
+  pointer-events: none;
+  animation: chug-in 1.5s 0.2s cubic-bezier(0.15, 0.7, 0.3, 1) backwards;
+}
+@keyframes chug-in {
+  from {
+    transform: translateX(-115%);
+  }
+}
+.wagon {
+  flex: 0 1 17vmin;
+  min-width: 0;
+}
+.wagon.engine {
+  flex-basis: 24vmin;
+}
+.wagon > svg {
+  display: block;
+  width: 100%;
+  stroke-width: 9;
+  overflow: visible;
+}
+.wagon > .person {
+  width: 84%;
+  margin: 0 auto -4%;
+}
+.wheeling {
+  animation: wheeling 0.75s 0.2s 2 linear;
+}
+@keyframes wheeling {
+  from {
+    transform: rotate(-360deg);
+  }
+}
+.smoke {
+  animation: smoke 1.2s ease-out infinite;
+}
+@keyframes smoke {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translate(-46px, -58px);
+    opacity: 0;
+  }
+}
+/* Books fly up, and away. */
+.flying {
+  position: absolute;
+  top: 100%;
+  animation: fly-up 2.6s calc(0.2s + var(--late)) cubic-bezier(0.3, 0.3, 0.6, 1)
+    both;
+}
+.flying svg {
+  width: 100%;
+  stroke-width: 9;
+  overflow: visible;
+}
+@keyframes fly-up {
+  from {
+    transform: rotate(var(--lean));
+  }
+  to {
+    transform: translateY(-150vh) rotate(calc(var(--lean) * -0.6));
+  }
+}
+.flap {
+  transform-origin: 0 0;
+  animation: flap 0.26s ease-in-out infinite alternate;
+}
+.flap.other {
+  animation-name: flap-other;
+}
+@keyframes flap {
+  from {
+    transform: skewY(16deg);
+  }
+  to {
+    transform: skewY(-24deg) scaleX(0.82);
+  }
+}
+@keyframes flap-other {
+  from {
+    transform: skewY(-16deg);
+  }
+  to {
+    transform: skewY(24deg) scaleX(0.82);
   }
 }

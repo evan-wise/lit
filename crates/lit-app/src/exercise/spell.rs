@@ -13,9 +13,15 @@ use crate::{
     platform::{Sound, hold, play, say},
 };
 
-/// Build the word from tiles, left to right. A team of letters is one tile.
+/// Build the word from tiles, left to right. A team of letters is one tile. Every other
+/// time, the word is a train, with a wagon for each.
 #[component]
-pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) -> Element {
+pub fn Spell(
+    skill: Skill,
+    tiles: Vec<String>,
+    turn: u32,
+    ondone: EventHandler<Outcome>,
+) -> Element {
     let mut built = use_signal(String::new);
     let mut tries = use_signal(Tries::default);
 
@@ -43,7 +49,7 @@ pub fn Spell(skill: Skill, tiles: Vec<String>, ondone: EventHandler<Outcome>) ->
     let so_far = built();
     let placed = words::sounds(&so_far);
     rsx! {
-        div { class: "slots",
+        div { class: if turn.is_multiple_of(2) { "slots" } else { "slots wagons" },
             button {
                 class: "clue",
                 "data-poke": "hop",

@@ -5,19 +5,27 @@ use lit_core::{
     voice::Prompt,
 };
 
-use super::pictured;
+use super::{
+    pictured,
+    toys::{Behind, Front, Toy},
+};
 use crate::{
     art::Picture,
-    hand::{BlockBox, BlockLid},
     letter_shape::LetterShape,
     platform::{Sound, hold, play, say, wait},
 };
 
-/// Tap the right letter or picture. Each is on a toy block, whose front opens: on a
+/// Tap the right letter or picture. Each is on a toy, whose front opens: on a
 /// picture if it is right, and on nothing if not. All are the same size, and which is
 /// on top is chance, so the pile is never a hint.
 #[component]
-pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>) -> Element {
+pub fn Choose(
+    skill: Skill,
+    choices: Vec<String>,
+    turn: u32,
+    ondone: EventHandler<Outcome>,
+) -> Element {
+    let toy = Toy::at(turn);
     let mut wrong = use_signal(String::new);
     let mut tries = use_signal(Tries::default);
     let mut found = use_signal(|| false);
@@ -61,7 +69,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
         if skill.kind == Kind::ReadWord {
             div { class: "block white sign", LetterShape { text: skill.target.clone() } }
         }
-        div { class: "toys", div { class: "pile",
+        div { class: "toys {toy.class()}", div { class: "pile",
             for (i , choice) in choices.into_iter().enumerate() {
                 {
                     let (missed, right) = (*wrong.read() == choice, choice == skill.target);
@@ -78,7 +86,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
                                 let (choice, target) = (choice.clone(), skill.target.clone());
                                 move |_| pick(choice.clone(), &target)
                             },
-                            BlockBox { seed: i as u8 }
+                            Behind { toy, seed: i as u8 }
                             if right && found() {
                                 if little {
                                     LetterShape { text: choice.clone() }
@@ -87,7 +95,7 @@ pub fn Choose(skill: Skill, choices: Vec<String>, ondone: EventHandler<Outcome>)
                                 }
                             }
                             span { class: "leaf",
-                                BlockLid { seed: i as u8 }
+                                Front { toy, seed: i as u8 }
                                 if pictures {
                                     span { class: "disc", Picture { word: pictured(&choice) } }
                                 } else {

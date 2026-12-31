@@ -10,7 +10,7 @@ use crate::{
     art::{Icon, Sign, Track},
     grown_ups::Sure,
     letter_shape::Lettering,
-    notebook::{Notebook, Tab},
+    notebook::{Notebook, Page},
     platform::{self, Take},
 };
 
@@ -191,11 +191,11 @@ fn Recording(clips: Vec<Clip>, start: HashSet<String>, onback: EventHandler<()>)
             },
             div { class: "script",
                 header {
+                    div { class: "meter", Track { done: mine.read().len(), all: last + 1, what: "recorded" } }
+                    button { class: "plain", disabled: busy, onclick: move |_| choosing.set(true), "All clips" }
                     button { class: "home", aria_label: "Back to the grown-ups' page", onclick: move |_| onback(()),
                         Icon { sign: Sign::Home }
                     }
-                    div { class: "meter", Track { done: mine.read().len(), all: last + 1, what: "recorded" } }
-                    button { class: "plain", disabled: busy, onclick: move |_| choosing.set(true), "All clips" }
                 }
                 h1 {
                     class: match clip.text.len() {
@@ -291,18 +291,19 @@ pub fn Contents(
     let groups = numbered.chunk_by(|(_, a), (_, b)| a.group == b.group);
     let groups: Vec<_> = groups.collect();
     let open = groups.iter().position(|of| of[0].1.group == here);
-    let tab = use_signal(|| open.unwrap_or_default());
-    let of = groups[tab()];
+    let page = use_signal(|| open);
+    let of = groups[page().unwrap_or_default()];
     rsx! {
         Notebook {
-            tabs: groups
+            title: "All clips",
+            pages: groups
                 .iter()
-                .map(|of| Tab {
+                .map(|of| Page {
                     title: of[0].1.group,
-                    short: of[0].1.group,
+                    about: "",
                 })
                 .collect::<Vec<_>>(),
-            at: tab,
+            at: page,
             sign: Sign::Back,
             leave,
             onleave: onback,

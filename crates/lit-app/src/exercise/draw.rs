@@ -30,9 +30,10 @@ fn points_attr(stroke: &Stroke) -> String {
 /// Draw the letter with a finger. A letter still being learned is shown underneath
 /// to `trace`, with the order to write it in. Otherwise it is drawn from memory,
 /// and only appears after one miss. Copying beside it is as good as
-/// going over it: only the shape is judged, never the place.
+/// going over it: only the shape is judged, never the place. It is on paper one time,
+/// and on a chalkboard the next.
 #[component]
-pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element {
+pub fn Draw(skill: Skill, trace: bool, turn: u32, ondone: EventHandler<Outcome>) -> Element {
     let mut ink = use_signal(Vec::<Stroke>::new);
     // Which stroke each finger is drawing. A hand resting on the screen makes a
     // stroke of its own instead of dragging the letter about.
@@ -68,6 +69,7 @@ pub fn Draw(skill: Skill, trace: bool, ondone: EventHandler<Outcome>) -> Element
     rsx! {
         svg {
             id: "draw",
+            class: if turn.is_multiple_of(2) { "" } else { "chalk" },
             onpointerdown: move |e| {
                 if e.width() > PALM {
                     return;

@@ -28,6 +28,21 @@ pub fn say<L: Into<Line>>(lines: impl IntoIterator<Item = L>) {
     play_clips(&names.collect::<Vec<_>>());
 }
 
+/// Says a child's name: a grown-up's recording of it if there is one, or else in the
+/// device's own voice, or else letter by letter.
+pub fn say_name(child: u32, name: &str) {
+    let letters: Vec<String> = name
+        .to_lowercase()
+        .chars()
+        .filter(char::is_ascii_lowercase)
+        .map(|c| Line::Name(c.into()).to_string())
+        .collect();
+    let (name, letters) = (super::json(&name), super::json(&letters));
+    document::eval(&format!(
+        "window.litVoice.name('child_{child}', {name}, {letters});"
+    ));
+}
+
 /// Stops talking, as when the child leaves what was being talked about.
 pub fn hush() {
     document::eval("window.litVoice.hush();");

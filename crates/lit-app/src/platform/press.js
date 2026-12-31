@@ -63,7 +63,7 @@ const presses = () => {
   const live = (el) => el?.closest(".child, .adult") && !el.disabled;
   const under = (target, x, y) => {
     const own = target.closest(THINGS);
-    if (own || target.closest("#draw")) return own;
+    if (own || target.closest("#draw, #paint")) return own;
     // Grown-ups aim, so only their keys are found by a finger that misses.
     if (!target.closest(".child, .keypad")) return;
     for (const far of [NEAR / 2, NEAR])
@@ -163,7 +163,7 @@ const presses = () => {
     if (e.isPrimary) ours = false;
     if (e.button || !e.target.closest?.(".child, .adult")) return;
     const child = e.target.closest(".child");
-    if (child && holding() && !e.target.closest("#draw")) {
+    if (child && holding() && !e.target.closest("#draw, #paint")) {
       ours = true;
       ring(e.clientX, e.clientY, true);
       return hold(MORE);

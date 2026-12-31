@@ -1,6 +1,7 @@
 //! The picture on each page of a story, put together from drawn parts.
 
 use dioxus::prelude::*;
+use lit_core::surprises::Outfit;
 
 use crate::art::{Mood, Wiz};
 
@@ -425,8 +426,473 @@ const SHIP: [(Place, &[Placed]); 6] = [
     ),
 ];
 
+const MAT: [(Place, &[Placed]); 5] = [
+    (Place::Indoors, &[(Prop("mat"), 400, 450, 1.2, 0)]),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Worm(3, Happy), 400, 450, 1.1, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Worm(3, Happy), 270, 450, 1.0, 0),
+            (Pic("ant"), 510, 370, 1.0, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Worm(3, Happy), 170, 450, 0.9, 0),
+            (Pic("ant"), 300, 400, 0.7, 0),
+            (Body("#2cc4f2", "#ffc48a"), 500, 450, 1.35, 0),
+            (Pic("man"), 500, 217, 1.24, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Worm(3, Joy), 150, 450, 0.9, 0),
+            (Body("#2cc4f2", "#ffc48a"), 330, 450, 1.2, 0),
+            (Pic("man"), 330, 243, 1.1, 0),
+            (Pic("ant"), 630, 190, 1.1, -14),
+            (Prop("hop"), 560, 350, 0.7, 0),
+        ],
+    ),
+];
+
+const TIN: [(Place, &[Placed]); 5] = [
+    (Place::Indoors, &[(Prop("tin"), 400, 455, 1.7, 0)]),
+    (
+        Place::Indoors,
+        &[
+            (Prop("bubble"), 620, 130, 1.1, 0),
+            (Pic("ant"), 620, 105, 0.8, 0),
+            (Prop("tin"), 300, 455, 1.5, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("bubble"), 620, 130, 1.1, 0),
+            (Pic("man"), 620, 105, 0.8, 0),
+            (Prop("tin"), 300, 455, 1.5, 0),
+            (Prop("noise"), 150, 190, 0.9, 20),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Worm(4, Joy), 400, 330, 1.1, 0),
+            (Prop("tin"), 400, 455, 1.6, 0),
+            (Prop("noise"), 190, 180, 0.9, -10),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Worm(3, Happy), 400, 320, 1.2, 0),
+            (Prop("tin"), 400, 455, 1.7, 0),
+        ],
+    ),
+];
+
+const FAN: [(Place, &[Placed]); 5] = [
+    (
+        Place::Indoors,
+        &[
+            (Worm(3, Happy), 230, 450, 1.2, 0),
+            (Pic("fan"), 540, 320, 1.8, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Worm(3, Happy), 150, 450, 0.9, 0),
+            (Prop("mat"), 510, 450, 0.95, 0),
+            (Pic("ant"), 510, 365, 1.1, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Pic("fan"), 160, 330, 1.6, 0),
+            (Prop("noise"), 300, 240, 0.9, 20),
+            (Prop("mat"), 560, 250, 0.7, -18),
+            (Pic("ant"), 590, 150, 0.9, 22),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Worm(3, Leaning), 210, 450, 1.1, 0),
+            (Prop("tin"), 560, 455, 1.5, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Worm(3, Joy), 170, 450, 1.0, 0),
+            (Pic("ant"), 540, 212, 1.2, 0),
+            (Prop("tin"), 540, 455, 1.5, 0),
+        ],
+    ),
+];
+
+const MAP: [(Place, &[Placed]); 6] = [
+    (
+        Place::Outdoors,
+        &[
+            (Prop("hill"), 400, 412, 1.0, 0),
+            (Worm(3, Happy), 230, 450, 1.2, 0),
+            (Pic("map"), 540, 310, 1.7, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Pic("sun"), 670, 100, 0.8, 0),
+            (Worm(4, Happy), 250, 450, 1.1, -4),
+            (Prop("hop"), 470, 440, 0.8, 0),
+            (Pic("map"), 620, 350, 0.9, 8),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("pit"), 500, 440, 1.2, 0),
+            (Worm(4, Leaning), 150, 440, 1.1, 6),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("pit"), 400, 420, 1.6, 0),
+            (Worm(3, Leaning), 400, 545, 1.1, 0),
+            (Prop("pit-front"), 400, 420, 1.6, 0),
+            (Pic("map"), 660, 240, 0.8, 24),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("pit"), 400, 420, 1.75, 0),
+            (Worm(3, Happy), 270, 540, 1.0, 0),
+            (Prop("tin"), 520, 520, 1.0, 0),
+            (Prop("pit-front"), 400, 420, 1.75, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("pit"), 400, 420, 1.75, 0),
+            (Worm(3, Joy), 310, 545, 1.1, 0),
+            (Pic("cup"), 500, 370, 1.0, -14),
+            (Prop("pit-front"), 400, 420, 1.75, 0),
+        ],
+    ),
+];
+
+const TOP: [(Place, &[Placed]); 6] = [
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Pic("pot"), 400, 330, 1.8, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Pic("pot"), 400, 390, 1.1, 0),
+            (Body("#2cc4f2", "#ffc48a"), 400, 310, 1.0, 0),
+            (Pic("man"), 400, 138, 0.92, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Pic("pot"), 400, 400, 0.9, 0),
+            (Body("#2cc4f2", "#ffc48a"), 400, 335, 0.8, 0),
+            (Pic("man"), 400, 197, 0.74, 0),
+            (Worm(1, Happy), 400, 142, 0.65, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Pic("pot"), 400, 410, 0.8, 0),
+            (Body("#2cc4f2", "#ffc48a"), 400, 352, 0.7, 0),
+            (Pic("man"), 400, 231, 0.64, 0),
+            (Worm(1, Happy), 400, 182, 0.6, 0),
+            (Pic("ant"), 400, 48, 0.5, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Pic("pot"), 400, 410, 0.8, 0),
+            (Body("#2cc4f2", "#ffc48a"), 400, 352, 0.7, 3),
+            (Pic("man"), 400, 231, 0.64, 3),
+            (Worm(1, Leaning), 412, 184, 0.6, 6),
+            (Pic("ant"), 440, 50, 0.5, 14),
+            (Prop("noise"), 220, 130, 0.8, 20),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("mat"), 400, 450, 1.2, 0),
+            (Pic("pot"), 150, 370, 0.9, -30),
+            (Body("#2cc4f2", "#ffc48a"), 360, 450, 1.0, 0),
+            (Pic("man"), 360, 278, 0.92, 0),
+            (Worm(3, Joy), 560, 450, 0.9, 8),
+            (Pic("ant"), 660, 130, 0.7, 20),
+            (Prop("hop"), 590, 250, 0.5, 0),
+        ],
+    ),
+];
+
+const DIG: [(Place, &[Placed]); 6] = [
+    (
+        Place::Outdoors,
+        &[
+            (Worm(4, Happy), 250, 450, 1.2, 0),
+            (Prop("spade"), 450, 430, 1.1, 12),
+            (Prop("dirt"), 620, 445, 1.2, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("dirt"), 620, 445, 1.3, 0),
+            (Prop("spade"), 480, 430, 1.0, 14),
+            (Body("#fff", "#8a4b2a"), 280, 450, 1.4, 0),
+            (Pic("dog"), 280, 209, 1.29, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("dirt"), 610, 445, 1.7, 0),
+            (Prop("drops"), 440, 250, 1.1, 0),
+            (Body("#fff", "#8a4b2a"), 250, 450, 1.3, 8),
+            (Pic("dog"), 250, 226, 1.2, 8),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("pit"), 400, 420, 1.6, 0),
+            (Body("#ff7d1f", "#fff"), 400, 530, 1.4, 0),
+            (Pic("cat"), 400, 289, 1.29, 0),
+            (Prop("pit-front"), 400, 420, 1.6, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("pit"), 500, 430, 1.2, 0),
+            (Body("#ff7d1f", "#fff"), 500, 520, 1.1, 0),
+            (Pic("cat"), 500, 330, 1.01, 0),
+            (Prop("pit-front"), 500, 430, 1.2, 0),
+            (Worm(4, Leaning), 150, 450, 1.1, 4),
+        ],
+    ),
+    (
+        Place::Night,
+        &[
+            (Pic("moon"), 660, 100, 0.8, 0),
+            (Prop("dirt"), 640, 445, 1.1, 0),
+            (Prop("cat-asleep"), 230, 375, 1.1, -6),
+            (Prop("dog-asleep"), 420, 370, 1.1, 8),
+        ],
+    ),
+];
+
+const LOG: [(Place, &[Placed]); 6] = [
+    (
+        Place::Outdoors,
+        &[
+            (Prop("hill"), 400, 412, 1.0, 0),
+            (Pic("log"), 400, 370, 2.0, 0),
+            (Pic("hat"), 400, 215, 1.2, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("bubble"), 620, 120, 1.1, 0),
+            (Pic("cat"), 620, 95, 0.8, 0),
+            (Pic("log"), 300, 390, 1.6, 0),
+            (Pic("hat"), 300, 265, 1.0, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("bubble"), 620, 120, 1.1, 0),
+            (Pic("dog"), 620, 95, 0.8, 0),
+            (Pic("log"), 300, 390, 1.6, 0),
+            (Pic("hat"), 300, 265, 1.0, -6),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Pic("log"), 300, 390, 1.6, 0),
+            (Prop("hop"), 450, 300, 0.8, 0),
+            (Pic("hat"), 560, 180, 1.2, 14),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Pic("sun"), 130, 100, 0.8, 0),
+            (Pic("log"), 170, 410, 1.0, 0),
+            (Prop("hop"), 340, 390, 0.7, 0),
+            (Prop("hop"), 520, 330, 0.7, 0),
+            (Pic("hat"), 640, 200, 1.2, 16),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Pic("log"), 180, 410, 1.0, 0),
+            (Worm(4, Joy), 470, 450, 1.2, 0),
+            (Pic("hat"), 490, 80, 1.1, -8),
+        ],
+    ),
+];
+
+const SHOP: [(Place, &[Placed]); 6] = [
+    (
+        Place::Outdoors,
+        &[
+            (Worm(3, Leaning), 400, 440, 1.3, 0),
+            (Prop("drops"), 400, 230, 1.4, 0),
+            (Prop("puddle"), 400, 455, 1.2, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Prop("hut"), 590, 425, 1.45, 0),
+            (Pic("hat"), 590, 65, 0.7, 0),
+            (Prop("hen"), 250, 445, 1.4, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Prop("hen"), 400, 445, 1.4, 0),
+            (Pic("hat"), 160, 260, 1.6, 0),
+            (Prop("wig"), 650, 260, 1.6, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Worm(4, Leaning), 250, 450, 1.1, 0),
+            (Prop("wig"), 262, 120, 1.25, 6),
+            (Prop("hen"), 590, 445, 1.4, 0),
+        ],
+    ),
+    (
+        Place::Indoors,
+        &[
+            (Worm(2, Happy), 250, 450, 1.1, 0),
+            (Prop("tub"), 262, 205, 0.46, 176),
+            (Prop("hen"), 590, 445, 1.4, 0),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Pic("sun"), 680, 100, 0.8, 0),
+            (Prop("puddle"), 420, 455, 0.9, 0),
+            (Worm(4, Joy), 330, 450, 1.2, 0),
+            (Pic("hat"), 350, 90, 1.2, -6),
+            (Prop("hen"), 620, 445, 1.0, 0),
+        ],
+    ),
+];
+
+const MOTH: [(Place, &[Placed]); 6] = [
+    (
+        Place::Night,
+        &[
+            (Pic("moon"), 670, 100, 0.7, 0),
+            (Pic("web"), 400, 230, 2.2, 0),
+            (Pic("moth"), 400, 240, 1.0, 0),
+            (Prop("noise"), 170, 130, 0.9, 20),
+        ],
+    ),
+    (
+        Place::Night,
+        &[
+            (Pic("web"), 560, 190, 1.7, 0),
+            (Pic("moth"), 560, 195, 0.8, 0),
+            (Worm(3, Leaning), 210, 450, 1.2, 0),
+        ],
+    ),
+    (
+        Place::Night,
+        &[
+            (Pic("moon"), 130, 100, 0.7, 0),
+            (Pic("web"), 600, 120, 1.0, 0),
+            (Pic("moth"), 600, 125, 0.45, 0),
+            (Worm(6, Happy), 360, 455, 1.15, 8),
+        ],
+    ),
+    (
+        Place::Night,
+        &[
+            (Pic("web"), 540, 230, 1.8, 0),
+            (Pic("moth"), 560, 240, 0.8, 0),
+            (Prop("scissors"), 330, 230, 1.3, 0),
+            (Worm(4, Joy), 160, 450, 1.0, 0),
+        ],
+    ),
+    (
+        Place::Night,
+        &[
+            (Prop("heart"), 610, 120, 1.0, 0),
+            (Worm(3, Joy), 390, 450, 1.3, 0),
+            (Pic("moth"), 400, 110, 1.0, -6),
+        ],
+    ),
+    (
+        Place::Outdoors,
+        &[
+            (Pic("sun"), 620, 130, 1.3, 0),
+            (Prop("hill"), 400, 412, 1.0, 0),
+            (Pic("moth"), 290, 190, 1.5, 12),
+            (Worm(1, Joy), 300, 150, 0.7, 12),
+        ],
+    ),
+];
+
 fn scene(story: &str, page: usize) -> Option<(Place, &'static [Placed])> {
-    let pages = match story {
+    let pages: &[_] = match story {
+        "mat" => &MAT,
+        "tin" => &TIN,
+        "fan" => &FAN,
+        "map" => &MAP,
+        "top" => &TOP,
+        "dig" => &DIG,
+        "log" => &LOG,
+        "shop" => &SHOP,
+        "moth" => &MOTH,
         "mug" => &MUG,
         "bus" => &BUS,
         "nap" => &NAP,
@@ -477,7 +943,7 @@ pub fn Scene(story: &'static str, page: usize) -> Element {
                             }
                         },
                         Worm(folds, mood) => rsx! {
-                            Wiz { folds, rise: 34.0, mood, up: true }
+                            Wiz { folds, rise: 34.0, mood, up: true, wearing: Outfit::default() }
                         },
                     }
                 }

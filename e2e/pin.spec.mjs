@@ -29,7 +29,7 @@ const atGate = async (app) => {
   await app.button("Grown-ups").click();
   await app.button("Delete").waitFor();
 };
-const opened = (page) => expect(page.getByRole("tab").first()).toBeVisible();
+const opened = (page) => expect(page.getByRole("region")).toBeVisible();
 
 test("a PIN counts when each finger slides", async ({ app, page }) => {
   await atGate(app);

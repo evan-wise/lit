@@ -43,7 +43,7 @@ async function voiceOfPalette(app) {
   await app.button("Choose a colour").click();
   await expect.poll(() => app.page.evaluate(() => window.heard.length)).toBe(1);
   const [whose] = await app.page.evaluate(() => window.heard);
-  await app.button("Done").click();
+  await app.button("Home").click();
   return whose;
 }
 
@@ -131,13 +131,17 @@ test("a recording takes the place of the built-in clip until it is removed", asy
   });
 });
 
-test("any clip can be found by its tab, and heard", async ({ app, page }) => {
+test("any clip can be found in the contents, and heard", async ({
+  app,
+  page,
+}) => {
   await app.setUp();
   await app.grownUps(async () => {
     await app.open(VOICE);
     await app.button("Record your voice").click();
     await app.button("All clips").click();
-    await expect(page.getByRole("tab")).toHaveCount(8);
+    await app.button("All pages").click();
+    await expect(page.locator(".contents button")).toHaveCount(8);
     await app.open("Letter sounds");
     await app.button("sh").click();
     await shown(app, "sh");
@@ -147,7 +151,7 @@ test("any clip can be found by its tab, and heard", async ({ app, page }) => {
     ]);
     // The list opens again where the clip is.
     await app.button("All clips").click();
-    await expect(page.getByRole("tabpanel")).toHaveAccessibleName(
+    await expect(page.getByRole("region")).toHaveAccessibleName(
       "Letter sounds",
     );
     await app.button("Back to recording").click();

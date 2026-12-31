@@ -1,4 +1,4 @@
-import { PIN, expect, test } from "./app.mjs";
+import { expect, PIN, test } from "./app.mjs";
 
 test.beforeEach(({ app }) => app.setUp());
 
@@ -6,7 +6,7 @@ test("the grown-ups' page stays shut without the PIN", async ({
   app,
   page,
 }) => {
-  const pages = page.getByRole("tabpanel");
+  const pages = page.getByRole("region");
   const typed = (n) => page.getByRole("status", { name: `${n} of 4 numbers` });
   await app.button("Grown-ups").click();
   await app.shot("Gate");
@@ -23,20 +23,23 @@ test("the grown-ups' page stays shut without the PIN", async ({
   await expect(pages).not.toHaveCount(0);
 });
 
-test("the notebook turns by its tabs and by the corner of each page", async ({
+test("the notebook opens at its contents, and turns page by page", async ({
   app,
   page,
 }) => {
-  const open = page.getByRole("tabpanel");
+  const open = page.getByRole("region");
   await app.button("Grown-ups").click();
   await app.type(PIN);
+  await expect(open).toHaveAccessibleName("For grown-ups");
+  await app.button("Progress").click();
   await expect(open).toHaveAccessibleName("Progress");
-  await page.getByRole("button", { name: "Turn to Stories" }).click();
+  await app.button("Turn to Stories").click();
   await expect(open).toHaveAccessibleName("Stories");
+  await app.button("Turn back to Progress").click();
+  await expect(open).toHaveAccessibleName("Progress");
   for (const name of ["Time limits", "Saying it aloud"]) {
     await app.open(name);
     await expect(open, "one page at a time").toHaveCount(1);
-    await expect(page.getByRole("tab", { name, selected: true })).toBeVisible();
   }
 });
 
@@ -48,14 +51,19 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await app.button("Grown-ups").click();
     await app.type(PIN);
-    const tabs = page.getByRole("tab");
-    await expect(tabs).toHaveCount(7);
-    for (const tab of await tabs.all()) {
-      await tab.click();
-      await expect(tab).toHaveAttribute("aria-selected", "true");
-      const sheet = page.getByRole("tabpanel");
+    const sheet = page.getByRole("region");
+    const fits = async (name) => {
       const spare = await sheet.evaluate((e) => e.scrollWidth - e.clientWidth);
-      expect(spare, await tab.getAttribute("aria-label")).toBeLessThan(2);
+      expect(spare, name).toBeLessThan(2);
+    };
+    await fits("the contents");
+    const names = await page
+      .locator(".contents button")
+      .evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")));
+    expect(names).toHaveLength(7);
+    for (const name of names) {
+      await app.open(name);
+      await fits(name);
     }
   });
 
@@ -94,7 +102,7 @@ test("a sum replaces a forgotten PIN", async ({ app, page }) => {
   expect((await app.family()).pin).toBe("1470");
   await app.button("Grown-ups").click();
   await page.keyboard.type("1470");
-  await expect(page.getByRole("tabpanel")).not.toHaveCount(0);
+  await expect(page.getByRole("region")).not.toHaveCount(0);
 });
 
 test("the PIN can be changed", async ({ app }) => {

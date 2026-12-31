@@ -7,8 +7,9 @@ use lit_core::{
     letters::LETTERS,
     progress::Progress,
     schedule::Outcome,
-    sittings::{Availability, Clock},
+    sittings::{Availability, Clock, TimeOfDay},
     stories::{STORIES, Story},
+    surprises::{Garment, Glasses, Surprise},
 };
 
 use crate::{
@@ -62,6 +63,10 @@ impl Game {
         self.progress(|p| p.availability(self.clock()))
     }
 
+    pub fn time_of_day(self) -> TimeOfDay {
+        self.progress(|p| p.time_of_day(self.clock()))
+    }
+
     /// The letters the child knows, in the order they are taught.
     pub fn known(self) -> Vec<char> {
         let letters = LETTERS.iter().map(|l| l.ch);
@@ -82,6 +87,24 @@ impl Game {
     /// Returns whether that finished the sitting.
     pub fn answer(self, exercise: &Exercise, outcome: Outcome) -> bool {
         self.change(|p| p.record(&exercise.skill, outcome, self.clock()))
+    }
+
+    /// Something that turned up in the sitting that has just ended. If it can be worn and
+    /// Wiz has nothing like it on, he keeps it on.
+    pub fn discover(self) -> Option<Surprise> {
+        self.change(|p| {
+            let found = p.discover();
+            if let Some(Surprise::Garment(garment)) = found {
+                let bare = match garment {
+                    Garment::Hat(_) => p.outfit.hat().is_none(),
+                    Garment::Glasses(_) => p.outfit.glasses() == Glasses::default(),
+                };
+                if bare {
+                    p.outfit = p.outfit.change(garment);
+                }
+            }
+            found
+        })
     }
 
     pub fn change<T>(mut self, edit: impl FnOnce(&mut Progress) -> T) -> T {

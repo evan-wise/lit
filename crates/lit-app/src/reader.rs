@@ -15,14 +15,33 @@ use crate::{
     strip::Strip,
 };
 
-/// The stories that are open, as covers filling the screen.
+/// Stories on one shelf, so that each cover stays big enough to press.
+const TO_A_SHELF: usize = 6;
+
+/// The stories that are open, as covers filling the screen. Past one shelf of them, the
+/// newest are in sight first, and arrows lead to the rest.
 #[component]
 pub fn Shelf(
     stories: Vec<&'static Story>,
     onopen: EventHandler<&'static Story>,
     onhome: EventHandler<()>,
 ) -> Element {
-    let many = if stories.len() > 3 { "many" } else { "" };
+    let shelves = stories.len().div_ceil(TO_A_SHELF).max(1);
+    let mut at = use_signal(|| shelves - 1);
+    let stories: Vec<_> = stories
+        .into_iter()
+        .skip(at() * TO_A_SHELF)
+        .take(TO_A_SHELF)
+        .collect();
+    let many = if stories.len() > 3 || shelves > 1 {
+        "many"
+    } else {
+        ""
+    };
+    let mut turn_to = move |to: usize| {
+        play(Sound::Page);
+        at.set(to);
+    };
     rsx! {
         div { class: "child desk",
             Strip { folds: 4, mood: Mood::Happy, onhear: {
@@ -45,6 +64,26 @@ pub fn Shelf(
                             },
                             div { class: "frame", Scene { story: story.id, page: 0 } }
                             Lettering { text: story.title }
+                        }
+                    }
+                }
+                if shelves > 1 {
+                    div { class: "bar",
+                        button {
+                            class: "block white",
+                            "data-wiggle": "no",
+                            aria_label: "Stories before",
+                            disabled: at() == 0,
+                            onclick: move |_| turn_to(at() - 1),
+                            Icon { sign: Sign::Back }
+                        }
+                        button {
+                            class: "block white",
+                            "data-wiggle": "no",
+                            aria_label: "More stories",
+                            disabled: at() + 1 == shelves,
+                            onclick: move |_| turn_to(at() + 1),
+                            Icon { sign: Sign::Go }
                         }
                     }
                 }

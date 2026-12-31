@@ -2,8 +2,10 @@
 
 mod choose;
 mod draw;
+mod party;
 mod speak;
 mod spell;
+mod toys;
 
 use dioxus::prelude::*;
 use lit_core::{
@@ -16,13 +18,13 @@ use lit_core::{
 };
 
 use crate::{
-    art::{HomeButton, Icon, Mood, Picture, Scraps, Sign, movement},
+    art::{HomeButton, Icon, Mood, Picture, Sign, movement},
     hand::Splash,
     letter_shape::LetterShape,
-    people::{Person, Pose},
     platform::{Sound, play, quiet, say, wait},
     strip::Strip,
 };
+use party::{Around, Party};
 
 /// The word that pictures this letter, team of letters or word.
 fn pictured(target: &str) -> &str {
@@ -123,16 +125,16 @@ pub fn Play(
             | Kind::MatchCapital
             | Kind::BlendWord
             | Kind::ReadWord => rsx! {
-                choose::Choose { skill, choices, ondone: finish }
+                choose::Choose { skill, choices, turn, ondone: finish }
             },
             Kind::NameLetter | Kind::SaySound | Kind::SayWord => rsx! {
                 speak::Speak { skill, ondone: finish }
             },
             Kind::DrawLetter => rsx! {
-                draw::Draw { skill, trace: exercise.trace, ondone: finish }
+                draw::Draw { skill, trace: exercise.trace, turn, ondone: finish }
             },
             Kind::SpellWord => rsx! {
-                spell::Spell { skill, tiles: choices, ondone: finish }
+                spell::Spell { skill, tiles: choices, turn, ondone: finish }
             },
         }
     };
@@ -213,60 +215,6 @@ pub fn Onward(onpress: EventHandler<()>) -> Element {
     }
 }
 
-/// What goes on around an answer found without help. They take turns, so that none
-/// is a prize for anything. The picture and what it means stay the main thing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Party {
-    /// The people the child lives with jump up to see.
-    Family,
-    /// The picture lands in a splash of paint.
-    Paint,
-    /// Scraps of paper come down.
-    Paper,
-}
-
-impl Party {
-    /// Questions go round in threes too (`Progress::next_skill`), new ones among them.
-    /// Shifting by one each round keeps any party from belonging to one sort.
-    fn at(turn: u32) -> Self {
-        match (turn + turn / 3) % 3 {
-            0 => Self::Family,
-            1 => Self::Paint,
-            _ => Self::Paper,
-        }
-    }
-
-    fn class(self) -> &'static str {
-        match self {
-            Self::Family => "family",
-            Self::Paint => "paint",
-            Self::Paper => "",
-        }
-    }
-}
-
-/// Everyone from the street, looking over the bar.
-#[component]
-fn Crowd(family: Family) -> Element {
-    let children = family.children().iter().map(|c| (c.look, true));
-    let grown_ups = family.grown_ups().iter().map(|g| (g.look, false));
-    rsx! {
-        div { class: "crowd",
-            for (i , (look , child)) in children.chain(grown_ups).enumerate() {
-                button {
-                    class: "fan",
-                    style: "--i: {i}",
-                    "data-wiggle": "crowd",
-                    "data-poke": "hop",
-                    aria_label: "Hooray",
-                    onclick: move |_| play(Sound::Hop),
-                    Person { look, child, pose: Pose::Peeking }
-                }
-            }
-        }
-    }
-}
-
 /// The answer, filling the screen. A party if the child found it, calm if not. The
 /// word and the picture can be pressed as often as the child likes: each says itself
 /// and does its trick again.
@@ -285,8 +233,8 @@ fn Answer(
     let picture = picture_of(&skill);
     let word = pictured(&skill.target).to_owned();
     let cheer = matches!(outcome, Outcome::Unaided | Outcome::Helped);
-    // White letters need a colour behind them, and paint lands on white paper.
-    let bold = cheer && party != Some(Party::Paint);
+    // White letters need a colour behind them, and some parties are on white paper.
+    let bold = cheer && !party.is_some_and(Party::on_paper);
     let tone = if cheer { "cheer" } else { "" };
     let trick = format!("trick{}", turn % 4);
     let moves = movement(&word).map_or(trick, str::to_owned);
@@ -327,39 +275,10 @@ fn Answer(
                     }
                 }
             }
-            match party {
-                Some(Party::Family) => rsx! {
-                    Crowd { family }
-                },
-                Some(Party::Paint) => rsx! {
-                    for i in 0..4_u8 {
-                        Splash { seed: i + 4, class: "p{(i + 1) % 4} corner{i}" }
-                    }
-                },
-                Some(Party::Paper) => rsx! {
-                    Scraps {}
-                },
-                None => rsx! {},
+            if let Some(party) = party {
+                Around { party, family }
             }
         }
         Onward { onpress: onnext }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_sort_of_question_gets_every_party() {
-        for sort in 0..3 {
-            let seen: Vec<Party> = (0..3).map(|round| Party::at(round * 3 + sort)).collect();
-            for party in [Party::Family, Party::Paint, Party::Paper] {
-                assert!(seen.contains(&party), "{party:?} never comes for {sort}");
-            }
-        }
-        // Not the same one twice within a round either.
-        assert_ne!(Party::at(0), Party::at(1));
-        assert_ne!(Party::at(1), Party::at(2));
     }
 }

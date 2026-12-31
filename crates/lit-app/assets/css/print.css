@@ -10,15 +10,14 @@
 .bar,
 .ledge,
 .toys::before,
-.tabs button,
-.sheet.front-cover {
+.blob {
   background-image: var(--grain);
 }
 /* So that neighbours do not wear the same marks. */
-:is(.block, .tabs button):nth-child(3n + 1) {
+.block:nth-child(3n + 1) {
   background-position: 70px 130px;
 }
-:is(.block, .tabs button):nth-child(3n + 2) {
+.block:nth-child(3n + 2) {
   background-position: 160px 40px;
 }
 /* Colour a little to one side of its line, and corners cut by hand. */
@@ -54,7 +53,7 @@
 .panel::before {
   height: auto;
   width: calc(var(--line) * 1.9);
-  inset: 0 calc(var(--line) * -1.4) 0 auto;
+  inset: 0 auto 0 calc(var(--line) * -1.4);
   background-image: var(--down);
 }
 .main > .bar,

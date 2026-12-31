@@ -176,11 +176,11 @@ fn Checking(marks: HashMap<String, String>, start: Notes, onback: EventHandler<(
         div { class: "adult recorder",
             div { class: "script",
                 header {
+                    div { class: "meter", Track { done: notes.read().len(), all: last + 1, what: "checked" } }
+                    button { class: "plain", onclick: move |_| choosing.set(true), "All clips" }
                     button { class: "home", aria_label: "Back to the grown-ups' page", onclick: move |_| onback(()),
                         Icon { sign: Sign::Home }
                     }
-                    div { class: "meter", Track { done: notes.read().len(), all: last + 1, what: "checked" } }
-                    button { class: "plain", onclick: move |_| choosing.set(true), "All clips" }
                 }
                 h1 {
                     class: match clip.text.len() {

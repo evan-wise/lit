@@ -9,6 +9,10 @@
 <symbol id="icon-rubber" viewBox="0 0 100 100"><path fill="#ff7ab8" d="M8 62L34 84H56L30 48Z"/><path fill="#fff" d="M30 48L64 12Q70 8 76 14L92 32Q96 38 90 44L56 84Z"/><path fill="none" d="M70 88H94"/></symbol>
 <symbol id="icon-ear" viewBox="0 0 100 100"><path fill="#ffc48a" d="M22 42Q20 10 50 10Q80 10 80 40Q80 56 66 64Q60 68 58 78Q54 92 40 90Q28 88 28 76"/><path fill="none" d="M36 42Q36 24 50 24Q66 24 66 40Q66 48 56 52Q48 56 50 66"/></symbol>
 <symbol id="icon-mic" viewBox="0 0 100 100"><path fill="none" d="M20 46Q20 74 50 74Q80 74 80 46M50 74V92M32 92H68"/><rect x="34" y="8" width="32" height="54" rx="16" fill="#fff"/></symbol>
+<symbol id="icon-brush" viewBox="0 0 100 100"><path fill="#ff7d1f" d="M88 6Q98 14 88 28L58 62L42 48L74 10Q82 0 88 6Z"/><path fill="#b9c0dc" d="M42 48L58 62L49 71L33 57Z"/><path fill="#f5333f" d="M33 57L49 71Q46 94 8 94Q20 84 20 74Q20 60 33 57Z"/></symbol>
+<symbol id="icon-hat" viewBox="0 0 100 100"><path fill="#8247f5" d="M26 70L20 14H80L74 70Z"/><path fill="#ffd21f" d="M24 52H76L74 70H26Z"/><path fill="#8247f5" d="M6 70H94V86H6Z"/></symbol>
+<symbol id="icon-paper" viewBox="0 0 100 100"><path fill="#fff" d="M18 6H62L84 28V94H18Z"/><path fill="#cfe6ff" d="M62 6V28H84Z"/></symbol>
+<symbol id="icon-signpost" viewBox="0 0 100 100"><path fill="#8a4b2a" d="M43 96V8H57V96Z"/><path fill="#ffd21f" d="M20 16H72L92 31L72 46H20Z"/><path fill="#2cc4f2" d="M80 52H30L10 66L30 80H80Z"/></symbol>
 <symbol id="icon-stop" viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" rx="8" fill="#fff"/></symbol>
 <symbol id="icon-later" viewBox="0 0 100 100"><path fill="none" d="M78 30A36 36 0 1 0 86 54"/><path fill="#fff" d="M84 8V36H56Z"/></symbol>
 </svg>

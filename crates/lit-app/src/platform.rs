@@ -26,9 +26,24 @@ pub fn steady_the_page() {
     let touch = include_str!("platform/touch.js");
     let press = include_str!("platform/press.js");
     let wiggle = include_str!("platform/wiggle.js");
+    let paint = include_str!("platform/paint.js");
     document::eval(&format!(
-        "{touch}\n{press}\n{wiggle}\ntouch();\npresses();\nwiggles();"
+        "{touch}\n{press}\n{wiggle}\n{paint}\ntouch();\npresses();\nwiggles();\npainting();"
     ));
+}
+
+/// The paper is on the screen (`paint.js`), with whatever was painted on it before.
+pub fn begin_painting() {
+    document::eval("window.litPaint.begin();");
+}
+
+/// Takes a crayon of this colour, or the rubber.
+pub fn paint_with(colour: Option<&str>) {
+    document::eval(&format!("window.litPaint.with({});", json(&colour)));
+}
+
+pub fn new_paper() {
+    document::eval("window.litPaint.fresh();");
 }
 
 /// Lets something be seen before moving on.
