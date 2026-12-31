@@ -153,11 +153,13 @@ pub fn Scenery(
             preserve_aspect_ratio: "xMidYMax meet",
             if night {
                 Stars { width }
-            } else {
-                Clouds { width, open }
             }
             g { transform: "translate({plan.sun.0} {plan.sun.1})",
                 Neighbour { word: sky, size: 170.0, poke: "spin", open }
+            }
+            // In front of the sun, as clouds are.
+            if !night {
+                Clouds { width, open }
             }
             rect { x: -3000, y: plan.ground, width: 8000, height: 900, fill: "url(#ink-ff5a36)" }
             rect { x: -3000, y: plan.ground, width: 8000, height: 30, fill: "#ff8a5c" }

@@ -253,8 +253,9 @@ test("things to press sink and spring back", async ({ app, page }) => {
   await watchMoves(page);
   await app.setUp();
   await app.button("Zara").click();
-  // In between is the ring under the finger.
-  expect(await moved(page, "scale")).toEqual(["Zara", undefined, "Zara"]);
+  // Her hands move along with her. In between is the ring under the finger.
+  const twice = ["Zara", "Zara"];
+  expect(await moved(page, "scale")).toEqual([...twice, undefined, ...twice]);
 });
 
 test("things to press wiggle now and then, unless all is calm", async ({

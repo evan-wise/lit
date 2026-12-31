@@ -59,6 +59,16 @@
   aspect-ratio: 220 / 228;
   clip-path: none;
 }
+.standing {
+  aspect-ratio: 220 / 450;
+  clip-path: none;
+}
+/* What moves of somebody behind a ledge: the hands along with the rest. Sizes and
+   places are those of the drawing, so that both move as one. */
+.mover {
+  transform-box: view-box;
+  transform-origin: 0 104px;
+}
 .ledge {
   position: absolute;
   z-index: 2;
@@ -75,6 +85,8 @@
 /* They stand on top of it, whatever its height. */
 .ledge > * {
   position: relative;
+  /* Hands are on the line along the top (`print.css`), not under it. */
+  z-index: 2;
   bottom: calc(100% + var(--line));
   height: 100%;
   display: flex;

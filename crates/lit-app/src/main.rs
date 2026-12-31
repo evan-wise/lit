@@ -133,12 +133,18 @@ fn Main(offset_mins: i32, start: Players) -> Element {
         game.availability()
     });
 
+    // Leaving a screen stops what it was saying. Where something should go on being said,
+    // such as goodbye, say it after this.
+    let mut go = move |to: Screen| {
+        platform::hush();
+        screen.set(to);
+    };
     let mut rest = move || {
+        go(Screen::Street);
         platform::say_goodbye(game.availability() == Availability::DoneForToday);
-        screen.set(Screen::Street);
     };
     let set_up = move |new: Family| {
-        screen.set(if game.set_up(new) {
+        go(if game.set_up(new) {
             child_start()
         } else {
             Screen::GrownUps
@@ -150,7 +156,7 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                 steps,
                 start: game.family(),
                 ondone: set_up,
-                oncancel: game.is_set_up().then(|| EventHandler::new(move |()| screen.set(Screen::GrownUps))),
+                oncancel: game.is_set_up().then(|| EventHandler::new(move |()| go(Screen::GrownUps))),
             }
         },
         Screen::NewChild => rsx! {
@@ -162,27 +168,27 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                     more
                 },
                 ondone: set_up,
-                oncancel: move |()| screen.set(Screen::GrownUps),
+                oncancel: move |()| go(Screen::GrownUps),
             }
         },
         Screen::Gate => rsx! {
             setup::pin::Gate {
                 family: game.family(),
                 seed: game.clock().unix_secs.unsigned_abs(),
-                onopen: move |()| screen.set(Screen::GrownUps),
-                onforgot: move |()| screen.set(Screen::Setup(setup::PIN)),
-                onhome: move |()| screen.set(Screen::Street),
+                onopen: move |()| go(Screen::GrownUps),
+                onforgot: move |()| go(Screen::Setup(setup::PIN)),
+                onhome: move |()| go(Screen::Street),
             }
         },
         Screen::Colours => rsx! {
             colours::Colours {
                 chosen: game.colour(),
                 onpick: move |hex| game.paint(hex),
-                ondone: move |()| screen.set(Screen::Street),
+                ondone: move |()| go(Screen::Street),
                 // Somebody who already has a colour can play instead of one who has not.
                 onleave: game.someone_ready().map(|child| EventHandler::new(move |()| {
                     game.play_as(child);
-                    screen.set(Screen::Street);
+                    go(Screen::Street);
                 })),
             }
         },
@@ -193,20 +199,20 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                 family: game.family(),
                 onplayas: move |child| {
                     game.play_as(child);
-                    screen.set(child_start());
+                    go(child_start());
                 },
                 stories: !game.stories().is_empty(),
-                onstories: move |()| screen.set(Screen::Shelf),
-                onstart: move |()| screen.set(Screen::Playing(game.next_exercise())),
-                oncolours: move |()| screen.set(Screen::Colours),
-                ongrownups: move |()| screen.set(Screen::Gate),
+                onstories: move |()| go(Screen::Shelf),
+                onstart: move |()| go(Screen::Playing(game.next_exercise())),
+                oncolours: move |()| go(Screen::Colours),
+                ongrownups: move |()| go(Screen::Gate),
             }
         },
         Screen::Shelf => rsx! {
             reader::Shelf {
                 stories: game.stories(),
-                onopen: move |story| screen.set(Screen::Reading(story)),
-                onhome: move |()| screen.set(Screen::Street),
+                onopen: move |story| go(Screen::Reading(story)),
+                onhome: move |()| go(Screen::Street),
             }
         },
         Screen::Reading(story) => rsx! {
@@ -216,7 +222,7 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                     game.change(|p| p.finish_story(game.clock()));
                     rest();
                 },
-                onhome: move |()| screen.set(Screen::Street),
+                onhome: move |()| go(Screen::Street),
             }
         },
         Screen::Playing(exercise) => rsx! {
@@ -241,10 +247,10 @@ fn Main(offset_mins: i32, start: Players) -> Element {
                             if game.answer(&exercise, outcome) {
                                 rest();
                             } else {
-                                screen.set(Screen::Playing(game.next_exercise()));
+                                go(Screen::Playing(game.next_exercise()));
                             }
                         },
-                        onhome: move |()| screen.set(Screen::Street),
+                        onhome: move |()| go(Screen::Street),
                     }
                 }
             }
@@ -252,18 +258,18 @@ fn Main(offset_mins: i32, start: Players) -> Element {
         Screen::GrownUps => rsx! {
             grown_ups::GrownUps {
                 game,
-                onhome: move |()| screen.set(child_start()),
-                onchange: move |steps| screen.set(Screen::Setup(steps)),
-                onrecord: move |()| screen.set(Screen::Voice),
-                onreview: move |()| screen.set(Screen::Review),
-                onadd: move |()| screen.set(Screen::NewChild),
+                onhome: move |()| go(child_start()),
+                onchange: move |steps| go(Screen::Setup(steps)),
+                onrecord: move |()| go(Screen::Voice),
+                onreview: move |()| go(Screen::Review),
+                onadd: move |()| go(Screen::NewChild),
             }
         },
         Screen::Voice => rsx! {
-            recording::Recorder { onback: move |()| screen.set(Screen::GrownUps) }
+            recording::Recorder { onback: move |()| go(Screen::GrownUps) }
         },
         Screen::Review => rsx! {
-            review::Review { onback: move |()| screen.set(Screen::GrownUps) }
+            review::Review { onback: move |()| go(Screen::GrownUps) }
         },
     };
     let adults = matches!(

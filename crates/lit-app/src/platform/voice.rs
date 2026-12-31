@@ -28,6 +28,11 @@ pub fn say<L: Into<Line>>(lines: impl IntoIterator<Item = L>) {
     play_clips(&names.collect::<Vec<_>>());
 }
 
+/// Stops talking, as when the child leaves what was being talked about.
+pub fn hush() {
+    document::eval("window.litVoice.hush();");
+}
+
 /// Plays clips by name. Uses the grown-up's own recording of one if there is one.
 pub fn play_clips(names: &[String]) {
     let names = super::json(&names);

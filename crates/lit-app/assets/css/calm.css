@@ -2,7 +2,7 @@
 .calm
   :is(
     .cloud,
-    .fan,
+    .fan .mover,
     .splash,
     .star,
     .lights,

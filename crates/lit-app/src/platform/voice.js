@@ -190,7 +190,14 @@ const voice = (folder) => {
     () => document.hidden && close(),
   );
 
+  // Nor does it go on talking.
+  document.addEventListener(
+    "visibilitychange",
+    () => document.hidden && hush(),
+  );
+
   return {
+    hush,
     say: (names) => play(names.map(find)),
     builtIn: (name) => play([() => builtIn(name)]),
     marks: async (names) =>

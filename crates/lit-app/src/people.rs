@@ -15,14 +15,35 @@ fn Part(name: String) -> Element {
     }
 }
 
+/// How much of a person is in sight. There is always a whole person there.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Pose {
+    /// Head and shoulders, as in a photo.
+    #[default]
+    Portrait,
+    /// Behind a ledge along the bottom of the drawing, with hands on it.
+    Peeking,
+    /// From head to toe.
+    #[expect(dead_code, reason = "for the pages that come next")]
+    Standing,
+}
+
+/// Two arms, which can wave (`people.css`). Behind a ledge they are bent, and only the
+/// hands show.
 #[component]
-pub fn Person(
-    look: Look,
-    #[props(default)] child: bool,
-    /// Cut off at a ledge along the bottom of the drawing, with hands on it.
-    #[props(default)]
-    peeking: bool,
-) -> Element {
+fn Arms(child: bool) -> Element {
+    let (x, y, size) = if child { (44, 94, 0.74) } else { (68, 92, 1.0) };
+    rsx! {
+        for (class , side) in [("arm left", -1), ("arm right", 1)] {
+            g { transform: "translate({x * side} {y}) scale({size}) rotate({-9 * side})",
+                g { class, Part { name: "person-arm" } }
+            }
+        }
+    }
+}
+
+#[component]
+pub fn Person(look: Look, #[props(default)] child: bool, #[props(default)] pose: Pose) -> Element {
     let colours = format!(
         "--skin: {}; --hair: {}; --cloth: {}",
         SKINS[look.skin()],
@@ -34,6 +55,11 @@ pub fn Person(
     let hair = format!("{:?}", look.hair);
     let drawing = rsx! {
         g { transform: head, Part { name: "behind-{hair}" } }
+        if pose != Pose::Peeking {
+            Arms { child }
+        } else {
+            Part { name: "person-sleeves" }
+        }
         Part { name: if child { "person-child" } else { "person-adult" } }
         g { transform: head,
             Part { name: "person-head" }
@@ -50,17 +76,26 @@ pub fn Person(
     };
     rsx! {
         svg {
-            class: if peeking { "person peeking" } else { "person" },
-            view_box: if peeking { "-110 -124 220 228" } else { "-110 -124 220 240" },
+            class: match pose {
+                Pose::Portrait => "person",
+                Pose::Peeking => "person peeking",
+                Pose::Standing => "person standing",
+            },
+            view_box: match pose {
+                Pose::Portrait => "-110 -124 220 240",
+                Pose::Peeking => "-110 -124 220 228",
+                Pose::Standing => "-110 -124 220 450",
+            },
             style: colours,
             "aria-hidden": "true",
             pointer_events: "none",
-            if peeking {
-                // Hides what is below the ledge, but leaves room above and beside.
-                svg { x: "-160", y: "-204", width: "320", height: "308", view_box: "-160 -204 320 308",
-                    g { class: "peeper", {drawing} }
+            if pose == Pose::Peeking {
+                // Hides what is below the ledge, but leaves room above and beside to hop
+                // in. It keeps still while the person moves (`.mover`, in `press.js`).
+                svg { x: "-210", y: "-344", width: "420", height: "448", view_box: "-210 -344 420 448",
+                    g { class: "peeper mover", {drawing} }
                 }
-                Part { name: "person-hands" }
+                g { class: "mover", Part { name: "person-hands" } }
             } else {
                 {drawing}
             }

@@ -11,7 +11,7 @@ use lit_core::{
 use crate::{
     art::{Icon, Sign},
     letter_shape::Lettering,
-    people::Person,
+    people::{Person, Pose},
     platform::{Sound, play, say_goodbye},
 };
 use houses::{PLANS, Scenery};
@@ -97,7 +97,7 @@ fn Ledge(family: Family, onplayas: EventHandler<u32>, ongrownups: EventHandler<(
         div { class: "ledge",
             div { class: "children",
                 button { class: "child-tag", aria_label: "{child.name}", onclick: move |_| play(Sound::Hop),
-                    Person { look: child.look, child: true, peeking: true }
+                    Person { look: child.look, child: true, pose: Pose::Peeking }
                 }
                 for Child { id , name , look } in waiting.cloned() {
                     button {
@@ -106,13 +106,13 @@ fn Ledge(family: Family, onplayas: EventHandler<u32>, ongrownups: EventHandler<(
                         "data-wiggle": "waiting",
                         aria_label: "{name}",
                         onclick: move |_| onplayas(id),
-                        Person { look, child: true, peeking: true }
+                        Person { look, child: true, pose: Pose::Peeking }
                     }
                 }
             }
             button { class: "grown-ups", "data-wiggle": "no", aria_label: "Grown-ups", onclick: move |_| ongrownups(()),
                 for person in family.grown_ups() {
-                    Person { look: person.look, peeking: true }
+                    Person { look: person.look, pose: Pose::Peeking }
                 }
             }
         }

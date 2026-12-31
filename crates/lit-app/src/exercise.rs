@@ -19,7 +19,7 @@ use crate::{
     art::{HomeButton, Icon, Mood, Picture, Scraps, Sign, movement},
     hand::Splash,
     letter_shape::LetterShape,
-    people::Person,
+    people::{Person, Pose},
     platform::{Sound, play, quiet, say, wait},
     strip::Strip,
 };
@@ -260,7 +260,7 @@ fn Crowd(family: Family) -> Element {
                     "data-poke": "hop",
                     aria_label: "Hooray",
                     onclick: move |_| play(Sound::Hop),
-                    Person { look, child, peeking: true }
+                    Person { look, child, pose: Pose::Peeking }
                 }
             }
         }

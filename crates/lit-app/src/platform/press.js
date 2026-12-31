@@ -80,30 +80,40 @@ const presses = () => {
   };
 
   // Movement is added to whatever the thing is already doing.
-  const move = (el, frames, how) =>
-    el.animate(
-      frames.map((transform) => ({ transform })),
-      { composite: "add", easing: "ease-in-out", ...how },
+  // Somebody behind a ledge moves inside their button, which stays where it is, as
+  // what hides the rest of them has to.
+  const move = (el, frames, how) => {
+    const movers = [...el.querySelectorAll(".mover")];
+    return (movers.length ? movers : [el]).map((part) =>
+      part.animate(
+        frames.map((transform) => ({ transform })),
+        { composite: "add", easing: "ease-in-out", ...how },
+      ),
     );
+  };
   /** The same for everything: it sinks under the finger, and springs back. */
   const sink = (el) => {
     if (still.matches)
-      return el.animate(
-        { opacity: [0.7, 0.7] },
-        { duration: 1, fill: "forwards" },
-      );
+      return {
+        by: 0,
+        moves: [
+          el.animate(
+            { opacity: [0.7, 0.7] },
+            { duration: 1, fill: "forwards" },
+          ),
+        ],
+      };
     const { width, height } = el.getBoundingClientRect();
     // The same few pixels for a small thing as for one that fills the screen.
     const by = Math.min(0.12, 18 / Math.max(width, height, 1));
-    const down = move(el, ["scale(1)", `scale(${1 - by})`], {
+    const moves = move(el, ["scale(1)", `scale(${1 - by})`], {
       duration: 70,
       fill: "forwards",
     });
-    down.by = by;
-    return down;
+    return { by, moves };
   };
   const spring = ({ el, down }) => {
-    down.cancel();
+    for (const m of down.moves) m.cancel();
     if (still.matches || !el.isConnected) return;
     const sizes = [1 - down.by, 1 + down.by * 0.7, 1 - down.by * 0.3, 1];
     move(

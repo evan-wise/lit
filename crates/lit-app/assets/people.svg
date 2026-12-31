@@ -1,12 +1,25 @@
-<!-- Parts of a person, on a 220 by 240 square. Colours come from --skin, --hair and
+<!-- Parts of a person. People are whole, from hair to shoes, however little of them a
+     screen shows, so that they can hop and wave without coming apart. A picture of
+     head and shoulders is 220 by 240. Colours come from --skin, --hair and
      --cloth; the line around the shapes comes from whoever shows them. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
 <symbol id="person-adult" viewBox="-110 -124 220 240" overflow="visible">
-  <path d="M-92 116Q-90 64-26 62H26Q90 64 92 116Z" fill="var(--cloth)"/>
+  <path d="M-58 200H58V300H9V232H-9V300H-58Z" fill="#4b5aa8"/>
+  <path d="M-64 318V310Q-62 296-44 296H-7V318ZM64 318V310Q62 296 44 296H7V318Z" fill="#fff"/>
+  <path d="M-26 62H26Q72 64 74 118L68 208H-68L-74 118Q-72 64-26 62Z" fill="var(--cloth)"/>
   <path d="M-17 44V60Q0 78 17 60V44Z" fill="var(--skin)"/></symbol>
 <symbol id="person-child" viewBox="-110 -124 220 240" overflow="visible">
-  <path d="M-64 116Q-62 72-18 68H18Q62 72 64 116Z" fill="var(--cloth)"/>
+  <path d="M-42 180H42V256H8V208H-8V256H-42Z" fill="#4b5aa8"/>
+  <path d="M-48 272V266Q-46 252-32 252H-6V272ZM48 272V266Q46 252 32 252H6V272Z" fill="#fff"/>
+  <path d="M-18 68H18Q50 72 52 118L48 188H-48L-52 118Q-50 72-18 68Z" fill="var(--cloth)"/>
   <path d="M-13 48V64Q0 76 13 64V48Z" fill="var(--skin)"/></symbol>
+<!-- Hangs down from the shoulder, which is at 0,0. -->
+<symbol id="person-arm" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-14 50L-12 104Q-12 120 0 120Q12 120 12 104L14 50Z" fill="var(--skin)"/>
+  <path d="M-21-4Q-19-26 0-26Q19-26 21-4L19 62H-19Z" fill="var(--cloth)"/></symbol>
+<!-- Arms bent up to a ledge, to go with the hands. -->
+<symbol id="person-sleeves" viewBox="-110 -124 220 240" overflow="visible">
+  <path d="M-30 74Q-94 76-96 124V206H-46ZM30 74Q94 76 96 124V206H46Z" fill="var(--cloth)"/></symbol>
 <symbol id="person-hands" viewBox="-110 -124 220 240" overflow="visible">
   <g fill="var(--skin)" stroke-width="6"><rect x="-96" y="88" width="16" height="36" rx="8"/><rect x="-80" y="88" width="16" height="36" rx="8"/><rect x="-64" y="88" width="16" height="36" rx="8"/>
   <rect x="48" y="88" width="16" height="36" rx="8"/><rect x="64" y="88" width="16" height="36" rx="8"/><rect x="80" y="88" width="16" height="36" rx="8"/></g></symbol>
