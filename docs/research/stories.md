@@ -37,7 +37,7 @@ Texts are from Project Gutenberg. "Cat-like" means consonant, vowel, consonant.
 
 | Stage                     | Source                                                                                                                                                                                   | Notes                                                                                        |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Just learned short words  | Our own stories about Wiz                                                                                                                                                                | Seven are in the app, from `crates/lit-core/src/stories.rs`                                  |
+| Just learned short words  | Our own stories about Wiz                                                                                                                                                                | Sixteen are in the app, from `crates/lit-core/src/stories.rs`                                |
 | Early independent reading | [Smythe, _A Primary Reader_](https://www.gutenberg.org/ebooks/7841) (1896)                                                                                                               | The best find: short sentences and a word list before each section, retold for first graders |
 | Early independent reading | [McGuffey's Primer](https://www.gutenberg.org/ebooks/14642) (1881 to 1909)                                                                                                               | Useful sentence patterns, dated content. Rewrite rather than reuse                           |
 | Read aloud, short         | [_The Aesop for Children_](https://www.gutenberg.org/ebooks/19994)                                                                                                                       | 114 to 220 words each, ideal for one sitting                                                 |
@@ -54,9 +54,12 @@ child's weight or treat disability as a moral prop.
 ## How stories work in the app
 
 - A story opens once the child knows the sound of every letter, and pair of
-  letters, in it and reads three words reliably. Pretend children who practise
-  every day get there in about three to five weeks. A grown-up can open them all
-  sooner.
+  letters, in it and reads three words reliably. The first need only seven
+  letters (m, s, a, t, i, n, f), so that reading by oneself starts long before
+  the alphabet is done. Each after that adds one or two, and the last two have
+  people talking and little words known by sight, on the way to real books.
+  Pretend children who practise every day get there in about three to five
+  weeks. A grown-up can open them all sooner.
 - The child reads first. Pressing a word sounds it out; pressing Wiz reads the
   page.
 - The pictures do nothing when pressed, because hotspots distract (see

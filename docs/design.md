@@ -5,9 +5,25 @@ The app is the place to judge and change the look. This page says what it means.
 - **The street** is home. Books stand as houses, a window lights up for each
   letter learned, and the open door starts a sitting. The houses lean, but stand
   still, as a door that moves is hard to press.
-- **Most things can be poked, for no reason but fun.** The cat and the sun say
-  their names, clouds rain, and somebody peeps out of a dark window. A word, its
-  picture and Wiz's hint can be heard again as often and as fast as a child
+- **The time of day in Wiz's world** goes by sittings, not by the clock: the sun
+  is low before the first, high after it, and sets with the last. Clouds pass in
+  front of it.
+- **Animals drop by**, by chance, on a roof or in front of the houses
+  (`street/visitors.rs`). On the street they come once their first letter is
+  known.
+- **Home moves on.** When every window of a place is lit, a new one turns up at
+  the end of a sitting: small letters light the street, capitals the seaside,
+  and words the woods. A signpost leads back to earlier ones.
+- **Things for Wiz to wear turn up** in a toy box at the end of a sitting, close
+  together at first. Like the places, they are never promised, counted or shown
+  before they are there, so they stay a surprise and never become the point
+  (`surprises.rs`). He is dressed up from the palette, and wears it everywhere
+  but in stories.
+- **Painting** is behind the palette too: crayons on paper, one for each finger.
+  The picture stays while the app is open, and is never kept or judged.
+- **Most things can be poked, for no reason but fun.** The animals and the sun
+  say their names, clouds rain, and somebody peeps out of a dark window. A word,
+  its picture and Wiz's hint can be heard again as often and as fast as a child
   likes (`data-poke`). None of it leads anywhere, counts, or is kept.
 - **It is printed with a potato, just a little.** Lines waver, colour lands
   slightly to one side of them, and there is grain where the paint did not take
@@ -15,8 +31,10 @@ The app is the place to judge and change the look. This page says what it means.
   it turns and hops with it. Skies stay clean, and so do faces and letters:
   grain on skin looks like spots, and the shapes of letters are the lesson.
   Grown-ups' pages and the app's icon are printed too.
-- **Questions** come from walking in through that door. The answers are on toy
-  blocks, all of one size: a pile, a tower or a row, whichever fits the screen.
+- **Questions** come from walking in through that door. The answers are on toys,
+  all of one size: blocks in a pile, books on a shelf, drawings taped to the
+  wall or wagons of a train. Letters are drawn on paper or a chalkboard. Which
+  one goes by turns, so it is never a hint (`toys.rs`).
 - **Answers** open. The right one has its picture inside, and then the answer
   fills the screen. A wrong one is empty.
 - **Wiz** is a folded ribbon bookmark in the child's favourite colour. He hangs
@@ -33,24 +51,29 @@ The app is the place to judge and change the look. This page says what it means.
   name that cannot be drawn that way uses the device's font.
 - **Every word has a drawing** in `crates/lit-app/assets/pictures.svg`.
 - **Celebrations** come after the answer and show what it means (m for moon).
-  Around an answer found without help there is also a party: the family pops up,
-  paint splashes, or paper falls. They take turns, whatever the question was.
-- **The way home is in the top corner**, away from resting palms. On wide
-  screens Wiz hangs from a rail below it.
+  Around an answer found without help there is also a party: the family pops up
+  or comes by train, paint splashes, paper falls, crayons draw, or books fly.
+  They take turns, whatever the question was (`party.rs`).
+- **The way home is in the top right corner of every page**, away from resting
+  palms. On wide screens Wiz hangs from a rail below it.
 - **Rest** is a closed door and a sleeping Wiz; the end of the day is night.
-- **The family lives on the street.** They look over a ledge along the bottom,
-  holding on to it, their clothes in sight. The child's name is at the top,
-  clear of the camera, and the grown-ups lead to their page. Every choice of
-  skin, hair, beard, headwear and glasses is open to anyone
+- **The family lives on the street.** The children look over a ledge along the
+  bottom, holding on to it, their clothes in sight. The grown-ups look on from a
+  cloud in the top right corner, which leads to their pages. Everyone is drawn
+  from head to toe, whatever hides them, so they can move freely (`Pose`). Every
+  choice of skin, hair, beard, headwear and glasses is open to anyone
   (`crates/lit-app/assets/people.svg`).
+- **The child's name is painted on the ledge.** A rainbow runs through it now
+  and then, and pressing it says it: in a grown-up's recording, or else the
+  device's own voice, or else letter by letter.
 - **Brothers and sisters stand there too**, always in sight. The one whose turn
-  it is comes first, bigger, with their name at the top, and the street wears
-  their colour. Pressing another child makes it their turn, with no PIN and
-  nothing to read.
-- **The grown-ups' pages are a notebook**: ruled paper on a coil, with a tab
-  down the right side for each subject, taped-in photos and highlighted titles.
-  The cover opens after the PIN, sheets lift away going on, and a page is laid
-  back down going back (`notebook.rs`).
+  it is comes first, bigger, with their name below, and the street wears their
+  colour. Pressing another child makes it their turn, with no PIN and nothing to
+  read.
+- **The grown-ups' pages are a notebook**: lined paper with taped-in photos,
+  highlighted titles and crayon drawings in the empty places. It opens at its
+  contents, and each page leads on to the next (`notebook.rs`). After the PIN
+  the grown-ups on the page cheer, or shake their heads if it was wrong.
 - **An open book appears** on the house Wiz stands on once a story can be read.
   Story scenes are put together in `crates/lit-app/src/scenes.rs`.
 - **Things move the way they do in life.** In a celebration a bus drives in, a

@@ -60,6 +60,9 @@ Android. It is in use, so saved progress is real. The owner's brief is
 
 - Sittings grow from 10 questions to 16 as new kinds of question open, unless a
   grown-up keeps them short (`sittings.rs`).
+- What turns up (places, clothes for Wiz) is never promised, counted or shown
+  before it is there (`surprises.rs`). What a question is on and the party after
+  it go by turns, and never depend on the answer.
 - Teaching rules live in `lit-core`, which stays free of UI, clock and storage.
 - `sh`, `ch`, `th` and `ck` are one sound and one spelling tile. Split words
   with `words::sounds`, never by character.
@@ -92,8 +95,8 @@ Android. It is in use, so saved progress is real. The owner's brief is
   parse is silently treated as missing, which loses the child's progress. Give
   new fields `#[serde(default)]` and renamed ones an `alias`, and test with an
   old save.
-- Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`. Only
-  add to the end of those lists.
+- Saved looks hold positions in `SKINS`, `HAIR_COLOURS` and `FAVOURITES`, and
+  what Wiz wears in `WARDROBE`. Only add to the end of those lists.
 - Progress and colour are saved under the child's number (`lit-progress`, then
   `lit-progress-1` and so on), which a `Player` keeps with them. Never reuse a
   number.
@@ -109,6 +112,8 @@ Android. It is in use, so saved progress is real. The owner's brief is
 - The look is Book Street (`docs/design.md`). Colours come from the child's
   favourite through `palette.rs`, as CSS variables. Never hard-code a paint in a
   screen.
+- The way out is in the top right corner of every page but the street, which has
+  the grown-ups there.
 - Things to press must be a `button` or, on the child's screens, a `Spot`.
   `platform/press.js` makes their clicks and movement on every page, and
   swallows the browser's own clicks, which are lost when a finger slides, rests
