@@ -175,9 +175,13 @@ fn stories_open_one_by_one_after_words() {
             r.first_word_day, r.story_days
         );
         let word = r.first_word_day.unwrap();
-        for day in r.story_days {
-            assert!(day.unwrap() > word, "{accuracy}: {:?}", r.story_days);
-        }
+        let mut days: Vec<_> = r.story_days.iter().map(|day| day.unwrap()).collect();
+        assert!(days.iter().all(|day| *day >= word), "{accuracy}: {days:?}");
+        // The first is there soon after the first words, and the rest are spread out.
+        assert!(days[0] <= word + 5, "{accuracy}: {days:?} after {word}");
+        days.sort_unstable();
+        days.dedup();
+        assert!(days.len() >= 8, "{accuracy}: {days:?}");
     }
 }
 

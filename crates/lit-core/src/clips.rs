@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 
 use crate::{
     letters::{LETTERS, TEAMS, is_team, pictured_by},
-    stories::{self, STORIES, Story, TAUGHT_WHOLE},
+    stories::{self, STORIES, Story},
     voice::{Line, Prompt},
     words::{self, LITTLE_WORDS},
 };
@@ -45,8 +45,8 @@ pub fn clips() -> Vec<Clip> {
     let in_stories: BTreeSet<String> = STORIES.iter().flat_map(stories::words).collect();
     let in_stories = || in_stories.iter().map(String::as_str);
     let only_whole = in_stories().filter(|w| !taught.contains(w));
-    let only_stretched = in_stories()
-        .filter(|w| !TAUGHT_WHOLE.contains(w) && !words::sounded_out().any(|t| t == *w));
+    let only_stretched =
+        in_stories().filter(|w| !stories::read_whole(w) && !words::sounded_out().any(|t| t == *w));
     let alphabet = || ('a'..='z').map(String::from);
     let teams = TEAMS.iter().map(|t| t.text.to_owned());
 

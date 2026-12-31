@@ -16,5 +16,6 @@ pub mod sittings;
 pub mod skill;
 pub mod stories;
 pub mod strokes;
+pub mod surprises;
 pub mod voice;
 pub mod words;

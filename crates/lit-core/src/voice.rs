@@ -5,7 +5,7 @@ use std::fmt;
 use crate::{
     letters::pictured_by,
     skill::{Kind, Skill},
-    stories::{TAUGHT_WHOLE, plain},
+    stories::{plain, read_whole},
 };
 
 /// One thing to say. As text, it is the name of its clip.
@@ -97,6 +97,10 @@ prompts! {
     Look "look" "Look, it's this one.",
     Story "story" "Can you read this one? Press a word if you need help.",
     TheEnd "the_end" "The end! You read a whole story!",
+    Found "found" "Ooh! Look what I found!",
+    NewPlace "new_place" "Wow! Look, a new place! Let's go!",
+    Wear "wear" "What shall I wear?",
+    Paint "paint" "Let's paint a picture!",
     Rest "rest" "Time for a rest. See you soon!",
     Done "done" "All done for today. See you tomorrow!",
 }
@@ -178,7 +182,7 @@ fn sound_and_picture(target: &str) -> Vec<Line> {
 /// cannot be sounded out.
 pub fn saying(word: &str) -> Vec<Line> {
     let word = plain(word);
-    let slow = (!TAUGHT_WHOLE.contains(&&*word)).then(|| Line::Slow(word.clone()));
+    let slow = (!read_whole(&word)).then(|| Line::Slow(word.clone()));
     slow.into_iter().chain([Line::Word(word)]).collect()
 }
 

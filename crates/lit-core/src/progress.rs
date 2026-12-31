@@ -5,9 +5,11 @@ use serde::{Deserialize, Serialize};
 use crate::{
     letters::LETTERS,
     schedule::{Card, Now, Outcome},
-    sittings::{Availability, Clock, SHORTEST_SITTING, Today, sitting_length},
+    sittings::{Availability, Clock, SHORTEST_SITTING, TimeOfDay, Today, sitting_length},
     skill::{Kind, Skill, Stage},
     stories::{self, Story},
+    surprises::{Garment, Outfit, Place, Surprise, WARDROBE, settled_for},
+    words,
 };
 
 /// Words a child must read reliably before stories open.
@@ -73,6 +75,14 @@ pub struct Progress {
     history: Vec<Attempt>,
     trial: u32,
     today: Today,
+    /// The furthest place the child has come to, by number.
+    #[serde(default)]
+    place: u8,
+    /// How many garments have been found, from the start of `WARDROBE`.
+    #[serde(default)]
+    found: u8,
+    #[serde(default)]
+    pub outfit: Outfit,
 }
 
 impl Default for Progress {
@@ -89,6 +99,9 @@ impl Default for Progress {
             history: Vec::new(),
             trial: 0,
             today: Today::default(),
+            place: 0,
+            found: 0,
+            outfit: Outfit::default(),
         }
     }
 }
@@ -118,6 +131,46 @@ impl Progress {
         self.settled(&Skill::new(Kind::FindLetter, letter))
     }
 
+    pub fn time_of_day(&self, clock: Clock) -> TimeOfDay {
+        self.today.time_of_day(clock)
+    }
+
+    /// The furthest place the child has come to.
+    pub fn place(&self) -> Place {
+        Place::numbered(self.place)
+    }
+
+    /// Whether what this window shows is known.
+    pub fn lights(&self, window: &Window) -> bool {
+        self.settled(&window.skill)
+    }
+
+    /// Everything in the windows of this place is known.
+    fn done_with(&self, place: Place) -> bool {
+        Window::all(place).iter().all(|w| self.settled(&w.skill))
+    }
+
+    /// The garments found so far.
+    pub fn wardrobe(&self) -> &'static [Garment] {
+        &WARDROBE[..usize::from(self.found).min(WARDROBE.len())]
+    }
+
+    /// Something that has turned up since the last time, for the end of a sitting. One
+    /// at a time, however much a child already knew.
+    pub fn discover(&mut self) -> Option<Surprise> {
+        if let Some(next) = self.place().next().filter(|_| self.done_with(self.place())) {
+            self.place = next.number();
+            return Some(Surprise::Place(next));
+        }
+        let garment = *WARDROBE.get(usize::from(self.found))?;
+        let settled = self.cards.iter().filter(|(_, c)| !c.unsettled()).count();
+        if settled < settled_for(self.found) {
+            return None;
+        }
+        self.found += 1;
+        Some(Surprise::Garment(garment))
+    }
+
     /// How many of this kind the child does reliably within a sitting.
     fn count_settled(&self, kind: Kind) -> usize {
         let settled = |(s, c): &&(Skill, Card)| s.kind == kind && !c.unsettled();
@@ -139,13 +192,17 @@ impl Progress {
         }
     }
 
-    /// The child knows every sound in this story and has begun to read words.
+    /// The child knows every sound in this story, and every word in it that has to be
+    /// known by sight, and has begun to read words.
     pub fn can_read(&self, story: &Story) -> bool {
         self.all_stories
             || self.words_read() >= WORDS_BEFORE_STORIES
                 && stories::sounds(story)
                     .into_iter()
                     .all(|c| self.settled(&Skill::new(Kind::FindSound, c)))
+                && stories::by_sight(story)
+                    .into_iter()
+                    .all(|w| self.settled(&Skill::new(Kind::FindWord, w)))
     }
 
     /// Skills in a stage that are mastered, and how many there are in all.
@@ -205,6 +262,10 @@ impl Progress {
             if self.card(&skill).is_none() {
                 self.cards.push((skill, known));
             }
+        }
+        // A grown-up chose this, so it is no surprise.
+        while let Some(next) = self.place().next().filter(|_| self.done_with(self.place())) {
+            self.place = next.number();
         }
     }
 
@@ -321,6 +382,32 @@ impl Progress {
     }
 }
 
+/// A window of the books on the street. It lights up once this skill is settled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Window {
+    pub skill: Skill,
+}
+
+impl Window {
+    /// The windows of a place, in the order they are taught. Every place has 26.
+    pub fn all(place: Place) -> Vec<Self> {
+        let letters = |kind| {
+            let skill = move |l: &crate::letters::Letter| Skill::new(kind, l.ch);
+            LETTERS.iter().map(skill).collect::<Vec<_>>()
+        };
+        let skills = match place {
+            Place::Street => letters(Kind::FindLetter),
+            Place::Seaside => letters(Kind::FindCapital),
+            Place::Woods => words::WORDS
+                .iter()
+                .take(LETTERS.len())
+                .map(|w| Skill::new(Kind::ReadWord, *w))
+                .collect(),
+        };
+        skills.into_iter().map(|skill| Self { skill }).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -378,8 +465,61 @@ mod tests {
     }
 
     #[test]
+    fn a_new_place_opens_when_every_window_is_lit() {
+        let mut p = Progress::default();
+        for place in [Place::Street, Place::Seaside] {
+            assert_eq!(p.place(), place);
+            let windows = Window::all(place);
+            assert_eq!(windows.len(), 26);
+            let (last, rest) = windows.split_last().unwrap();
+            for w in rest {
+                settle(&mut p, &w.skill);
+            }
+            while let Some(s) = p.discover() {
+                assert!(matches!(s, Surprise::Garment(_)), "{s:?}");
+            }
+            settle(&mut p, &last.skill);
+            let next = place.next().unwrap();
+            assert_eq!(p.discover(), Some(Surprise::Place(next)));
+            assert_ne!(p.discover(), Some(Surprise::Place(next)), "only once");
+        }
+        p.record(&skill(Kind::FindLetter, "m"), Outcome::Missed, NOW);
+        assert_eq!(p.place(), Place::Woods, "a slip never takes it away");
+    }
+
+    #[test]
+    fn a_grown_up_who_skips_ahead_moves_on_without_a_party() {
+        let mut p = Progress::default();
+        p.start_at(Stage::Sounds, NOW);
+        assert_eq!(p.place(), Place::Seaside);
+        p.start_at(Stage::Teams, NOW);
+        assert_eq!(p.place(), Place::Woods);
+        // Clothes still turn up one at a time.
+        assert_eq!(p.wardrobe(), []);
+        assert_eq!(p.discover(), Some(Surprise::Garment(WARDROBE[0])));
+        assert_eq!(p.wardrobe(), &WARDROBE[..1]);
+    }
+
+    #[test]
+    fn stories_with_little_words_wait_for_them() {
+        let story = stories::STORIES
+            .iter()
+            .find(|s| !stories::by_sight(s).is_empty())
+            .unwrap();
+        let mut p = reader(3);
+        for sound in stories::sounds(story) {
+            settle(&mut p, &skill(Kind::FindSound, &sound));
+        }
+        assert!(!p.can_read(story));
+        for word in stories::by_sight(story) {
+            settle(&mut p, &skill(Kind::FindWord, &word));
+        }
+        assert!(p.can_read(story));
+    }
+
+    #[test]
     fn a_story_needs_its_sounds_and_three_words() {
-        let [mug, ..] = &stories::STORIES;
+        let mug = stories::STORIES.iter().find(|s| s.id == "mug").unwrap();
         assert!(!reader(2).can_read(mug));
         assert!(reader(3).can_read(mug));
         let mut p = reader(3);
@@ -553,6 +693,8 @@ mod tests {
         let p: Progress = serde_json::from_str(old).unwrap();
         assert_eq!((p.answers(), p.initial), (3, Some('a')));
         assert!(!p.calm && !p.all_stories && p.listener == Listener::GrownUp);
+        assert_eq!((p.place(), p.outfit), (Place::Street, Outfit::default()));
+        assert_eq!(p.wardrobe(), []);
     }
 
     /// What is well known and not due waits, however often its turn comes round.

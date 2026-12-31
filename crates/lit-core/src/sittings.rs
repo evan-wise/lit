@@ -51,6 +51,15 @@ pub enum Availability {
     DoneForToday,
 }
 
+/// The time on the street: one part of the day for each sitting, then night.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimeOfDay {
+    Morning,
+    Noon,
+    Evening,
+    Night,
+}
+
 /// How much of today is used up.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Today {
@@ -113,6 +122,18 @@ impl Today {
         finished
     }
 
+    /// What time it is where Wiz lives. His day goes by with the child's sittings, not
+    /// with the clock on the wall.
+    pub fn time_of_day(&self, clock: Clock) -> TimeOfDay {
+        match self.sessions {
+            _ if self.day != clock.day() => TimeOfDay::Morning,
+            0 => TimeOfDay::Morning,
+            1 => TimeOfDay::Noon,
+            SESSIONS_PER_DAY.. => TimeOfDay::Night,
+            _ => TimeOfDay::Evening,
+        }
+    }
+
     pub fn end_sitting(&mut self, clock: Clock) {
         self.begin(clock.day());
         self.done = 0;
@@ -134,6 +155,25 @@ impl Today {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_day_on_the_street_is_three_sittings_long() {
+        let mut t = Today::default();
+        let mut seen = vec![t.time_of_day(NOW)];
+        for _ in 0..SESSIONS_PER_DAY {
+            t.end_sitting(NOW);
+            seen.push(t.time_of_day(NOW));
+        }
+        use TimeOfDay::*;
+        assert_eq!(seen, [Morning, Noon, Evening, Night]);
+        let tomorrow = Clock {
+            unix_secs: NOW.unix_secs + DAY,
+            ..NOW
+        };
+        assert_eq!(t.time_of_day(tomorrow), Morning);
+        t.skip_break();
+        assert_ne!(t.time_of_day(NOW), Night, "there is a sitting to go");
+    }
 
     const DAY: i64 = 86_400;
     /// Nine in the morning of the tenth day.

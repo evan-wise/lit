@@ -79,6 +79,8 @@ const SAME = {
   bare: "bear",
   knot: "not",
   cannot: "can not",
+  aunt: "ant",
+  matt: "mat",
 };
 
 /** Only the words, as they sound. */
